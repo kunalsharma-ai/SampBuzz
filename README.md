@@ -1,0 +1,123 @@
+# SampBuzz — by Sampledge
+
+SampBuzz is a centralized marketing automation, social media, website and growth analytics platform for Frequent Research, Turn2Opinion, MyHealthOpinions, MyFrequentRewards, Samplej and the rest of the SAMP products.
+
+- **Design preview:** `preview/preview.html` is a clickable, fully designed walk-through of all 16 modules. It uses sample data.
+- **Architecture, cost check and phase plan:** `docs/ARCHITECTURE.md`
+- **Website connector spec (for your own site backends):** `docs/WEBSITE-CONNECTOR.md`
+
+## Build status (all 13 phases coded)
+
+Legend:
+- ✅ Tested: covered by automated tests that pass.
+- 🔶 Built, not yet run live: the code is complete, but it needs a live MongoDB, real platform approvals or a live website before it can be verified.
+
+| Module | Status |
+|---|---|
+| SampGuard OIDC sign-in, workspaces, RBAC, org isolation, audit log | ✅ Tested (signed JWTs, isolation tests) |
+| Members, workspace levels vs job titles, per-org approval policies | 🔶 Built (Mongo routes) |
+| Integration Center: accounts health, disconnect, manual mode, paid-API approval, API usage and cost log | 🔶 Built |
+| OAuth connect for LinkedIn, Meta (Facebook + Instagram), Threads, YouTube, Pinterest, X with explicit account selection | ✅ URL/PKCE/exchange tested; 🔶 live consent needs approved apps |
+| Publishing connectors: LinkedIn (image/video/document/multi-image), Facebook, Instagram (image/Reels/carousel, quota check), Threads, YouTube (resumable upload), Pinterest, X (spend-gated), WordPress, custom websites | ✅ Request formats tested against the official endpoints with recorded HTTP; 🔶 not yet posted to live accounts |
+| Compatibility engine, Content Studio, approval flow, time-zone scheduling, idempotent queue | ✅ Tested (including real Redis) |
+| Calendar with drag-reschedule and cancel; per-platform partial results; retries with backoff; token refresh | 🔶 Built |
+| Media Library: streaming upload, SHA-256 dedupe, image size, ffprobe video, folders, archive. Brand Kit and templates | ✅ Template logic tested; 🔶 routes built |
+| Websites: wizard, encrypted credentials, test connection, tracking key, Website Content API spec | ✅ Connectors tested; 🔶 routes built |
+| Tracked links, bot filtering, privacy-safe uniques, website tracker | ✅ Tested |
+| Analytics: daily incremental sync, follower growth, period comparison, website traffic | ✅ Maths tested; 🔶 sync needs live accounts |
+| Creative performance: rule-based suggestions, A/B by objective, configurable thresholds | ✅ Tested |
+| Campaigns: CRUD, per-platform tracked links, performance, cost per lead | 🔶 Built |
+| Automation builder and engine: trigger, condition, action, delay, approval; enable/duplicate | ✅ Engine tested; 🔶 worker wiring built |
+| Reports: PDF, Excel and CSV, scheduled reports | ✅ Renderers tested; 🔶 data queries built |
+| Notifications with per-user preferences; daily token-expiry reminders and auto-flag of expired accounts | ✅ Alert rules tested; 🔶 routes built |
+| Publish now (respects each organization's approval policy) | ✅ Tested |
+| WhatsApp Business: number connection (encrypted), opted-in contact list with consent source, template broadcasts (spend-gated, opt-in only) | ✅ Connector tested; 🔶 routes built |
+| Global search; employee activity and performance; organization edit/archive; Console Admin page | ✅ Performance rules tested; 🔶 routes built |
+| Frontend: all 20 screens wired to the API | ✅ Type-checked, built, rendered in a browser with mocked API (no errors) |
+
+## Stack
+
+React 18, Vite 6, TypeScript, React Router, oidc-client-ts · Node.js 24, Express 4, Mongoose 8, BullMQ 5, jose, zod, helmet, exceljs, pdfkit, image-size, ffprobe · MongoDB 7 · Redis 7 · nginx · Docker Compose.
+
+## Prerequisites
+
+Node.js 22 or later (the Docker images use 24), npm 10, MongoDB 7, Redis 7, and a SampGuard OIDC client registered for SampBuzz.
+
+## Install & run locally
+
+```bash
+cp .env.example .env              # fill in the secrets (see "Environment variables")
+cd backend  && npm install && npm run dev       # API on :4000 (needs MONGO_URI, REDIS_URL)
+cd backend  && npm run worker                   # publishing worker
+cd frontend && cp .env.example .env && npm install && npm run dev   # SPA on :5173, proxies /api
+```
+
+Tests: `cd backend && npm test`. Set `REDIS_URL=redis://127.0.0.1:6379` to include the BullMQ test.
+
+**Live MongoDB end-to-end suite (run this once on staging or the VPS before go-live):**
+```bash
+cd backend && MONGO_URI_TEST=mongodb://localhost:27017/sampbuzz_e2e npm run test:live
+```
+It creates and drops its own database. It exercises organizations, members, approval policies, media upload and dedupe, the brand kit, content with publish now, the calendar, cancel, audit, search, websites, campaigns with links and performance, analytics, automations, all three report formats, notifications, WhatsApp contacts and number, and paid-API approval. This suite was written without a MongoDB available, so **its first run is the verification**. Send me any failures and I'll fix them.
+Build: `cd frontend && npm run build` writes `dist/`. Preview the build with `npm run preview`.
+
+## Environment variables
+
+See `.env.example`. Generate secrets with `openssl rand -base64 32` (`VAULT_KEY`) and `openssl rand -hex 32` (`TRACKING_SECRET`). Values starting with `VITE_` are public build arguments; never put secrets in them.
+
+## First live run (do this once MongoDB is up)
+
+1. Run `docker compose up -d --build`.
+2. Create the first Console Administrator and workspace in the mongo shell. Use the `sub` from SampGuard:
+   ```js
+   db.users.insertOne({ sub: "<sampguard-sub>", email: "you@frequentresearch.com", name: "Kunal Sharma", isConsoleAdmin: true })
+   db.workspaces.insertOne({ name: "Frequent Research", slug: "frequent-research", features: {} })
+   db.organization_members.insertOne({ workspaceId: <ws _id>, userId: <user _id>, level: "super_workspace", organizationIds: [], permissions: {} })
+   ```
+3. Sign in, add the organizations (Organizations page) and team members (Team page), connect the websites (Websites wizard), then connect social accounts as each platform approves your app.
+4. Register these OAuth redirect URIs in each platform's developer console: `https://buzz.<domain>/api/v1/oauth/callback/{linkedin|meta|threads|youtube|pinterest|x}`.
+
+## Deployment (Docker Compose)
+
+```bash
+docker network create publicweb   # only if your reverse proxy does not already manage it
+docker compose up -d --build
+```
+
+Only the `sampbuzz` gateway joins `publicweb`. Your existing reverse proxy terminates HTTPS and forwards:
+
+- `buzz.<your-domain>` → the `sampbuzz` gateway (app, API)
+- `go.frequentresearch.com` → the same gateway (short links `/r/*`)
+
+**DNS:** add A/AAAA (or CNAME) records for both hostnames pointing to the VPS. Issue TLS certificates on the reverse proxy.
+
+**SampGuard:** register client `sampbuzz-web` (public, PKCE). Set its redirect URI to `https://buzz.<domain>/auth/callback` and its post-logout URI to `https://buzz.<domain>`. Access tokens must be JWTs with `aud=sampbuzz`.
+
+## Website tracking
+
+Add this to each site with its own key, taken from Websites → Tracking code:
+
+```html
+<script defer src="https://buzz.<domain>/sb.js" data-key="SITE_TRACKING_KEY"></script>
+```
+
+Forms: add `data-sb-form="Contact Form Submitted"`. Custom conversions: `window.sampbuzz('Panel Registration Completed')`.
+
+## Redirects, sitemap, robots
+
+SampBuzz is a private app. `frontend/public/robots.txt` disallows all crawling and the SPA sends `noindex`, so there is no sitemap. No production URLs on your public websites change.
+
+## Analytics
+
+SampBuzz uses its own first-party tracking. Existing Google Analytics or other tags on your websites are untouched.
+
+## Troubleshooting
+
+- **401 on every request:** check that `OIDC_ISSUER`, `OIDC_AUDIENCE` and `OIDC_JWKS_URI` match SampGuard, and that the token's `aud` is `sampbuzz`.
+- **"No SampBuzz access yet":** the user signed in but has no `organization_members` row. A Super Workspace admin must add them.
+- **Link creation returns 422:** the destination host isn't in the organization's `verifiedDomains`.
+- **Jobs not running:** check that the `worker` container is up and `REDIS_URL` is correct.
+
+## Rollback
+
+Images are rebuilt from source. To roll back, run `git checkout <previous-tag> && docker compose up -d --build`. The schema changes are additive and need no migrations, so rolling back is safe. Back up MongoDB with `docker compose exec mongo mongodump --archive > backup.archive`.

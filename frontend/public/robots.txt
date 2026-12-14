@@ -1,0 +1,3 @@
+# SampBuzz is a private, authenticated application. Do not index.
+User-agent: *
+Disallow: /
