@@ -403,3 +403,17 @@ test('http: clients never see panel brand names in the audience catalog', async 
   assert.equal(body.sources.t2o, 'Consumer & Professional Audience');
   assert.ok(body.catalog.some((g) => g.category === 'Basics'));
 });
+
+test('http: vendor sites are masked in the client proof unless the vendor allows it', async () => {
+  const p = await store.col('partners').create({ workspaceId: 'w1', name: 'NewsNet', type: 'publisher', payout: { model: 'rev_share', rate: 0.5 }, status: 'active' });
+  const site = await store.col('websites').create({ workspaceId: 'w1', organizationId: 'ORG', name: 'newsnet.example', url: 'https://newsnet.example', partnerId: p._id, category: 'News' });
+  await store.col('daily').create({ workspaceId: 'w1', day: '2027-01-09', advertiserId: ids.adv, campaignId: 'kx', websiteId: site._id, zone: 'hbanner', impressions: 500, clicks: 4, lastPath: '/politics/secret-page', lastAt: new Date() });
+  const rows = (await J(await call(`/api/v1/portal/${ids.adv}/proof`, { as: 'client' }))).body;
+  const r = rows.find((x) => x.day === '2027-01-09');
+  assert.match(r.website, /^Partner site P-[A-Z0-9]{4} · News$/);
+  assert.equal(r.path, null);
+  assert.ok(!JSON.stringify(rows).includes('newsnet'));
+  await call(`/api/v1/ads/partners/${p._id}`, { as: 'mgr', method: 'PATCH', body: { showToClients: true } });
+  const r2 = (await J(await call(`/api/v1/portal/${ids.adv}/proof`, { as: 'client' }))).body.find((x) => x.day === '2027-01-09');
+  assert.equal(r2.website, 'newsnet.example');
+});

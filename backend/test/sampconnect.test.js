@@ -32,7 +32,7 @@ const fakeFetch = async (url, opts = {}) => {
 };
 
 before(async () => {
-  setOverlay({ SAMPCONNECT_API_URL: 'https://api.sc.test/', SAMPCONNECT_API_KEY: 'to-sc', SAMPCONNECT_INBOUND_KEY: 'from-sc-key-123' });
+  setOverlay({ SAMPCONNECT_API_URL: 'https://api.sc.test/', SAMPCONNECT_API_KEY: 'to-sc', SAMPCONNECT_INBOUND_KEY: 'from-sc-key-123', MADP_INBOUND_KEY: 'madp-key-456789' });
   const { publicKey, privateKey } = await generateKeyPair('RS256');
   const jwk = { ...(await exportJWK(publicKey)), kid: 't', alg: 'RS256' };
   for (const sub of Object.keys(USERS)) tokens[sub] = await new SignJWT({}).setProtectedHeader({ alg: 'RS256', kid: 't' }).setSubject(sub).setIssuer(ISS).setAudience(AUD).setExpirationTime('5m').sign(privateKey);
@@ -125,4 +125,20 @@ test('sponsored in-app message: sent through SampConnect by member id, charged, 
   // Nobody gets the same campaign twice
   const again = await runMemberSends({ store, env: currentEnv(), vault, secret: config.trackingSecret, baseUrl: config.publicBaseUrl, mediaBase: 'https://buzz.test', fetchImpl: fakeFetch, batch: 500 });
   assert.equal(again.sent, 0);
+});
+
+test('MADP sync: panel members arrive in the network workspace; consent withdrawal erases contact details', async () => {
+  const push = (members, key = 'madp-key-456789') => call('/api/v1/madp/members', { body: { members }, headers: { authorization: `Bearer ${key}` } });
+  assert.equal((await push([], 'wrong-key-000000')).status, 401);
+  assert.equal((await push([{ source: 'own', memberRef: 'x-0001', consent: { offers: true } }])).status, 400);
+  const r = await J(await push([{ source: 'mfr', memberRef: 'mfr-0001', email: 'a@b.test', attrs: { 't2o.industry': 'Service' }, consent: { offers: true, email: true } }, { source: 't2o', memberRef: 't2o-0001', attrs: {}, consent: { offers: true } }]));
+  assert.deepEqual(r.body, { imported: 2, removed: 0 });
+  const m = store.db.members.find((x) => x.memberRef === 'mfr-0001');
+  assert.equal(m.workspaceId, 'w1'); assert.equal(vault.decrypt(m.contact.email), 'a@b.test'); assert.equal(m.reach.email, true);
+  await push([{ source: 'mfr', memberRef: 'mfr-0001', attrs: {}, consent: { offers: true, email: false } }, { source: 't2o', memberRef: 't2o-0001', deleted: true, consent: { offers: false } }]);
+  const m2 = store.db.members.find((x) => x.memberRef === 'mfr-0001');
+  assert.deepEqual([m2.contact.email, m2.reach.email], ['', false]);
+  assert.equal(store.db.members.some((x) => x.memberRef === 't2o-0001'), false);
+  const st = await J(await call('/api/v1/ads/audiences/sync-status', { as: 'root', ws: 'w1' }));
+  assert.equal(st.body.madp.removed, 1);
 });

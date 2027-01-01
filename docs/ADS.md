@@ -122,6 +122,8 @@ campaign's audience. Names never go to SampBuzz; email and phone are imported on
 
 ### Syncing panel profiles (MADP)
 
+Automatic: MADP pushes members to `POST /api/v1/madp/members` with the key from Connect apps → MADP — full spec in `docs/MADP.md`. The manual upload below uses the same rules.
+
 `POST /api/v1/ads/audiences/members/import` with up to 5,000 members per call:
 `{ source, memberRef, attrs, consent: { offers, email, whatsapp, health }, reach: { web, email, wa } }`.
 Only attribute ids from the catalog are accepted (`GET /api/v1/ads/audiences/catalog`). Members

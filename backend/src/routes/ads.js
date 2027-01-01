@@ -273,6 +273,22 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     res.sendStatus(200);
   }));
 
+  // ── MADP → SampBuzz: panel members (T2O, MFR, MHO) pushed automatically (key from Connect apps → MADP) ──
+  pub.post('/madp/members', express.json({ limit: '8mb' }), wrap(async (req, res) => {
+    const want = currentEnv().MADP_INBOUND_KEY || '';
+    const got = String(req.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    if (!want || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) return res.status(401).json({ error: 'bad_key' });
+    const net = await C('wsProfiles').findOne({ kind: 'network' });
+    if (!net) return res.status(409).json({ error: 'no_network_workspace', message: 'Mark the Frequent Research workspace as "Panel network" in Connect apps → This workspace.' });
+    const s = z.object({ members: z.array(memberZ).max(5000) }).safeParse(req.body);
+    if (!s.success) return bad(res, s.error);
+    if (s.data.members.some((m) => ['own', 'scnet'].includes(m.source))) return bad(res, new Error('MADP sends panel members only (t2o, mfr, mhoh, mhop, mhoc)'));
+    let r; try { r = await importMembers(net.workspaceId, s.data.members); } catch (e) { if (e.status) return res.status(e.status).json({ error: 'validation_failed', message: e.message }); throw e; }
+    const st = await getSettings(net.workspaceId);
+    await C('settings').update({ _id: st._id }, { madpSync: { at: new Date(), imported: r.imported, removed: r.removed } });
+    res.json(r);
+  }));
+
   // ── SampConnect → SampBuzz (server-to-server, key from Connect apps → SampConnect) ──
   // Members of a client company's SampConnect workspace go to that company's SampBuzz workspace as "own".
   // Every SampConnect user is also part of the SampConnect network (business decision, Jan 2027), so a basic
@@ -507,20 +523,34 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     res.status(201).json(await C('audiences').create(W(req, { name, query: q, sensitive: q.sensitive, size: raw.total, reach: { web: raw.web, email: raw.email, wa: raw.wa }, countedAt: new Date(), createdBy: req.user.id })));
   }));
   // Member profile sync from MADP (opaque ids + profile answers + consent only).
-  const memberZ = z.object({ source: z.enum(Object.keys(SOURCES)), memberRef: z.string().min(4).max(80), email: z.string().email().max(200).optional(), phone: z.string().regex(/^\+?[1-9]\d{7,14}$/).optional(), attrs: z.record(z.union([z.string().max(100), z.number(), z.array(z.string().max(100)).max(50)])).default({}), consent: z.object({ offers: z.boolean(), email: z.boolean().optional(), whatsapp: z.boolean().optional(), health: z.boolean().optional(), sc: z.boolean().optional() }), reach: z.object({ web: z.boolean().optional(), email: z.boolean().optional(), wa: z.boolean().optional(), sc: z.boolean().optional() }).default({}) });
+  const memberZ = z.object({ source: z.enum(Object.keys(SOURCES)), memberRef: z.string().min(4).max(80), deleted: z.boolean().optional(), email: z.string().email().max(200).optional(), phone: z.string().regex(/^\+?[1-9]\d{7,14}$/).optional(), attrs: z.record(z.union([z.string().max(100), z.number(), z.array(z.string().max(100)).max(50)])).default({}), consent: z.object({ offers: z.boolean(), email: z.boolean().optional(), whatsapp: z.boolean().optional(), health: z.boolean().optional(), sc: z.boolean().optional() }), reach: z.object({ web: z.boolean().optional(), email: z.boolean().optional(), wa: z.boolean().optional(), sc: z.boolean().optional() }).default({}) });
+  // Member import, shared by the admin upload and MADP's automatic sync. Email/phone are kept only for members
+  // who opted in to that channel, encrypted, and never shown again; withdrawing consent erases them.
+  async function importMembers(ws, list) {
+    const okSrc = allowedSources(await kindOf(ws)).concat('own');
+    if (list.some((m) => !okSrc.includes(m.source))) { const e = new Error('A SampConnect client workspace can only import its own members (source "own")'); e.status = 400; throw e; }
+    if (list.some((m) => m.email || m.phone) && !vault) { const e = new Error('vault_not_configured'); e.status = 409; throw e; }
+    const gone = list.filter((m) => m.deleted);
+    for (const m of gone) await C('members').remove({ workspaceId: ws, source: m.source, memberRef: m.memberRef });
+    const rows = list.filter((m) => !m.deleted).map(({ email, phone, deleted, ...m }) => {
+      const contact = {
+        email: m.consent.email && email ? vault.encrypt(email.toLowerCase()) : '',
+        phone: m.consent.whatsapp && phone ? vault.encrypt(phone.replace(/[^\d+]/g, '')) : '',
+      };
+      return { ...m, attrs: normaliseAttrs(m.attrs), contact, reach: { ...m.reach, email: !!contact.email || !!m.reach?.email && !!m.consent.email, wa: !!contact.phone || !!m.reach?.wa && !!m.consent.whatsapp } };
+    });
+    const n = rows.length ? await store.upsertMembers(ws, rows) : 0;
+    return { imported: n, removed: gone.length };
+  }
   admin.post('/ads/audiences/members/import', wrap(async (req, res) => {
     if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
     const s = z.array(memberZ).max(5000).safeParse(req.body?.members);
     if (!s.success) return bad(res, s.error);
-    const okSrc = allowedSources(await kindOf(req.workspaceId)).concat('own');
-    if (s.data.some((m) => !okSrc.includes(m.source))) return bad(res, new Error('A SampConnect client workspace can only import its own members (source "own")'));
-    if (s.data.some((m) => m.email || m.phone) && !vault) return res.status(409).json({ error: 'vault_not_configured' });
-    // Email/phone are kept only for members who opted in to that channel, encrypted, and never shown again.
-    let rows; try { rows = s.data.map(({ email, phone, ...m }) => { const contact = {}; if (email && m.consent.email) contact.email = vault.encrypt(email.toLowerCase()); if (phone && m.consent.whatsapp) contact.phone = vault.encrypt(phone.replace(/[^\d+]/g, '')); return { ...m, attrs: normaliseAttrs(m.attrs), ...(Object.keys(contact).length ? { contact, reach: { ...m.reach, ...(contact.email ? { email: true } : {}), ...(contact.phone ? { wa: true } : {}) } } : {}) }; }); } catch (e) { return bad(res, e); }
-    const n = await store.upsertMembers(req.workspaceId, rows);
-    await auditLog(req, 'ads.members.import', null, { count: n });
-    res.json({ imported: n });
+    let r; try { r = await importMembers(req.workspaceId, s.data); } catch (e) { if (e.status) return res.status(e.status).json({ error: e.status === 409 ? e.message : 'validation_failed', message: e.message }); throw e; }
+    await auditLog(req, 'ads.members.import', null, { count: r.imported });
+    res.json(r);
   }));
+  admin.get('/ads/audiences/sync-status', wrap(async (req, res) => { const st = await getSettings(req.workspaceId); res.json({ madp: st.madpSync || null, members: await C('members').count({ workspaceId: req.workspaceId }) }); }));
 
   // Partners
   admin.get('/ads/partners', wrap(async (req, res) => res.json(await C('partners').find(W(req), { sort: { createdAt: -1 } }))));
@@ -529,6 +559,13 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     if (!s.success) return bad(res, s.error);
     if (s.data.payout.model === 'rev_share' && s.data.payout.rate > 0.9) return bad(res, new Error('revenue share is a fraction, at most 0.9'));
     res.status(201).json(await C('partners').create(W(req, { ...s.data, status: 'pending', stats: { clicks: 0, invalid: 0, conversions: 0, earnedMicros: 0 } })));
+  }));
+  admin.patch('/ads/partners/:id', wrap(async (req, res) => {
+    if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
+    const s = z.object({ showToClients: z.boolean() }).safeParse(req.body);
+    if (!s.success) return bad(res, s.error);
+    await own('partners', req, req.params.id);
+    res.json(await C('partners').update(W(req, { _id: req.params.id }), s.data));
   }));
   admin.post('/ads/partners/:id/status', wrap(async (req, res) => {
     if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
@@ -637,6 +674,17 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     res.json(await C('invoices').update(W(req, { _id: req.params.id }), { status: s.data.to }));
   }));
 
+  // Where an ad ran, as a client may see it: our own sites by name; vendor/partner sites masked unless allowed.
+  async function clientSiteLabels(ws) {
+    const sites = await C('websites').find({ workspaceId: ws });
+    const partners = await C('partners').find({ workspaceId: ws });
+    const out = {};
+    for (const s of sites) {
+      const p = s.partnerId && partners.find((x) => S(x._id) === S(s.partnerId));
+      out[S(s._id)] = p && !p.showToClients ? { name: `Partner site P-${S(s._id).slice(-4).toUpperCase()}${s.category ? ` · ${s.category}` : ''}`, masked: true } : { name: s.name || s.url, masked: false };
+    }
+    return out;
+  }
   // ── PDFs: GST invoice and proof of ads ──
   const sendPdf = (res, buf, name) => res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' }).send(buf);
   const localFile = (url) => { const m = /^\/m\/([a-f0-9]{64}\.(png|jpe?g))$/.exec(url || ''); const f = m && storageDir ? path.join(storageDir, 'media', m[1]) : null; return f && fs.existsSync(f) ? f : null; };
@@ -644,7 +692,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     const adv = await C('advertisers').findOne({ _id: advId });
     const camps = await C('campaigns').find({ workspaceId: ws, advertiserId: advId });
     const rows = await C('daily').find({ workspaceId: ws, advertiserId: advId, day: { $gte: from, $lte: to } }, { limit: 20000 });
-    const sites = await C('websites').find({ workspaceId: ws });
+    const labels = await clientSiteLabels(ws);
     const out = [];
     for (const c of camps) {
       const mine = rows.filter((r) => S(r.campaignId) === S(c._id) && (r.impressions || r.clicks));
@@ -654,7 +702,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
       const cr = c.creativeIds?.length ? await C('creatives').findOne({ _id: c.creativeIds[0] }) : null;
       const counts = {}; for (const s of sends) counts[s.channel] = (counts[s.channel] || 0) + 1;
       out.push({ name: c.name, model: c.model, status: c.status, creative: cr && { name: cr.name, headline: cr.headline, file: localFile(cr.assetUrl) }, sends: counts, posts,
-        rows: mine.sort((a, b) => (a.day < b.day ? 1 : -1)).map((r) => { const s = sites.find((x) => S(x._id) === S(r.websiteId)); return { day: r.day, where: s ? `${s.name || s.url}${r.lastPath || ''}` : r.zone === 'flat' ? 'Flat-rate day' : '', zone: r.zone, impressions: r.impressions || 0, clicks: r.clicks || 0 }; }) });
+        rows: mine.sort((a, b) => (a.day < b.day ? 1 : -1)).map((r) => { const s = labels[S(r.websiteId)]; return { day: r.day, where: s ? (s.masked ? s.name : `${s.name}${r.lastPath || ''}`) : r.zone === 'flat' ? 'Flat-rate day' : '', zone: r.zone, impressions: r.impressions || 0, clicks: r.clicks || 0 }; }) });
     }
     return { advertiser: adv?.name || '', from, to, campaigns: out };
   }
@@ -703,8 +751,8 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   portal.get('/portal/:advId/proof', wrap(async (req, res) => {
     const l = pick(req);
     const rows = await C('daily').find({ advertiserId: l.advertiserId, impressions: { $gte: 1 } }, { sort: { lastAt: -1 }, limit: 100 });
-    const sites = await C('websites').find({ _id: { $in: [...new Set(rows.map((r) => S(r.websiteId)))] } });
-    res.json(rows.map((r) => ({ day: r.day, website: sites.find((s) => S(s._id) === S(r.websiteId))?.url, path: r.lastPath, zone: r.zone, lastServedAt: r.lastAt, impressions: r.impressions })));
+    const labels = await clientSiteLabels(l.workspaceId);
+    res.json(rows.map((r) => { const s = labels[S(r.websiteId)]; return { day: r.day, website: s?.name, path: s?.masked ? null : r.lastPath, zone: r.zone, lastServedAt: r.lastAt, impressions: r.impressions }; }));
   }));
   portal.get('/portal/:advId/invoices/:id/pdf', wrap(async (req, res) => {
     const l = pick(req);

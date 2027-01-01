@@ -67,6 +67,12 @@ export const PROVIDERS = [
     steps: ['In your Meta app add the product "WhatsApp" and connect (or create) the WhatsApp Business Account for your brand number.', 'Business settings → System users → Add an admin system user → Add assets (the app and the WhatsApp account) → Generate token with whatsapp_business_messaging and whatsapp_business_management, expiry "Never". Copy it here.', 'WhatsApp → API Setup: copy the Phone number ID and WhatsApp Business Account ID here.', 'WhatsApp → Configuration → Webhook: paste the callback URL below and the verify token from here, then subscribe to "messages".', 'Create your marketing templates in WhatsApp Manager and wait for Meta to approve them — SampBuzz only sends approved templates.', 'Add a payment method in WhatsApp Manager, then approve spend for WhatsApp in Integration Center → Paid APIs.'],
   },
   {
+    id: 'madp', name: 'MADP (panel members)', group: 'Messaging', uses: 'Turn2Opinion, MyFrequentRewards and MyHealthOpinions members and their consent arrive automatically from MADP',
+    fields: [txt('MADP_INBOUND_KEY', 'Key for MADP → SampBuzz', 'Press Generate and give it to the MADP team', { generate: true })],
+    urls: (b) => [{ label: 'Member sync URL (MADP calls this)', value: `${b}/api/v1/madp/members` }],
+    steps: ['Mark this workspace as “Panel network” (top of this page).', 'Press Generate, Save, and give the key and the sync URL to the MADP team together with docs/MADP.md from the SampBuzz code.', 'MADP sends each member when they join, update their profile or change consent, plus a nightly full sync.', 'Check Ads Manager → Audience Builder: it shows the last sync time and how many members arrived.'],
+  },
+  {
     id: 'sampconnect', name: 'SampConnect', group: 'Messaging', uses: 'Ads inside the SampConnect app, sponsored messages to opted-in members, and member sync from SampConnect client workspaces',
     fields: [txt('SAMPCONNECT_API_URL', 'SampConnect API base URL', 'e.g. https://api.sampconnect.com — your SampConnect team gives this'), sec('SAMPCONNECT_API_KEY', 'Key for SampBuzz → SampConnect', 'SampConnect checks this on /sampbuzz/messages'), txt('SAMPCONNECT_INBOUND_KEY', 'Key for SampConnect → SampBuzz', 'Press Generate and give it to the SampConnect team', { generate: true })],
     urls: (b) => [{ label: 'Member sync URL (SampConnect calls this)', value: `${b}/api/v1/sc/members` }, { label: 'Delivery & opt-out webhook', value: `${b}/api/v1/webhooks/sampconnect` }, { label: 'In-app ads URL (SampConnect server calls this)', value: `${b}/api/v1/ads/app/serve` }],
@@ -165,6 +171,7 @@ export async function testProvider(id, env, { fetchImpl = fetch, sendMail } = {}
       const r = await hit(fetchImpl, `${v('SAMPCONNECT_API_URL').replace(/\/$/, '')}/sampbuzz/ping`, { headers: { Authorization: `Bearer ${v('SAMPCONNECT_API_KEY')}` } });
       return r.status === 200 && r.j.ok ? ok(`Connected to SampConnect${r.j.name ? ` (${r.j.name})` : ''}.`) : r.status === 401 || r.status === 403 ? fail('SampConnect refused the key. Check the key for SampBuzz → SampConnect.') : fail(`SampConnect answered ${r.status || 'nothing'}: ${errText(r.j, r.t)}`);
     }
+    case 'madp': return partial('Saved. MADP calls SampBuzz, so the check is the “last sync” time shown in Audience Builder after MADP sends members.');
     case 'google_ads': return partial('Saved. Google checks the developer token only on a signed-in request, so it is verified when you connect a Google Ads account.');
     case 'linkedin_ads': return partial('Saved. LinkedIn checks ad account access when you reconnect LinkedIn with the ads permission.');
     case 'email': {

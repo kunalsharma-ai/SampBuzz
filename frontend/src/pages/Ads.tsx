@@ -361,6 +361,12 @@ export function AdReports() {
 }
 
 // ── Audiences ────────────────────────────────────────────────────────────────
+function SyncStatus() {
+  const s = useApi<{ madp: { at: string; imported: number; removed: number } | null; members: number }>('/ads/audiences/sync-status');
+  if (!s.data) return null;
+  return <b>{fmt(s.data.members)} members · {s.data.madp ? `last MADP sync ${when(s.data.madp.at)} (${fmt(s.data.madp.imported)} updated)` : 'MADP has not synced yet — set it up in Connect apps'}</b>;
+}
+
 export function Audiences() {
   const auds = useApi<{ _id: string; name: string; size?: number; reach?: { web: number; email: number; wa: number }; sensitive?: boolean; ownerAdvertiserId?: string; createdAt: string }[]>('/ads/audiences');
   const [toast, show] = useToast();
@@ -371,7 +377,7 @@ export function Audiences() {
       <div className="card scroll" style={{ marginTop: 16 }}><h2>Saved audiences</h2>
         <table><thead><tr><th>Audience</th><th className="n">Members</th><th className="n">Website</th><th className="n">Email</th><th className="n">WhatsApp</th><th>Saved</th></tr></thead><tbody>{(auds.data || []).map((a) => <tr key={a._id}><td><b>{a.name}</b>{a.sensitive && <> <span className="badge b-warn">Health</span></>}{a.ownerAdvertiserId && <div className="small muted">Saved by a client</div>}</td><td className="n">{fmt(a.size ?? 0)}</td><td className="n">{fmt(a.reach?.web ?? 0)}</td><td className="n">{fmt(a.reach?.email ?? 0)}</td><td className="n">{fmt(a.reach?.wa ?? 0)}</td><td className="small">{when(a.createdAt)}</td></tr>)}</tbody></table>
         {!auds.data?.length && <Empty>No saved audiences yet.</Empty>}
-        <p className="small muted">Member profiles are synced from MADP (opaque ids, answers and consent; email/phone only for opted-in channels, stored encrypted). Teen panels, ethnicity, religion and disability are never used.</p>
+        <p className="small muted">Member profiles are synced from MADP (opaque ids, answers and consent; email/phone only for opted-in channels, stored encrypted). <SyncStatus /> Teen panels, ethnicity, religion and disability are never used.</p>
       </div>
     </Page>
   );
@@ -395,7 +401,7 @@ export function Partners() {
         <tbody>{(ps.data || []).map((p) => { const inv = p.stats?.clicks ? Math.round((100 * p.stats.invalid) / p.stats.clicks) : 0; return <tr key={p._id}><td><b>{p.name}</b>{made?.id === p._id && <div className="small" style={{ overflowWrap: 'anywhere' }}>Link: <code>{made.url}</code></div>}
           {p.type !== 'publisher' && link.id === p._id && <div className="row" style={{ marginTop: 6 }}><input className="btn" type="url" placeholder="Destination https://…" aria-label="Destination" onChange={(e) => setLink({ ...link, dest: e.target.value })} /><select className="btn" aria-label="Campaign" onChange={(e) => setLink({ ...link, camp: e.target.value })}><option value="">No campaign</option>{(camps.data || []).map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}</select><input className="btn" placeholder="Sub-ID (optional)" aria-label="Sub-ID" onChange={(e) => setLink({ ...link, sub: e.target.value })} /><button className="btn p" onClick={() => void run(async () => { const l = await api<{ url: string }>(`/ads/partners/${p._id}/links`, { json: { destination: link.dest, campaignId: link.camp || undefined, sub: link.sub || undefined } }); setMade({ id: p._id, url: l.url }); }, 'Tracking link created')}>Create</button></div>}</td>
           <td className="small">{p.type}</td><td className="small">{p.payout.model === 'rev_share' ? `${Math.round(p.payout.rate * 100)}% share` : `${p.payout.model} ₹${p.payout.rate}`}</td><td className="n">{fmt(p.stats?.clicks || 0)}</td><td className="n"><span className={`badge ${inv >= 40 ? 'b-bad' : inv >= 20 ? 'b-warn' : 'b-ok'}`}>{inv}%</span></td><td className="n">{fmt(p.stats?.conversions || 0)}</td><td className="n">{inr(micros(p.stats?.earnedMicros))}</td><td><Badge s={tone(p.status)} /></td>
-          <td className="n"><span className="row" style={{ justifyContent: 'flex-end' }}>{p.status !== 'active' ? <button className="btn" onClick={() => void run(() => api(`/ads/partners/${p._id}/status`, { json: { to: 'active' } }), 'Activated')}>Activate</button> : <button className="btn" onClick={() => void run(() => api(`/ads/partners/${p._id}/status`, { json: { to: 'paused' } }), 'Paused')}>Pause</button>}{p.type !== 'publisher' && <button className="btn" onClick={() => setLink({ id: p._id })}>New link</button>}</span></td></tr>; })}</tbody></table>
+          <td className="n"><span className="row" style={{ justifyContent: 'flex-end' }}><span className="small muted" title="When off, clients see “Partner site P-xxxx” in their proof instead of this partner's domain">Name to clients</span><Switch on={!!(p as { showToClients?: boolean }).showToClients} onClick={() => void run(() => api(`/ads/partners/${p._id}`, { method: 'PATCH', json: { showToClients: !(p as { showToClients?: boolean }).showToClients } }), (p as { showToClients?: boolean }).showToClients ? 'Clients now see a masked name' : 'Clients now see the site name')} label="Show site name to clients" />{p.status !== 'active' ? <button className="btn" onClick={() => void run(() => api(`/ads/partners/${p._id}/status`, { json: { to: 'active' } }), 'Activated')}>Activate</button> : <button className="btn" onClick={() => void run(() => api(`/ads/partners/${p._id}/status`, { json: { to: 'paused' } }), 'Paused')}>Pause</button>}{p.type !== 'publisher' && <button className="btn" onClick={() => setLink({ id: p._id })}>New link</button>}</span></td></tr>; })}</tbody></table>
         {!ps.data?.length && <Empty>No partners yet.</Empty>}</div>
       <div className="grid g2"><div className="card"><h2>Add partner</h2>
         <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12 }}>

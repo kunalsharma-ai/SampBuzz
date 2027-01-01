@@ -135,7 +135,7 @@ test('members: import keeps contact details encrypted and only for opted-in chan
   assert.equal(r.body.imported, 1);
   const m = store.db.members.find((x) => x.memberRef === 'imp-1');
   assert.equal(vault.decrypt(m.contact.email), 'asha@example.com');
-  assert.equal(m.contact.phone, undefined); // no WhatsApp consent → number not kept
+  assert.equal(m.contact.phone, ''); // no WhatsApp consent → number not kept
   assert.ok(!JSON.stringify(m).includes('Asha'));
   store.db.members.splice(store.db.members.indexOf(m), 1);
 });

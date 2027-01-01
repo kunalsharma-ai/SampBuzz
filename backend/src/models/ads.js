@@ -112,6 +112,7 @@ export const Partner = mk('Partner', new Schema({
   ...tenant, name: { type: String, required: true }, type: { type: String, enum: ['publisher', 'affiliate', 'vendor'], required: true },
   payout: { model: { type: String, enum: ['rev_share', 'CPA', 'CPL', 'CPC'], required: true }, rate: Number }, // rate: share 0–1 or ₹ per action
   website: String, postbackUrl: String, contactEmail: String,
+  showToClients: { type: Boolean, default: false }, // clients see a neutral 'Partner site' label unless this is on
   status: { type: String, enum: ['pending', 'active', 'paused', 'auto_paused'], default: 'pending' },
   stats: { clicks: { type: Number, default: 0 }, invalid: { type: Number, default: 0 }, conversions: { type: Number, default: 0 }, earnedMicros: { type: Number, default: 0 } },
 }, opts), 'ad_partners');
@@ -130,6 +131,7 @@ export const SelfServeSettings = mk('SelfServeSettings', new Schema({
   ...tenant, approvalMode: { type: String, enum: ['manual', 'trusted', 'auto'], default: 'manual' },
   channels: { type: Map, of: Boolean, default: { site: true, trial: true, own_social: true, paid_social: true, member: true, wa: true } },
   zonesOpen: { type: [String], default: ['topbar', 'hbanner', 'hero', 'inline1', 'inline2', 'sideL', 'sideR', 'footer', 'sticky'] },
+  madpSync: Schema.Types.Mixed, // last automatic member sync from MADP
   audienceNames: Schema.Types.Mixed, // client-facing names for audience sources (panel brands are never shown to clients)
   seller: Schema.Types.Mixed, // invoice issuer: name, gstin, address, email, sac
   emailRate: { type: Number, default: 0.3 }, waRate: { type: Number, default: 1.2 }, scRate: { type: Number, default: 0.1 }, // ₹ per message sent
