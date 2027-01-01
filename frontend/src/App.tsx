@@ -16,12 +16,16 @@ import { Automations, Team, Notifications } from './pages/Operations';
 import { useApi } from './hooks';
 import { Console, Search, WhatsApp } from './pages/Extras';
 import type { Notice } from './api';
+import { AdsOverview, AdCampaigns, Placements, AdCreatives, Advertisers, AdReports, Audiences, Partners, SelfServe } from './pages/Ads';
+import Portal from './pages/Portal';
 
 // Navigation. `phase` marks modules whose backend is not built yet — they say so instead of showing fake data.
 const NAV: (string | { to: string; label: string; el: JSX.Element })[] = [
   'Workspace', { to: '/', label: 'Dashboard', el: <Dashboard /> }, { to: '/studio', label: 'Content Studio', el: <Studio /> }, { to: '/calendar', label: 'Publishing Calendar', el: <Calendar /> },
   { to: '/media', label: 'Media Library', el: <MediaLibrary /> }, { to: '/campaigns', label: 'Campaigns', el: <Campaigns /> },
   'Channels', { to: '/accounts', label: 'Social Accounts', el: <Accounts /> }, { to: '/websites', label: 'Websites', el: <Websites /> }, { to: '/links', label: 'Link Tracking', el: <Links /> }, { to: '/whatsapp', label: 'WhatsApp Audience', el: <WhatsApp /> },
+  'Ads Manager', { to: '/ads', label: 'Ads Overview', el: <AdsOverview /> }, { to: '/ads/campaigns', label: 'Ad Campaigns', el: <AdCampaigns /> }, { to: '/ads/placements', label: 'Placement Designer', el: <Placements /> }, { to: '/ads/creatives', label: 'Ad Creatives', el: <AdCreatives /> },
+  { to: '/ads/advertisers', label: 'Advertisers & Billing', el: <Advertisers /> }, { to: '/ads/audiences', label: 'Audience Builder', el: <Audiences /> }, { to: '/ads/partners', label: 'Partners & Affiliates', el: <Partners /> }, { to: '/ads/selfserve', label: 'Self-serve Control', el: <SelfServe /> }, { to: '/ads/reports', label: 'Ad Reports', el: <AdReports /> },
   'Insights', { to: '/analytics', label: 'Analytics', el: <Analytics /> }, { to: '/creative', label: 'Creative Performance', el: <Creative /> }, { to: '/reports', label: 'Reports', el: <Reports /> },
   'Operations', { to: '/automations', label: 'Automations', el: <Automations /> }, { to: '/brand', label: 'Brand Kit', el: <BrandKit /> }, { to: '/team', label: 'Team & Approvals', el: <Team /> },
   { to: '/integrations', label: 'Integration Center', el: <Integrations /> }, { to: '/organizations', label: 'Organizations', el: <Organizations /> }, { to: '/console', label: 'Console Admin', el: <Console /> },
@@ -45,7 +49,7 @@ function Callback() {
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
-  const [state, setState] = useState<'loading' | 'signed_out' | 'no_access' | 'ready' | 'unconfigured'>('loading');
+  const [state, setState] = useState<'loading' | 'signed_out' | 'no_access' | 'ready' | 'unconfigured' | 'portal'>('loading');
   const [ws, setWs] = useState(getWorkspace());
 
   useEffect(() => {
@@ -58,7 +62,7 @@ export default function App() {
         setMe(m);
         const first = m.memberships[0]?.workspaceId;
         if (!getWorkspace() && first) { setWorkspace(first); setWs(first); }
-        setState(m.memberships.length || m.isConsoleAdmin ? 'ready' : 'no_access');
+        setState(m.memberships.length || m.isConsoleAdmin ? 'ready' : m.advertisers?.length ? 'portal' : 'no_access');
       } catch { setState('no_access'); }
     });
   }, []);
@@ -69,12 +73,13 @@ export default function App() {
   if (state === 'signed_out') return <div className="center"><div className="card" style={{ maxWidth: 420, textAlign: 'center' }}><h1>SampBuzz</h1><p className="muted">Sign in with your SAMP ecosystem account.</p><button className="btn p" onClick={() => void signIn()}>Sign in with SampGuard</button></div></div>;
   if (state === 'no_access') return <div className="center"><div className="card" style={{ maxWidth: 480 }}><h2>No SampBuzz access yet</h2><p className="muted">Your SampGuard account is signed in, but no workspace has been assigned. Ask a Super Workspace administrator to add you.</p><button className="btn" onClick={() => void signOut()}>Sign out</button></div></div>;
 
+  if (state === 'portal') return <Portal name={me?.name || me?.email} onSignOut={() => void signOut()} />;
   const initials = (me?.name || me?.email || '?').split(/\s+/).map((s) => s[0]).join('').slice(0, 2).toUpperCase();
   return (
     <div className="app">
       <aside className="side">
         <div className="brand"><div className="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"><path d="M4 12h3l3-7 4 14 3-7h3" /></svg></div><div><b>SampBuzz</b><small>by Sampledge</small></div></div>
-        <nav>{NAV.map((n) => typeof n === 'string' ? <div key={n} className="navg">{n}</div> : <NavLink key={n.to} to={n.to} end={n.to === '/'}>{n.label}</NavLink>)}</nav>
+        <nav>{NAV.map((n) => typeof n === 'string' ? <div key={n} className="navg">{n}</div> : <NavLink key={n.to} to={n.to} end={n.to === '/' || n.to === '/ads'}>{n.label}</NavLink>)}</nav>
       </aside>
       <div>
         <header className="top">

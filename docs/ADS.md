@@ -19,6 +19,8 @@ partners. This document covers what is built (Phase 1), how to set it up, and wh
 | Client portal API: own data only, summary, reports, proof of delivery, invoices, wallet, audience counts, creative upload, self-serve free and paid ads | ✅ | `routes/ads.js` (`portal`) |
 | Partners: affiliate/vendor tracking links, repeat-click filter, conversion pixel, CPA/CPL payouts, revenue share for publisher sites, postbacks, auto-pause at 40% invalid traffic | ✅ | `routes/ads.js` (`pub`, `admin`) |
 | Local demo with no database (`npm run ads:demo`) | ✅ | `backend/scripts/ads-demo.js` |
+| **Phase 2 — React screens:** Ads Overview, Ad Campaigns (pricing, budget, pacing, priority, websites, positions, devices, day/hour grid, member audience, channels, creatives, approval flow), Placement Designer (page layout, desktop/mobile, max ads per page, per-position formats, devices, skip rule, delay, frequency, label, house fallback, embed code), Ad Creatives (upload, review with reasons), Advertisers & Billing (wallet credits, history, portal invites, trusted clients, GST invoices), Audience Builder, Partners & Affiliates, Self-serve Control, Ad Reports, and the Client Portal (overview, 5-step self-serve ad creation free/paid, audience check, proof, reports, wallet & invoices) | ✅ | `frontend/src/pages/Ads.tsx`, `Portal.tsx`, `ads/shared.tsx` |
+| Audience catalog generated from the real Turn2Opinion, MyFrequentRewards and MyHealthOpinions question banks, with short labels | ✅ | `backend/scripts/build-audience-catalog.js`, `src/ads/catalog/` |
 
 Verified: 15 automated ads tests (engine, billing, audience, security, and the full HTTP flow), plus a
 browser run of the demo page (banner, native, sticky, popup video with "Skip in 5 → Skip ad", CPM and
@@ -28,10 +30,55 @@ CPC charges, skip/close/quartile events, mobile layout, Esc ignored while an ad 
 
 | Phase | What |
 |---|---|
-| 2 | React screens: Ads Manager, Placement Designer with page preview, Campaign wizard, Creatives review, Advertisers & Billing, Reports, Audience Builder, Partners, Self-serve Control, Client Portal |
 | 3 | Design Editor in the React app (templates, all sizes, resize-for-all, bulk CSV, live data, animation/video, client lock, exports) and "use design as ad creative" |
 | 4 | Delivery to channels beyond websites: email and WhatsApp to opted-in members; client social pages (organic posts) and paid social campaigns through Meta, LinkedIn and Google Ads APIs — restricted until platform app review and admin approval |
 | 4 | Online wallet top-ups (Razorpay account needed), invoice PDFs, Flat-rate daily billing in the worker, screenshot-style proof images |
+
+## Audience attributes (from the panels' question banks)
+
+The catalog is generated from the "attributes and options" workbooks:
+
+```bash
+cd backend
+node scripts/build-audience-catalog.js --t2o Turn2Opinion_attributes_and_options.xlsx \
+  --mfr MyFrequentRewards_attributes_and_options.xlsx --mho MyHealthOpinions_attributes_and_options.xlsx
+```
+
+Current build: **12 common filters** (used across panels: age, gender, country, state, city,
+PIN code, marital status, area type, personal and household income, children, employment) and
+**1134 panel filters** — Turn2Opinion 637, MyFrequentRewards 1, MHO healthcare
+professionals 40, MHO patients 218, MHO caregivers 238; 269 of them are sensitive.
+Each filter shows a **short label** (for example "Streaming services", "Years practicing"); the full
+question is shown as a tooltip and under the rule. Long lists (states, job titles, income bands, degrees)
+are searched instead of listed. Every question left out is listed with its reason in
+`src/ads/catalog/excluded.json`:
+
+| Left out | Questions | Why |
+|---|---|---|
+| Teen panels | 551 | Targeted advertising to children is not allowed (DPDP Act) |
+| Personal and free-text data | 79 | Names, e-mail, phone, address, documents — never used; date of birth becomes an age range |
+| Ethnicity, religion, disability | 19 | Protected characteristics — never used for ad targeting |
+| Research participation, consent, product-testing willingness, rewards | 258 | Keeps research separate from marketing (ESOMAR) |
+| No options in the export | 25 | Nothing to filter on |
+| Other number answers | 1 | Not a profile filter |
+
+Notes:
+- **Common filters use MADP's suggested mapping.** They show "Approve in MADP" until the mapping is
+  approved there; member profiles must be synced with the same attribute ids (`c.gender`, `t2o.<key>`, …).
+- **MyFrequentRewards adults are incomplete** in the export (33 questions). Download the full bank from
+  MADP (Question bank → MFR → Import and export → Download bank) and re-run the script.
+- **SampConnect** has no export yet; it uses 5 provisional B2B filters until its bank is added.
+- Sensitive filters (health, tobacco/alcohol, patient and caregiver health answers) and the patient and
+  caregiver panels themselves are agency-only, need explicit health consent and a 500-member minimum.
+
+## Testing the screens locally
+
+```bash
+cd backend && node scripts/dev-stack.js      # real API, in-memory sample data, local sign-in key
+cd frontend && VITE_OIDC_AUTHORITY=http://localhost:4000/dev VITE_OIDC_CLIENT_ID=dev npm run dev
+```
+`dev-stack` writes sign-in tokens for a manager and a client to `backend/.dev-tokens.json` (git-ignored)
+and refuses to run when `NODE_ENV=production`.
 
 ## Set up ads on a website
 

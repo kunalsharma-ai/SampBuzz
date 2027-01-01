@@ -14,7 +14,7 @@ import { createMemoryAdsStore } from '../src/ads/store.js';
 import { adsRouters } from '../src/routes/ads.js';
 import { decide, matchPlacement, pacing, istSlot } from '../src/ads/engine.js';
 import { chargeFor, buildInvoiceLines, clientCpm, toMicros } from '../src/ads/billing.js';
-import { validateQuery, compileQuery, memberMatches, publicCount } from '../src/ads/audience.js';
+import { validateQuery, compileQuery, memberMatches, publicCount, ATTR, searchOptions, catalogFor, normaliseAttrs } from '../src/ads/audience.js';
 import { signToken, verifyToken, signMemberRef, verifyMemberRef, shouldAutoPause, clickVerdict } from '../src/ads/security.js';
 
 // ── Engine ──────────────────────────────────────────────────────────────────
@@ -78,24 +78,34 @@ test('billing: per-model charges, client price and GST invoice', () => {
   assert.equal(inv.subtotalMicros, toMicros(150)); assert.equal(inv.gstMicros, toMicros(27)); assert.equal(inv.totalMicros, toMicros(177));
 });
 
-test('audience: validation, compiled filter, matching, consent and minimum size', () => {
+test('audience: catalog from the panel exports, validation, compiled filter, matching, consent and minimum size', () => {
+  assert.equal(ATTR['c.gender'].type, 'multi');
+  assert.equal(ATTR['c.state'].type, 'lookup');
+  assert.deepEqual(searchOptions('c.state', 'delhi', 'IN'), [['Delhi', 'IN-DL']]);
+  assert.ok(catalogFor(false).some((g) => g.category.startsWith('Turn2Opinion')));
+  assert.ok(!JSON.stringify(catalogFor(true)).includes('"sensitive":true')); // clients never get sensitive attributes
+  assert.ok(!Object.keys(ATTR).some((k) => /ethnicity|religion/.test(k))); // protected characteristics are never filters
   assert.throws(() => validateQuery({ sources: ['t2o'], groups: [[{ a: 'nope', v: [] }]] }), /unknown attribute/);
-  assert.throws(() => validateQuery({ sources: ['t2o'], groups: [[{ a: 'st', v: ['Atlantis'] }]] }), /invalid value/);
-  assert.throws(() => validateQuery({ sources: ['mhop'], groups: [[{ a: 'cond', v: ['Diabetes'] }]] }, { client: true }), /agency-only/);
-  const q = validateQuery({ sources: ['t2o', 'sc'], groups: [[{ a: 'age', lo: 25, hi: 40 }, { a: 'st', v: ['Delhi'] }], [{ a: 'fn', v: ['IT'] }]], exclude: [{ a: 'act', v: ['90 days'] }] });
+  assert.throws(() => validateQuery({ sources: ['t2o'], groups: [[{ a: 'c.gender', v: ['Alien'] }]] }), /invalid value/);
+  assert.throws(() => validateQuery({ sources: ['t2o'], groups: [[{ a: 'c.state', v: ['XX-NOPE'] }]] }), /invalid value/);
+  assert.throws(() => validateQuery({ sources: ['t2o'], groups: [[{ a: 'mhop.alcohol', v: ['Occasionally'] }]] }, { client: true }), /agency-only/);
+  assert.throws(() => validateQuery({ sources: ['mhop'], groups: [] }, { client: true }), /agency-only/);
+  const q = validateQuery({ sources: ['t2o', 'sc'], groups: [[{ a: 'c.age', lo: 25, hi: 40 }, { a: 'c.state', v: ['IN-DL'] }], [{ a: 't2o.industry', v: ['Service'] }]], exclude: [{ a: 't2o.jobseeker', v: ['Yes'] }] });
   const f = compileQuery('w1', q);
   assert.deepEqual(f.source, { $in: ['t2o', 'sc'] });
   assert.equal(f['consent.offers'], true);
   assert.equal(f.$and[0].$or.length, 2);
+  assert.deepEqual(f.$and[0].$or[1].$and[0], { source: { $in: ['t2o'] } }); // panel question only applies to its panel
   assert.ok(f.$and[1].$nor);
-  const m = (attrs, o = {}) => ({ source: 't2o', consent: { offers: true }, attrs, ...o });
-  assert.equal(memberMatches(m({ age: 30, st: 'Delhi' }), q), true);
-  assert.equal(memberMatches(m({ age: 30, st: 'Delhi', act: '90 days' }), q), false); // excluded
-  assert.equal(memberMatches(m({ age: 50, fn: ['IT'] }), q), true); // OR group
-  assert.equal(memberMatches(m({ age: 30, st: 'Delhi' }, { consent: { offers: false } }), q), false); // no consent
-  const hq = validateQuery({ sources: ['mhop'], groups: [[{ a: 'cond', v: ['Diabetes'] }]] });
+  const m = (attrs, o = {}) => ({ source: 't2o', consent: { offers: true }, attrs: normaliseAttrs(attrs), ...o });
+  assert.equal(memberMatches(m({ 'c.age': 30, 'c.state': 'IN-DL' }), q), true);
+  assert.equal(memberMatches(m({ 'c.age': 30, 'c.state': 'IN-DL', 't2o.jobseeker': 'Yes' }), q), false); // excluded
+  assert.equal(memberMatches(m({ 'c.age': 50, 't2o.industry': 'Service' }), q), true); // OR group
+  assert.equal(memberMatches(m({ 'c.age': 50, 't2o.industry': 'Service' }, { source: 'sc' }), q), false); // T2O question, SampConnect member
+  assert.equal(memberMatches(m({ 'c.age': 30, 'c.state': 'IN-DL' }, { consent: { offers: false } }), q), false); // no consent
+  const hq = validateQuery({ sources: ['mhop'], groups: [[{ a: 'mhop.alcohol', v: ['Occasionally'] }]] });
   assert.equal(hq.sensitive, true);
-  assert.equal(memberMatches({ source: 'mhop', consent: { offers: true }, attrs: { cond: ['Diabetes'] } }, hq), false); // needs explicit health consent
+  assert.equal(memberMatches({ source: 'mhop', consent: { offers: true }, attrs: normaliseAttrs({ 'mhop.alcohol': 'Occasionally' }) }, hq), false); // needs explicit health consent
   assert.equal(publicCount({ total: 80, web: 50, email: 60, wa: 30 }, q).total, null);
   assert.equal(publicCount({ total: 480, web: 1, email: 1, wa: 1 }, hq).below, 500);
   assert.equal(publicCount({ total: 12345, web: 9000, email: 11000, wa: 7000 }, q).total, 12300);
@@ -225,11 +235,11 @@ test('http: empty wallet pauses the campaign; a top-up resumes it', async () => 
 });
 
 test('http: audiences — member import, agency counts, client counts only', async () => {
-  const members = Array.from({ length: 300 }, (_, i) => ({ source: i % 2 ? 't2o' : 'sc', memberRef: `mem-${i}`, attrs: { age: 20 + (i % 40), st: i % 3 ? 'Delhi' : 'Karnataka', fn: i % 4 ? ['IT'] : ['Sales'], city: 'Delhi' }, consent: { offers: i % 10 !== 0, email: true, whatsapp: i % 2 === 0 }, reach: { web: true, email: true, wa: i % 2 === 0 } }));
+  const members = Array.from({ length: 300 }, (_, i) => ({ source: i % 2 ? 't2o' : 'sc', memberRef: `mem-${i}`, attrs: { 'c.age': 20 + (i % 40), 'c.state': i % 3 ? 'IN-DL' : 'IN-KA', 't2o.industry': i % 4 ? 'Service' : 'Manufacturing', 'c.city': 'Delhi' }, consent: { offers: i % 10 !== 0, email: true, whatsapp: i % 2 === 0 }, reach: { web: true, email: true, wa: i % 2 === 0 } }));
   const imp = await J(await call('/api/v1/ads/audiences/members/import', { as: 'mgr', body: { members } }));
   assert.equal(imp.body.imported, 300, JSON.stringify(imp).slice(0, 300));
-  assert.equal((await call('/api/v1/ads/audiences/members/import', { as: 'mgr', body: { members: [{ ...members[0], attrs: { shoe: '9' } }] } })).status, 400);
-  const q = { sources: ['t2o', 'sc'], groups: [[{ a: 'st', v: ['Delhi'] }]], exclude: [] };
+  assert.equal((await call('/api/v1/ads/audiences/members/import', { as: 'mgr', body: { members: [{ ...members[0], attrs: { 'c.shoe': '9' } }] } })).status, 400);
+  const q = { sources: ['t2o', 'sc'], groups: [[{ a: 'c.state', v: ['IN-DL'] }]], exclude: [] };
   const agency = await J(await call('/api/v1/ads/audiences/count', { as: 'mgr', body: { query: q } }));
   assert.ok(agency.body.total > 0);
   const saved = await J(await call('/api/v1/ads/audiences', { as: 'mgr', body: { name: 'Delhi members', query: q } }));
@@ -237,14 +247,15 @@ test('http: audiences — member import, agency counts, client counts only', asy
   // client portal access
   USERS.client.advertisers = [{ workspaceId: 'w1', advertiserId: ids.adv, role: 'owner' }];
   USERS.viewer.advertisers = [{ workspaceId: 'w1', advertiserId: ids.adv, role: 'viewer' }];
-  const small = await J(await call(`/api/v1/portal/${ids.adv}/audiences/count`, { as: 'client', body: { query: { sources: ['t2o'], groups: [[{ a: 'st', v: ['Karnataka'] }, { a: 'fn', v: ['Sales'] }]] } } }));
+  const small = await J(await call(`/api/v1/portal/${ids.adv}/audiences/count`, { as: 'client', body: { query: { sources: ['t2o'], groups: [[{ a: 'c.state', v: ['IN-KA'] }, { a: 't2o.industry', v: ['Manufacturing'] }]] } } }));
   assert.equal(small.body.total, null); // below the minimum → hidden
   const ok = await J(await call(`/api/v1/portal/${ids.adv}/audiences/count`, { as: 'client', body: { query: { sources: ['t2o', 'sc'], groups: [] } } }));
   assert.ok(ok.body.total >= 100);
   assert.deepEqual(Object.keys(ok.body).sort(), ['below', 'email', 'total', 'wa', 'web']); // counts only
-  assert.equal((await call(`/api/v1/portal/${ids.adv}/audiences/count`, { as: 'client', body: { query: { sources: ['mhop'], groups: [[{ a: 'cond', v: ['Diabetes'] }]] } } })).status, 400);
+  assert.equal((await call(`/api/v1/portal/${ids.adv}/audiences/count`, { as: 'client', body: { query: { sources: ['mhop'], groups: [] } } })).status, 400);
   const cat = await J(await call('/api/v1/portal/catalog', { as: 'client' }));
-  assert.ok(!JSON.stringify(cat.body).includes('Self-reported condition')); // health attributes hidden from clients
+  assert.ok(!JSON.stringify(cat.body).includes('mhop.alcohol')); // health attributes hidden from clients
+  assert.deepEqual(await (await call('/api/v1/portal/options/c.state?q=delhi&parent=IN', { as: 'client' })).json(), [['Delhi', 'IN-DL']]);
 });
 
 test('http: client portal — isolation, self-serve paid and free ads, approvals', async () => {
@@ -278,7 +289,7 @@ test('http: client portal — isolation, self-serve paid and free ads, approvals
   await call('/api/v1/ads/selfserve/settings', { as: 'mgr', method: 'PUT', body: { approvalMode: 'auto' } });
   const auto = await J(await call(`/api/v1/portal/${ids.adv}/creatives`, { as: 'client', body: { name: 'Auto', type: 'image', assetUrl: 'https://cdn.test/a.png' } }));
   assert.equal(auto.body.status, 'approved');
-  const sv = await J(await call(`/api/v1/portal/${ids.adv}/audiences`, { as: 'client', body: { name: 'My Delhi', query: { sources: ['t2o', 'sc'], groups: [[{ a: 'st', v: ['Delhi'] }]] } } }));
+  const sv = await J(await call(`/api/v1/portal/${ids.adv}/audiences`, { as: 'client', body: { name: 'My Delhi', query: { sources: ['t2o', 'sc'], groups: [[{ a: 'c.state', v: ['IN-DL'] }]] } } }));
   assert.equal(sv.status, 201);
   const withAud = await J(await call(`/api/v1/portal/${ids.adv}/campaigns`, { as: 'client', body: { name: 'Members', type: 'paid', channels: ['member'], creativeIds: [auto.body._id], audienceId: sv.body._id, budget: 50 } }));
   assert.equal(withAud.body.status, 'live'); // auto mode + approved creative

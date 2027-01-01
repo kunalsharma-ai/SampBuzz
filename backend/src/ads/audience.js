@@ -1,31 +1,71 @@
-// Audience engine: panel profile attribute catalog, rule validation, MongoDB query compiler and
-// an in-memory evaluator (tests, previews). Advertisers only ever see counts.
+// Audience engine: panel attribute catalog, rule validation, MongoDB query compiler and an
+// in-memory evaluator (tests, previews). Advertisers only ever see counts.
 //
-// Query shape (what the UI sends):
-//   { sources: ['t2o','sc'], groups: [[rule, …], …], exclude: [rule, …] }
-//   rule = { a: attrId, v: [values] , not?: bool } | { a:'age', lo, hi } | { a:'city'|'pin', txt: 'a, b' }
-// Members match when they satisfy ALL rules of ANY group and NONE of the exclude rules, and have
-// opted in to sponsored offers (plus explicit health consent if a health attribute is used).
-const CONS = ['t2o', 'mfr'], PRO = ['b2b', 'sc', 't2o', 'mfr'], BB = ['b2b', 'sc'], HCP = ['mhoh'], PAT = ['mhop'];
-export const SOURCES = { t2o: 'Turn2Opinion', mfr: 'MyFrequentRewards', b2b: 'B2B panel', mhoh: 'MHO · Healthcare professionals', mhop: 'MHO · Patients & caregivers', sc: 'SampConnect' };
+// The catalog is generated from the panels' question-bank exports by
+// scripts/build-audience-catalog.js → src/ads/catalog/ (see docs/ADS.md, "Audience attributes").
+// Attribute ids: "c.<key>" for cross-panel filters (gender, age, country…), "<panel>.<question key>"
+// for panel questions. Member profiles store answers under the same ids (saved values).
+//
+// Query shape: { sources: ['t2o','mhoh'], groups: [[rule, …], …], exclude: [rule, …] }
+//   rule = { a, v: [saved values], not? } | { a:'c.age', lo, hi } | { a:'c.city'|'c.pin', txt: 'a, b' }
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'catalog');
+const RAWCAT = JSON.parse(fs.readFileSync(path.join(DIR, 'catalog.json'), 'utf8'));
+export const SOURCES = { t2o: 'Turn2Opinion', mfr: 'MyFrequentRewards', mhoh: 'MHO · Healthcare professionals', mhop: 'MHO · Patients', mhoc: 'MHO · Caregivers', sc: 'SampConnect' };
+export const CLIENT_SOURCES = ['t2o', 'mfr', 'mhoh', 'sc']; // patient/caregiver panel membership is itself health data
 export const MIN_AUDIENCE = 100, MIN_SENSITIVE = 500;
 
-// [id, label, type, options | range, panels (null = all), sensitive]
-const RAW = [
-  ['Demographics', [['age', 'Age', 'range', [18, 80]], ['gen', 'Gender', 'multi', ['Female', 'Male', 'Non-binary']], ['mar', 'Marital status', 'multi', ['Married', 'Single', 'Divorced / separated', 'Widowed']], ['kids', 'Children at home', 'multi', ['None', 'Under 5', '6–12 years', '13–17 years']], ['hh', 'Household size', 'multi', ['1', '2', '3–4', '5+']], ['edu', 'Education', 'multi', ['School', 'Diploma', 'Graduate', 'Post-graduate', 'Doctorate']], ['inc', 'Household income (India)', 'multi', ['Under ₹3 L', '₹3–6 L', '₹6–12 L', '₹12–25 L', '₹25–50 L', '₹50 L+']], ['sec', 'NCCS / SEC class', 'multi', ['A1', 'A2', 'A3', 'B1', 'B2', 'C', 'D / E']], ['lang', 'Languages', 'multi', ['Hindi', 'English', 'Marathi', 'Bengali', 'Tamil', 'Telugu', 'Gujarati', 'Kannada', 'Malayalam', 'Punjabi']]]],
-  ['Location', [['cty', 'Country', 'multi', ['India', 'USA', 'UK', 'UAE', 'Singapore', 'Germany', 'Canada', 'Australia']], ['st', 'State', 'multi', ['Maharashtra', 'Uttar Pradesh', 'Delhi', 'Karnataka', 'Tamil Nadu', 'Gujarat', 'West Bengal', 'Telangana', 'Haryana', 'Rajasthan', 'Kerala', 'Punjab']], ['tier', 'City tier', 'multi', ['Metro', 'Tier 1', 'Tier 2', 'Tier 3 & rural']], ['city', 'City', 'text'], ['pin', 'PIN / ZIP codes', 'text']]],
-  ['Work & business (B2B)', [['emp', 'Employment', 'multi', ['Full-time', 'Self-employed', 'Business owner', 'Part-time', 'Student', 'Homemaker', 'Retired', 'Not working']], ['lvl', 'Job level', 'multi', ['C-suite / Owner', 'VP / Director', 'Manager', 'Senior individual contributor', 'Entry level'], PRO], ['fn', 'Job function', 'multi', ['IT', 'Sales', 'Operations', 'Finance', 'Marketing', 'HR', 'Procurement', 'Customer service', 'R&D', 'Legal'], PRO], ['ind', 'Industry', 'multi', ['IT & software', 'BFSI', 'Manufacturing', 'Retail & e-commerce', 'Healthcare & pharma', 'FMCG', 'Education', 'Telecom', 'Automotive', 'Government'], PRO], ['csz', 'Company size', 'multi', ['1–10', '11–50', '51–200', '201–1,000', '1,001–5,000', '5,000+'], BB], ['rev', 'Company revenue', 'multi', ['Under ₹10 Cr', '₹10–100 Cr', '₹100–1,000 Cr', '₹1,000 Cr+'], BB], ['dm', 'Decision maker for', 'multi', ['Software / SaaS', 'IT hardware', 'Cloud & security', 'Marketing services', 'HR & payroll tech', 'Travel', 'Office supplies', 'Fleet & vehicles'], BB]]],
-  ['Healthcare professionals', [['hcp', 'Profession', 'multi', ['Physician', 'Nurse', 'Pharmacist', 'Surgeon', 'Dentist', 'Lab professional', 'Hospital administrator'], HCP], ['spc', 'Specialty', 'multi', ['General practice', 'Diabetology / Endocrinology', 'Cardiology', 'Pediatrics', 'Gynecology', 'Orthopedics', 'Dermatology', 'Oncology', 'Neurology', 'Psychiatry', 'Pulmonology', 'Nephrology'], HCP], ['yrs', 'Years in practice', 'multi', ['Under 5', '5–10', '11–20', '20+'], HCP], ['set', 'Practice setting', 'multi', ['Private hospital', 'Clinic / nursing home', 'Own practice', 'Government hospital', 'Pharmacy', 'Diagnostic lab'], HCP], ['ppw', 'Patients per week', 'multi', ['Under 50', '50–150', '151–300', '300+'], HCP]]],
-  ['Health (sensitive)', [['cond', 'Self-reported condition', 'multi', ['Diabetes', 'Hypertension', 'Thyroid', 'Asthma / COPD', 'Arthritis', 'Migraine', 'PCOS', 'Heart disease', 'Skin condition', 'Allergies'], PAT, 1], ['care', 'Caregiver for', 'multi', ['Parent', 'Spouse', 'Child', 'Other relative'], PAT, 1], ['diag', 'Diagnosed', 'multi', ['Within 1 year', '1–5 years ago', '5+ years ago'], PAT, 1]]],
-  ['Lifestyle & interests', [['hob', 'Interests', 'multi', ['Movies & OTT', 'Travel', 'Cricket', 'Music', 'Cooking', 'Fitness', 'Technology', 'Fashion', 'Gaming', 'Reading', 'Investing', 'Parenting']], ['diet', 'Diet', 'multi', ['Vegetarian', 'Non-vegetarian', 'Eggetarian', 'Vegan', 'Jain']], ['pet', 'Pets', 'multi', ['No pets', 'Dog', 'Cat', 'Other']], ['trv', 'Travelled in last 12 months', 'multi', ['Train', 'Domestic flight', 'Road trip', 'International trip', 'None']]]],
-  ['Ownership & purchase intent', [['veh', 'Vehicle owned', 'multi', ['Two-wheeler', 'Hatchback', 'SUV', 'Sedan', 'Electric vehicle', 'None']], ['vint', 'Plans to buy in 12 months', 'multi', ['Smartphone', 'TV', 'Laptop', 'Two-wheeler', 'Car', 'Air conditioner', 'Insurance', 'Home']], ['ph', 'Smartphone', 'multi', ['Android', 'iPhone']], ['home', 'Home', 'multi', ['Own', 'Living with family', 'Rented']], ['fin', 'Financial products', 'multi', ['Health insurance', 'Credit card', 'Life insurance', 'Mutual funds / SIP', 'Stocks', 'Personal loan', 'Home loan']], ['shop', 'Shops online', 'multi', ['Weekly', 'Monthly', 'Rarely', 'Never']]]],
-  ['Media & technology', [['soc', 'Social platforms used', 'multi', ['WhatsApp', 'YouTube', 'Instagram', 'Facebook', 'LinkedIn', 'Telegram', 'Snapchat', 'X']], ['ott', 'Streaming subscriptions', 'multi', ['JioHotstar', 'Prime Video', 'Netflix', 'Spotify', 'SonyLIV', 'Zee5']], ['dev', 'Main device', 'multi', ['Mobile', 'Laptop / desktop', 'Tablet']]]],
-  ['Panel activity', [['act', 'Last active', 'multi', ['7 days', '30 days', '90 days']], ['svy', 'Surveys completed', 'multi', ['1–5', '6–20', '21–50', '50+']], ['ten', 'Member for', 'multi', ['Under 6 months', '6–12 months', '1–3 years', '3+ years']], ['ver', 'Verified', 'multi', ['Email', 'Mobile', 'Identity (KYC)']], ['pc', 'Profile completeness', 'multi', ['Basic', 'Detailed (80%+)']]]],
-  ['Reach', [['rch', 'Reachable by', 'multi', ['Website / app', 'Email', 'WhatsApp', 'SMS', 'Push notification']]]],
+// SampConnect's question bank has not been provided yet; these provisional B2B attributes are
+// used for SampConnect until its export is added to the build script.
+const SC = [['lvl', 'Job level', ['C-suite / Owner', 'VP / Director', 'Manager', 'Senior individual contributor', 'Entry level']], ['fn', 'Job function', ['IT', 'Sales', 'Operations', 'Finance', 'Marketing', 'HR', 'Procurement', 'Customer service', 'R&D', 'Legal']], ['ind', 'Industry', ['IT & software', 'BFSI', 'Manufacturing', 'Retail & e-commerce', 'Healthcare & pharma', 'FMCG', 'Education', 'Telecom', 'Automotive', 'Government']], ['csz', 'Company size', ['1–10', '11–50', '51–200', '201–1,000', '1,001–5,000', '5,000+']], ['dm', 'Buying authority', ['Software / SaaS', 'IT hardware', 'Cloud & security', 'Marketing services', 'HR & payroll tech', 'Travel', 'Office supplies', 'Fleet & vehicles']]]
+  .map(([k, label, o]) => ({ id: `sc.${k}`, key: k, panel: 'sc', section: 'professional (provisional)', label, question: label, type: 'multi', multiple: true, options: o.map((x) => [x, x]), sensitive: false }));
+
+const title = (s) => String(s || 'other').replace(/\b\w/g, (c) => c.toUpperCase());
+const ALL = [
+  ...RAWCAT.common.map((c) => ({ ...c, section: 'Common (all panels)' })),
+  ...RAWCAT.attributes.map((a) => ({ ...a, panels: [a.panel] })),
+  ...SC.map((a) => ({ ...a, panels: ['sc'] })),
 ];
-export const CATALOG = RAW.map(([cat, attrs]) => ({ category: cat, attributes: attrs.map(([id, label, type, o, panels, sens]) => ({ id, label, type, ...(type === 'multi' ? { options: o } : type === 'range' ? { min: o[0], max: o[1] } : {}), panels: panels || null, sensitive: !!sens })) }));
-export const ATTR = Object.fromEntries(CATALOG.flatMap((c) => c.attributes.map((a) => [a.id, a])));
-export const catalogFor = (client) => (client ? CATALOG.map((c) => ({ ...c, attributes: c.attributes.filter((a) => !a.sensitive) })).filter((c) => c.attributes.length) : CATALOG);
+for (const c of ALL) if (c.id.startsWith('c.') && ['c.gender', 'c.country', 'c.state', 'c.city', 'c.pin', 'c.age'].includes(c.id)) c.panels = [...new Set([...c.panels, 'sc', 'mfr'])];
+export const ATTR = Object.fromEntries(ALL.map((a) => [a.id, a]));
+
+// Catalog for the UI, grouped: Common first, then each panel's sections.
+function grouped(client) {
+  const groups = new Map();
+  for (const a of ALL) {
+    if (client && (a.sensitive || !a.panels.some((p) => CLIENT_SOURCES.includes(p)))) continue;
+    const g = a.id.startsWith('c.') ? 'Common (all panels)' : `${SOURCES[a.panel]} · ${title(a.section)}`;
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push({ id: a.id, label: a.label, question: a.question || a.label, type: a.type, multiple: !!a.multiple, options: a.type === 'multi' ? a.options : undefined, min: a.min, max: a.max, panels: a.panels, sensitive: !!a.sensitive, lookup: a.type === 'lookup' ? true : undefined, dependsOn: a.dependsOn, mapping: a.mapping });
+  }
+  return [...groups.entries()].map(([category, attributes]) => ({ category, attributes }));
+}
+const CAT_AGENCY = grouped(false), CAT_CLIENT = grouped(true);
+export const catalogFor = (client) => (client ? CAT_CLIENT : CAT_AGENCY);
+export const sourcesFor = (client) => (client ? Object.fromEntries(CLIENT_SOURCES.map((k) => [k, SOURCES[k]])) : SOURCES);
+
+// Long option lists (states, job titles, income bands…) are searched on demand.
+const LOOKUP_CACHE = new Map();
+function lookupRows(a) {
+  if (a.type !== 'lookup') return null;
+  if (!LOOKUP_CACHE.has(a.lookup)) {
+    const f = path.join(DIR, 'lookups', `${a.lookup}.json`);
+    const rows = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : [];
+    const seen = new Set();
+    LOOKUP_CACHE.set(a.lookup, { rows: rows.filter((r) => (seen.has(r[1]) ? false : seen.add(r[1]))), values: new Set(rows.map((r) => r[1])) });
+  }
+  return LOOKUP_CACHE.get(a.lookup);
+}
+export function searchOptions(id, q = '', parent = '', { client = false, limit = 50 } = {}) {
+  const a = ATTR[id];
+  if (!a || a.type !== 'lookup' || (client && a.sensitive)) return null;
+  const { rows } = lookupRows(a);
+  const s = String(q).toLowerCase().trim(), ps = String(parent).split(',').map((x) => x.trim()).filter(Boolean);
+  return rows.filter((r) => (!s || r[0].toLowerCase().includes(s)) && (!ps.length || !r[2] || ps.some((p) => r[2].split(',').map((x) => x.trim()).includes(p)))).slice(0, limit).map(([l, v]) => [l, v]);
+}
 
 const splitTxt = (t) => String(t || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean).slice(0, 500);
 
@@ -35,14 +75,15 @@ export function validateQuery(q, { client = false } = {}) {
   if (!q || typeof q !== 'object') err('query required');
   const sources = [...new Set(q.sources || [])];
   if (!sources.length || sources.some((s) => !SOURCES[s])) err('invalid sources');
-  if (client && sources.includes('mhop')) err('patient panel is agency-only');
+  if (client && sources.some((s) => !CLIENT_SOURCES.includes(s))) err('patient and caregiver panels are agency-only');
   const rule = (r) => {
     const a = ATTR[r?.a];
     if (!a) err(`unknown attribute ${r?.a}`);
     if (client && a.sensitive) err('sensitive attributes are agency-only');
-    if (a.type === 'multi') {
-      const v = [...new Set(r.v || [])];
-      if (v.some((x) => !a.options.includes(x))) err(`invalid value for ${a.id}`);
+    if (a.type === 'multi' || a.type === 'lookup') {
+      const v = [...new Set((r.v || []).map(String))].slice(0, 500);
+      const ok = a.type === 'multi' ? new Set(a.options.map((o) => o[1])) : lookupRows(a).values;
+      if (v.some((x) => !ok.has(x))) err(`invalid value for ${a.label}`);
       return { a: a.id, v, not: !!r.not };
     }
     if (a.type === 'range') { const lo = Math.max(a.min, Number(r.lo ?? a.min)), hi = Math.min(a.max, Number(r.hi ?? a.max)); if (!(lo <= hi)) err('invalid range'); return { a: a.id, lo, hi }; }
@@ -51,24 +92,28 @@ export function validateQuery(q, { client = false } = {}) {
   const groups = (q.groups || []).slice(0, 10).map((g) => (g || []).slice(0, 30).map(rule));
   const exclude = (q.exclude || []).slice(0, 30).map(rule);
   const all = [...groups.flat(), ...exclude];
-  return { sources, groups, exclude, sensitive: all.some((r) => ATTR[r.a].sensitive) };
+  return { sources, groups, exclude, sensitive: all.some((r) => ATTR[r.a].sensitive) || sources.some((s) => s === 'mhop' || s === 'mhoc') };
 }
 
-const ruleIncomplete = (r) => (ATTR[r.a].type === 'multi' ? !r.v.length : ATTR[r.a].type === 'text' ? !r.txt : false);
+const incomplete = (r) => { const t = ATTR[r.a].type; return t === 'multi' || t === 'lookup' ? !r.v.length : t === 'text' ? !r.txt : false; };
+const field = (a) => `attrs.${a.id.replace(/\./g, '_')}`; // Mongo keys cannot contain dots
+export const storeKey = (id) => id.replace(/\./g, '_');
 function ruleMongo(r) {
-  const a = ATTR[r.a], f = `attrs.${a.id}`;
-  if (a.type === 'range') return { [f]: { $gte: r.lo, $lte: r.hi } };
-  if (a.type === 'text') return { [f]: { $in: splitTxt(r.txt) } };
-  return r.not ? { [f]: { $nin: r.v } } : { [f]: { $in: r.v } };
+  const a = ATTR[r.a], f = field(a);
+  let cond;
+  if (a.type === 'range') cond = { [f]: { $gte: r.lo, $lte: r.hi } };
+  else if (a.type === 'text') cond = { [f]: { $in: splitTxt(r.txt) } };
+  else cond = r.not ? { [f]: { $nin: r.v } } : { [f]: { $in: r.v } };
+  return a.panels?.length && !a.id.startsWith('c.') ? { $and: [{ source: { $in: a.panels } }, cond] } : cond;
 }
 // Compile a validated query into a MongoDB filter over ad_member_profiles.
 export function compileQuery(workspaceId, q) {
   const filter = { workspaceId, source: { $in: q.sources }, 'consent.offers': true };
   if (q.sensitive) filter['consent.health'] = true;
-  const groups = q.groups.map((g) => g.filter((r) => !ruleIncomplete(r))).filter((g) => g.length);
+  const groups = q.groups.map((g) => g.filter((r) => !incomplete(r))).filter((g) => g.length);
   const and = [];
   if (groups.length) and.push({ $or: groups.map((g) => (g.length === 1 ? ruleMongo(g[0]) : { $and: g.map(ruleMongo) })) });
-  const ex = q.exclude.filter((r) => !ruleIncomplete(r));
+  const ex = q.exclude.filter((r) => !incomplete(r));
   if (ex.length) and.push({ $nor: ex.map(ruleMongo) });
   if (and.length) filter.$and = and;
   return filter;
@@ -76,9 +121,10 @@ export function compileQuery(workspaceId, q) {
 
 // Same semantics in JavaScript (memory store, previews, tests).
 function ruleMatch(m, r) {
-  const a = ATTR[r.a], val = m.attrs?.[a.id];
+  const a = ATTR[r.a], val = m.attrs?.[storeKey(a.id)];
+  if (!a.id.startsWith('c.') && a.panels?.length && !a.panels.includes(m.source)) return false;
   if (a.type === 'range') return typeof val === 'number' && val >= r.lo && val <= r.hi;
-  const arr = [].concat(val ?? []).map((x) => (a.type === 'text' ? String(x).toLowerCase() : x));
+  const arr = [].concat(val ?? []).map((x) => (a.type === 'text' ? String(x).toLowerCase() : String(x)));
   if (a.type === 'text') return splitTxt(r.txt).some((x) => arr.includes(x));
   const hit = r.v.some((x) => arr.includes(x));
   return r.not ? !hit : hit;
@@ -86,9 +132,20 @@ function ruleMatch(m, r) {
 export function memberMatches(m, q) {
   if (!q.sources.includes(m.source) || !m.consent?.offers) return false;
   if (q.sensitive && !m.consent?.health) return false;
-  const groups = q.groups.map((g) => g.filter((r) => !ruleIncomplete(r))).filter((g) => g.length);
+  const groups = q.groups.map((g) => g.filter((r) => !incomplete(r))).filter((g) => g.length);
   if (groups.length && !groups.some((g) => g.every((r) => ruleMatch(m, r)))) return false;
-  return !q.exclude.filter((r) => !ruleIncomplete(r)).some((r) => ruleMatch(m, r));
+  return !q.exclude.filter((r) => !incomplete(r)).some((r) => ruleMatch(m, r));
+}
+
+// Normalise an imported member's answers: known attribute ids only, stored under Mongo-safe keys.
+export function normaliseAttrs(attrs) {
+  const out = {};
+  for (const [id, v] of Object.entries(attrs || {})) {
+    const a = ATTR[id];
+    if (!a) { const e = new Error(`unknown attribute ${id}`); e.status = 400; throw e; }
+    out[storeKey(id)] = a.type === 'text' ? [].concat(v).map((x) => String(x).toLowerCase()) : a.type === 'range' ? Number(v) : [].concat(v).map(String);
+  }
+  return out;
 }
 
 // What an advertiser is allowed to see: counts only, rounded, and hidden below the minimum size.
@@ -98,3 +155,4 @@ export function publicCount(raw, q) {
   if (raw.total < min) return { total: null, below: min, web: null, email: null, wa: null };
   return { total: round(raw.total), below: null, web: round(raw.web), email: round(raw.email), wa: round(raw.wa) };
 }
+export const catalogInfo = { generatedAt: RAWCAT.generatedAt, note: RAWCAT.note };

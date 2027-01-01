@@ -22,7 +22,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
 }
 
 export interface Membership { workspaceId: string; level: string; organizationIds: string[] }
-export interface Me { id: string; name?: string; email?: string; isConsoleAdmin: boolean; memberships: Membership[] }
+export interface Me { id: string; name?: string; email?: string; isConsoleAdmin: boolean; memberships: Membership[]; advertisers?: { workspaceId: string; advertiserId: string; role: string }[] }
 export interface Org { _id: string; name: string; slug: string; websiteUrl?: string; timezone: string; verifiedDomains: string[] }
 export interface Capability { key: string; name: string; kind: string; paid: boolean; status: string; approval: string; publishing: string[]; analytics: string[]; limits: string }
 export interface Issue { level: 'error' | 'warning'; code: string; message: string }

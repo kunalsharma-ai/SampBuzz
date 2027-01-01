@@ -13,7 +13,7 @@ import { hasAtLeast, can } from '../auth/rbac.js';
 import { classifyRequest, deviceCategory, visitorHash } from '../lib/tracking.js';
 import { ZONES, ZONE_FORMATS, SKIP_MODES, OVERLAY, matchPlacement, decide, dayKey } from '../ads/engine.js';
 import { chargeFor, toMicros, toRupees, clientCpm, buildInvoiceLines } from '../ads/billing.js';
-import { validateQuery, catalogFor, publicCount, SOURCES, ATTR } from '../ads/audience.js';
+import { validateQuery, catalogFor, sourcesFor, publicCount, searchOptions, normaliseAttrs, catalogInfo, SOURCES } from '../ads/audience.js';
 import { signToken, verifyToken, verifyMemberRef, clickVerdict, conversionVerdict, shouldAutoPause, newCode, safeHttpUrl } from '../ads/security.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -211,7 +211,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
   const W = (req, extra = {}) => ({ workspaceId: req.workspaceId, ...extra });
   const own = async (name, req, id) => { const d = await C(name).findOne(W(req, { _id: id })); if (!d) { const e = new Error('not_found'); e.status = 404; throw e; } return d; };
 
-  admin.get('/ads/meta', (_req, res) => res.json({ zones: ZONES, zoneFormats: ZONE_FORMATS, overlay: OVERLAY, skipModes: SKIP_MODES, sources: SOURCES, catalog: catalogFor(false) }));
+  admin.get('/ads/meta', (_req, res) => res.json({ zones: ZONES, zoneFormats: ZONE_FORMATS, overlay: OVERLAY, skipModes: SKIP_MODES, sources: SOURCES }));
 
   // Advertisers, wallet, portal invites
   admin.get('/ads/advertisers', wrap(async (req, res) => res.json((await C('advertisers').find(W(req), { sort: { name: 1 } })).map(money))));
@@ -316,6 +316,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
   }));
 
   // Websites: enable ads and get the embed code
+  admin.get('/ads/websites', wrap(async (req, res) => res.json((await C('websites').find(W(req))).map((w) => ({ _id: w._id, name: w.name, url: w.url, adsEnabled: !!w.adsEnabled, trackingKey: w.adsEnabled ? w.trackingKey : undefined, partnerId: w.partnerId })))));
   admin.post('/ads/websites/:id/enable', wrap(async (req, res) => {
     if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
     const site = await own('websites', req, req.params.id);
@@ -363,7 +364,8 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
   admin.get('/ads/reports', wrap(async (req, res) => res.json(await report(W(req, { ...range(req), ...(req.query.advertiserId ? { advertiserId: req.query.advertiserId } : {}), ...(req.query.campaignId ? { campaignId: req.query.campaignId } : {}) })))));
 
   // Audiences
-  admin.get('/ads/audiences/catalog', (_req, res) => res.json({ sources: SOURCES, catalog: catalogFor(false) }));
+  admin.get('/ads/audiences/catalog', (_req, res) => res.json({ sources: sourcesFor(false), catalog: catalogFor(false), ...catalogInfo }));
+  admin.get('/ads/audiences/options/:id', (req, res) => { const r = searchOptions(req.params.id, req.query.q, req.query.parent); return r ? res.json(r) : res.status(404).json({ error: 'not_a_list_attribute' }); });
   admin.post('/ads/audiences/count', wrap(async (req, res) => {
     let q; try { q = validateQuery(req.body?.query); } catch (e) { return bad(res, e); }
     const raw = await store.countAudience(req.workspaceId, q);
@@ -383,9 +385,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
     if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
     const s = z.array(memberZ).max(5000).safeParse(req.body?.members);
     if (!s.success) return bad(res, s.error);
-    const unknown = s.data.flatMap((m) => Object.keys(m.attrs)).find((k) => !ATTR[k]);
-    if (unknown) return bad(res, new Error(`unknown attribute ${unknown}`));
-    const rows = s.data.map((m) => ({ ...m, attrs: Object.fromEntries(Object.entries(m.attrs).map(([k, v]) => [k, ATTR[k].type === 'text' ? [].concat(v).map((x) => String(x).toLowerCase()) : ATTR[k].type === 'range' ? Number(v) : v])) }));
+    let rows; try { rows = s.data.map((m) => ({ ...m, attrs: normaliseAttrs(m.attrs) })); } catch (e) { return bad(res, e); }
     const n = await store.upsertMembers(req.workspaceId, rows);
     await auditLog(req, 'ads.members.import', null, { count: n });
     res.json({ imported: n });
@@ -482,7 +482,8 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
     const advs = await C('advertisers').find({ _id: { $in: req.adv.map((l) => S(l.advertiserId)) } });
     res.json(advs.map((a) => ({ _id: a._id, name: a.name, plan: a.plan, status: a.status, walletRupees: toRupees(a.walletMicros), freeTrialLeft: a.freeTrialLeft, role: req.adv.find((l) => S(l.advertiserId) === S(a._id)).role })));
   }));
-  portal.get('/portal/catalog', (_req, res) => res.json({ sources: Object.fromEntries(Object.entries(SOURCES).filter(([k]) => k !== 'mhop')), catalog: catalogFor(true) }));
+  portal.get('/portal/catalog', (_req, res) => res.json({ sources: sourcesFor(true), catalog: catalogFor(true) }));
+  portal.get('/portal/options/:id', (req, res) => { if (!(req.user.advertisers || []).length) return res.status(403).json({ error: 'no_advertiser_access' }); const r = searchOptions(req.params.id, req.query.q, req.query.parent, { client: true }); return r ? res.json(r) : res.status(404).json({ error: 'not_a_list_attribute' }); });
   portal.get('/portal/:advId/settings', wrap(async (req, res) => {
     const l = pick(req); const st = await getSettings(l.workspaceId);
     res.json({ channels: st.channels, zonesOpen: st.zonesOpen, cpm: clientCpm(st.baseCpm, st.marginPct), freeTrialImpressions: st.freeTrialImpressions, dailyCapRupees: toRupees(st.dailyCapMicros) });
@@ -507,12 +508,13 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
     let q; try { q = validateQuery(req.body?.query, { client: true }); } catch (e) { return bad(res, e); }
     res.json(publicCount(await store.countAudience(l.workspaceId, q), q)); // counts only — never member data
   }));
+  portal.get('/portal/:advId/audiences', wrap(async (req, res) => { const l = pick(req); res.json((await C('audiences').find({ workspaceId: l.workspaceId, ownerAdvertiserId: l.advertiserId })).map((a) => ({ _id: a._id, name: a.name, ...publicCount({ total: a.size || 0, web: a.reach?.web || 0, email: a.reach?.email || 0, wa: a.reach?.wa || 0 }, a.query) }))); }));
   portal.post('/portal/:advId/audiences', wrap(async (req, res) => {
     const l = pick(req); ownerOnly(l);
     let q; try { q = validateQuery(req.body?.query, { client: true }); } catch (e) { return bad(res, e); }
     const raw = await store.countAudience(l.workspaceId, q), pc = publicCount(raw, q);
     if (pc.total == null) return res.status(409).json({ error: 'audience_too_small', minimum: pc.below });
-    const a = await C('audiences').create({ workspaceId: l.workspaceId, name: String(req.body?.name || 'My audience').slice(0, 120), query: q, sensitive: false, ownerAdvertiserId: l.advertiserId, size: raw.total, countedAt: new Date(), createdBy: req.user.id });
+    const a = await C('audiences').create({ workspaceId: l.workspaceId, name: String(req.body?.name || 'My audience').slice(0, 120), query: q, sensitive: false, ownerAdvertiserId: l.advertiserId, size: raw.total, reach: { web: raw.web, email: raw.email, wa: raw.wa }, countedAt: new Date(), createdBy: req.user.id });
     res.status(201).json({ _id: a._id, name: a.name, ...pc });
   }));
   // Creative upload: image or video as a data URL (≤ 8 MB) or an https URL.
