@@ -23,12 +23,13 @@ export function createApp({ config, repo, verifyToken, resolveUser, enqueue = as
   app.disable('x-powered-by');
   app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 2)); // outer publicweb proxy + sampbuzz gateway
   app.use(helmet());
-  app.use(express.json({ limit: '1mb' }));
+  const jsonSmall = express.json({ limit: '1mb' }), jsonUpload = express.json({ limit: '12mb' });
+  app.use((req, res, next) => (/^\/api\/v1\/portal\/[^/]+\/creatives$/.test(req.path) ? jsonUpload : jsonSmall)(req, res, next)); // client creative uploads may be larger
 
   app.get('/healthz', (_req, res) => res.json({ ok: true }));
   // Published media must be publicly fetchable by Instagram/Threads/Pinterest/Facebook.
   // File names are SHA-256 hashes, so they cannot be guessed or enumerated.
-  if (staticMediaDir) app.use('/m', express.static(staticMediaDir, { index: false, dotfiles: 'deny', immutable: true, maxAge: '30d' }));
+  if (staticMediaDir) app.use('/m', express.static(staticMediaDir, { index: false, dotfiles: 'deny', immutable: true, maxAge: '30d', setHeaders: (res) => res.set('Cross-Origin-Resource-Policy', 'cross-origin') }));
   for (const r of extra.public || []) app.use('/api/v1', r);
 
   // ── Public: tracked short-link redirect ───────────────────────────────────
@@ -50,7 +51,7 @@ export function createApp({ config, repo, verifyToken, resolveUser, enqueue = as
   });
 
   // ── Public: first-party website tracker ───────────────────────────────────
-  app.get('/sb.js', (_req, res) => res.set('Cache-Control', 'public, max-age=3600').sendFile(path.join(here, '..', 'public', 'sb.js')));
+  app.get('/sb.js', (_req, res) => res.set({ 'Cache-Control': 'public, max-age=3600', 'Cross-Origin-Resource-Policy': 'cross-origin' }).sendFile(path.join(here, '..', 'public', 'sb.js')));
   const collectSchema = z.object({ k: z.string().min(8).max(64), t: z.enum(['page_view', 'form_submit', 'conversion', 'custom']), n: z.string().max(80).optional(), p: z.string().max(500).optional(), r: z.string().max(500).optional(), u: z.record(z.string().max(120)).optional() });
   app.options('/api/v1/collect', (req, res) => res.set({ 'Access-Control-Allow-Origin': req.get('origin') || '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }).sendStatus(204));
   app.post('/api/v1/collect', express.text({ type: '*/*', limit: '4kb' }), rateLimit({ windowMs: 60_000, limit: 300 }), async (req, res) => {

@@ -1,0 +1,26 @@
+<script>
+{
+const {$,$$,esc,ic,ORGS,O,toast,ACC,POSTS}=SB;const V=SB.V;
+const NAV=[['Workspace'],['dashboard','Dashboard','home'],['studio','Creative Studio','studio'],['designer','Design Editor','palette','new'],['calendar','Calendar','cal'],['inbox','Unified Inbox','inbox','5'],['media','Media Library','media'],['campaigns','Campaigns','camp'],
+['Channels'],['accounts','Channels','plug'],['websites','Websites','globe'],['links','Link Tracking','link'],['whatsapp','WhatsApp','chat'],
+['Ads Manager'],['ads','Ads Overview','target','new'],['adcamps','Ad Campaigns','camp'],['placements','Placement Designer','layers'],['creatives','Ad Creatives','image'],['adclients','Advertisers & Billing','users'],['socialads','Social Ads','globe'],['audiences','Audience Builder','team'],['partners','Partners & Affiliates','link'],['selfserve','Self-serve Control','gear'],['adportal','Client Portal','eye','new'],['adreports','Ad Reports','report'],
+['Insights'],['analytics','Analytics','chart'],['creative','Creative Performance','star'],['reports','Reports','report'],
+['Operations'],['automation','Automations','bolt'],['brand','Brand Kit','palette'],['team','Team & Approvals','team','2'],['integrations','Integrations','shield'],['console','Console Admin','gear']];
+function nav(){const cur=location.hash.slice(1)||'dashboard';$('#nav').innerHTML=NAV.map(n=>n.length===1?`<div class="navg">${n[0]}</div>`:`<a href="#${n[0]}" class="${cur===n[0]?'on':''}"${cur===n[0]?' aria-current="page"':''}><span class="ni">${ic(n[2],2)}</span>${n[1]}${n[3]==='new'?'<span class="new">NEW</span>':n[3]?`<span class="ct">${n[3]}</span>`:''}</a>`).join('')}
+V._render=function(){SB.clearAdTimers&&SB.clearAdTimers();nav();const k=location.hash.slice(1);const v=V[k]||V.dashboard;$('#view').innerHTML=v();$('#view').style.animation='none';void $('#view').offsetWidth;$('#view').style.animation='';v.after&&v.after();$('#side').classList.remove('open');$('#orgdot').style.background=SB.org==='all'?'#94a3b8':O(SB.org).c};
+$('#org').innerHTML='<option value="all">All brands</option>'+ORGS.map(o=>`<option value="${o.id}">${esc(o.n)}</option>`).join('');
+$('#org').onchange=e=>{SB.org=e.target.value;V._render()};
+$('#notifp').innerHTML='<h3>Notifications</h3>'+[['shield','#ef4444','MyHealthOpinions Facebook needs re-authorizing','Token expired · 1 h ago'],['check','#f59e0b','Year-end report is waiting for your approval','Riya · 2 h ago'],['send','#10b981','Diwali bonus points published to 3 channels','12 min ago'],['clock','#6366f1','Turn2Opinion LinkedIn token renews in 12 days','Today'],['report','#06b6d4','Weekly report is ready','Monday 09:00']].map(n=>`<div class="it"><span class="i3d sm" style="width:34px;height:34px;background:linear-gradient(135deg,${n[1]},color-mix(in srgb,${n[1]} 45%,black))">${ic(n[0])}</span><div><b style="font-weight:600">${n[2]}</b><small>${n[3]}</small></div></div>`).join('');
+const SK=[['royal','Royal','#4f46e5','#2563eb','#06b6d4'],['aurora','Aurora','#0d9488','#0891b2','#6366f1'],['sunset','Sunset','#e11d48','#f97316','#f59e0b'],['midnight','Midnight (dark)','#8b5cf6','#6366f1','#22d3ee']];
+const skins=()=>$('#skins').innerHTML=SK.map(s=>`<button class="skin ${document.documentElement.dataset.skin===s[0]?'on':''}" data-sk="${s[0]}"><span class="sw3"><i style="background:${s[2]}"></i><i style="background:${s[3]}"></i><i style="background:${s[4]}"></i></span><b class="small">${s[1]}</b></button>`).join('');skins();
+$('#skins').onclick=e=>{const b=e.target.closest('[data-sk]');if(!b)return;document.documentElement.dataset.skin=b.dataset.sk;try{localStorage.setItem('sb-skin',b.dataset.sk)}catch{}skins();V._render()};
+try{const s=localStorage.getItem('sb-skin');if(s)document.documentElement.dataset.skin=s;else if(document.documentElement.dataset.theme==='dark')document.documentElement.dataset.skin='midnight';skins()}catch{}
+const tog=(btn,p)=>{$(btn).onclick=e=>{e.stopPropagation();$$('.pop').forEach(x=>x!==$(p)&&x.classList.remove('open'));$(p).classList.toggle('open')}};tog('#bell','#notifp');tog('#skinBtn','#skinp');
+$('#skinp').onclick=e=>e.stopPropagation();document.addEventListener('click',()=>$$('.pop').forEach(x=>x.classList.remove('open')));
+$('#hamb').onclick=e=>{e.stopPropagation();$('#side').classList.toggle('open')};
+$('#q').onkeydown=e=>{if(e.key!=='Enter')return;const q=e.target.value.toLowerCase().trim();if(!q)return;const hit=POSTS.find(p=>p.t.toLowerCase().includes(q));const pg=NAV.find(n=>n[1]&&n[1].toLowerCase().includes(q));if(pg){location.hash=pg[0];toast(`Opened ${pg[1]}`)}else toast(hit?`Found: ${hit.t} (${hit.st})`:'No matches in sample data')};
+addEventListener('hashchange',()=>{V._render();scrollTo({top:0})});V._render();
+}
+</script>
+</body>
+</html>

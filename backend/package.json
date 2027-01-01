@@ -12,7 +12,8 @@
     "start": "node src/server.js",
     "worker": "node src/worker.js",
     "test": "node --test \"test/*.test.js\"",
-    "test:live": "node --test test/live.e2e.test.js"
+    "test:live": "node --test test/live.e2e.test.js",
+    "ads:demo": "node scripts/ads-demo.js"
   },
   "dependencies": {
     "bullmq": "5.34.10",

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="royal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SampBuzz Preview</title>
+<meta name="description" content="SampBuzz — create once, buzz everywhere. Centralized marketing automation, social growth analytics and publishing for every brand.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Bebas+Neue&family=Montserrat:wght@600;800;900&family=DM+Serif+Display&family=Space+Grotesk:wght@500;700&family=Poppins:wght@500;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confident, energetic SaaS — a growth control room you'd proudly demo to clients
+   IDEA: a broadcast studio: one megaphone, many channels; every number glows and moves like a live feed
+   PICTURE: 3D-lit glass tiles, isometric growth towers, orbiting channel bubbles, animated charts
+   COLOUR+TYPE: four skins (Royal, Aurora, Sunset, Midnight); Plus Jakarta Sans headings, Inter body
+   LAYOUT: glass sidebar + top bar, card grid up to 1360px, every grid minmax(0,1fr), stacks under 900px */
+:root{--a1:#4f46e5;--a2:#2563eb;--a3:#06b6d4;--acc:#f59e0b;--hot:#ec4899;
+--bg:#f3f5fb;--bg2:#e9edf8;--panel:#ffffff;--glass:rgba(255,255,255,.72);--ink:#0f172a;--mute:#5b6478;--line:#e3e8f2;
+--side1:#0b1440;--side2:#1e1b6b;--ok:#059669;--okbg:#e6f7f0;--warn:#b45309;--warnbg:#fff4e0;--bad:#dc2626;--badbg:#fdecec;
+--grad:linear-gradient(135deg,var(--a1),var(--a2) 55%,var(--a3));--shadow:0 1px 2px #0f172a0d,0 8px 24px -8px #1e3a8a26;--shadow2:0 24px 60px -20px #1e3a8a55;color-scheme:light}
+[data-skin=aurora]{--a1:#0d9488;--a2:#0891b2;--a3:#6366f1;--acc:#f472b6;--hot:#a855f7;--side1:#042f2e;--side2:#134e4a;--bg:#f0f9f8;--bg2:#e2f2f0}
+[data-skin=sunset]{--a1:#e11d48;--a2:#f97316;--a3:#f59e0b;--acc:#7c3aed;--hot:#db2777;--side1:#3b0a1e;--side2:#7c2d12;--bg:#fdf6f3;--bg2:#fbe9e2}
+[data-skin=midnight]{--a1:#8b5cf6;--a2:#6366f1;--a3:#22d3ee;--acc:#facc15;--hot:#f472b6;--bg:#070b1a;--bg2:#0e1430;--panel:#111833;--glass:rgba(17,24,51,.78);--ink:#e8ecfb;--mute:#97a3c4;--line:#222c52;--side1:#050816;--side2:#141047;--okbg:#0d2e22;--warnbg:#33260c;--badbg:#3a1414;--shadow:0 1px 2px #0006,0 10px 30px -10px #0009;--shadow2:0 24px 60px -20px #000c;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:radial-gradient(1200px 600px at 85% -10%,color-mix(in srgb,var(--a3) 14%,transparent),transparent 60%),radial-gradient(900px 500px at -10% 20%,color-mix(in srgb,var(--a1) 10%,transparent),transparent 60%),var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,h4{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;margin:0;line-height:1.15;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(24px,2.6vw,32px);font-weight:800}h2{font-size:18px;font-weight:700}h3{font-size:15px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--a2)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--a2) 55%,white);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* ── Splash ── */
+#splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,var(--side2),var(--side1) 70%);transition:opacity .6s,visibility .6s}
+#splash.out{opacity:0;visibility:hidden}
+.sp-wrap{text-align:center;color:#fff}
+.sp-logo{width:150px;height:150px;margin:0 auto;position:relative}
+.sp-logo .ring{position:absolute;inset:0;border-radius:50%;border:2px solid color-mix(in srgb,var(--a3) 70%,white);animation:ripple 2.2s ease-out infinite;opacity:0}
+.sp-logo .ring:nth-child(2){animation-delay:.7s}.sp-logo .ring:nth-child(3){animation-delay:1.4s}
+@keyframes ripple{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+.sp-word{font:800 clamp(34px,6vw,56px) "Plus Jakarta Sans",sans-serif;margin-top:22px;letter-spacing:-.02em;display:flex;justify-content:center;overflow:hidden}
+.sp-word span{display:inline-block;transform:translateY(110%);animation:rise .6s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes rise{to{transform:none}}
+.sp-tag{opacity:0;animation:fade .8s 1.1s forwards;color:#c7d2fe;font-weight:500;margin-top:6px}
+@keyframes fade{to{opacity:1}}
+/* ── Logo (animated) ── */
+.lg{display:block}
+.lg .wave{transform-origin:28px 32px;animation:wave 1.8s ease-in-out infinite}
+.lg .wave.b{animation-delay:.3s}.lg .wave.c{animation-delay:.6s}
+@keyframes wave{0%,100%{opacity:.25;transform:scale(.92)}50%{opacity:1;transform:scale(1.05)}}
+.lg .orbit{transform-origin:32px 32px;animation:spin 6s linear infinite}
+.lg .orbit.r{animation-duration:9s;animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lg .horn{animation:bob 1.8s ease-in-out infinite;transform-origin:22px 32px}
+@keyframes bob{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg)}}
+.word{font:800 20px "Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;background:linear-gradient(90deg,#fff,#c7d2fe,#fff,#a5f3fc,#fff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:300% 0}}
+/* ── Shell ── */
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+aside{background:linear-gradient(180deg,var(--side1),var(--side2));color:#dbe4ff;padding:16px 12px 20px;position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent;z-index:30}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 16px}
+.brand small{display:block;font-size:11.5px;color:#a5b4fc;margin-top:1px}
+.navg{font-size:11.5px;color:#8ea0d6;padding:14px 12px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:12px;color:#cfd8fb;text-decoration:none;font-weight:500;min-height:42px;position:relative;transition:background .2s,color .2s}
+.nav a:hover{background:#ffffff12;color:#fff}
+.nav a.on{background:linear-gradient(90deg,#ffffff26,#ffffff08);color:#fff;box-shadow:inset 0 0 0 1px #ffffff1f}
+.nav a.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:linear-gradient(var(--a3),var(--acc))}
+.ni{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;background:#ffffff12;box-shadow:inset 0 1px 0 #ffffff25}
+.nav a.on .ni{background:var(--grad);box-shadow:0 6px 14px -4px color-mix(in srgb,var(--a2) 70%,black),inset 0 1px 0 #ffffff55}
+.ni svg{width:17px;height:17px}
+.nav .ct{margin-left:auto;background:var(--hot);color:#fff;font-size:11px;font-weight:700;border-radius:20px;padding:1px 8px}
+.nav .new{margin-left:auto;background:#facc15;color:#422006;font-size:10px;font-weight:800;border-radius:6px;padding:1px 6px}
+.upsell{margin:18px 6px 0;padding:14px;border-radius:16px;background:linear-gradient(135deg,#ffffff1c,#ffffff08);border:1px solid #ffffff1f;font-size:13px;color:#dbe4ff}
+.upsell b{color:#fff;display:block;font-size:14px;margin-bottom:4px}
+.meter{height:7px;border-radius:5px;background:#ffffff1f;overflow:hidden;margin:8px 0 4px}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--a3),var(--acc));border-radius:5px}
+header{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;padding:10px clamp(14px,2.2vw,28px)}
+.orgsel{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:3px 6px 3px 10px;background:var(--panel);box-shadow:var(--shadow)}
+.orgsel select{border:0;background:transparent;font-weight:700;min-height:36px;max-width:210px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 0%,transparent)}
+.search{flex:1;max-width:460px;position:relative}
+.search input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:12px;padding:0 70px 0 40px;background:var(--panel);box-shadow:var(--shadow)}
+.search svg{position:absolute;left:13px;top:12px;width:18px;color:var(--mute)}
+.search kbd{position:absolute;right:10px;top:10px;font:600 11px Inter;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:var(--bg)}
+.tb{display:flex;gap:8px;align-items:center;margin-left:auto}
+.ib{position:relative;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);flex:none}
+.ib svg{width:19px;height:19px}
+.ib i{position:absolute;top:6px;right:7px;min-width:16px;height:16px;border-radius:9px;background:var(--hot);color:#fff;font:700 10px/16px Inter;font-style:normal;text-align:center;padding:0 4px}
+.av{width:40px;height:40px;border-radius:12px;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;box-shadow:0 6px 16px -6px var(--a2)}
+.me small{display:block;color:var(--mute);font-size:12px;line-height:1.2}.me b{font-size:14px}
+.hamb{display:none}
+.pop{position:absolute;right:16px;top:62px;width:min(380px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow2);display:none;z-index:40;overflow:hidden}
+.pop.open{display:block;animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}}
+.pop h3{padding:14px 16px;border-bottom:1px solid var(--line)}
+.pop .it{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.pop .it small{display:block;color:var(--mute)}
+.skins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 16px}
+.skin{border:2px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;background:var(--bg);text-align:left}
+.skin.on{border-color:var(--a2)}
+.skin .sw3{display:flex;gap:4px;margin-bottom:8px}.skin .sw3 i{flex:1;height:22px;border-radius:6px}
+.sample{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--mute);padding:6px clamp(14px,2.2vw,28px);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.sample b{color:var(--warn);flex:none}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{position:fixed;left:0;top:0;transform:translateX(-102%);transition:transform .25s;width:272px;box-shadow:var(--shadow2)}aside.open{transform:none}.hamb{display:grid}.search,.me div{display:none}}
+@media(max-width:520px){.orgsel select{max-width:130px}}
+</style>
+<div id="splash" aria-hidden="true"><div class="sp-wrap"><div class="sp-logo"><span class="ring"></span><span class="ring"></span><span class="ring"></span><svg class="lg" viewBox="0 0 64 64" width="150" height="150" data-logo></svg></div><div class="sp-word" id="spw"></div><div class="sp-tag">Create once. Buzz everywhere.</div></div></div>
+<div class="app">
+<aside id="side">
+ <div class="brand"><svg class="lg" viewBox="0 0 64 64" width="44" height="44" data-logo></svg><div><span class="word">SampBuzz</span><small>Marketing OS · by Sampledge</small></div></div>
+ <nav class="nav" id="nav"></nav>
+ <div class="upsell"><b>Growth plan · 72% used</b>18 of 25 channels connected across 5 brands<div class="meter"><i style="width:72%"></i></div><span style="font-size:12px;color:#a5b4fc">Sample figures</span></div>
+</aside>
+<div>
+<header>
+ <button class="ib hamb" id="hamb" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+ <label class="orgsel"><span class="dot" id="orgdot"></span><select id="org" aria-label="Organization"></select></label>
+ <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search posts, campaigns, links, media…" aria-label="Global search"><kbd>Ctrl K</kbd></div>
+ <div class="tb">
+  <button class="ib" id="skinBtn" aria-label="Colour themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 0 0 0 18c1 0 2-1 2-2s-1-2 0-3h3a4 4 0 0 0 4-4c0-5-4-9-9-9"/><circle cx="7.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1.2" fill="currentColor"/></svg></button>
+  <button class="ib" id="bell" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><i>5</i></button>
+  <a class="btn p hidesm" href="#studio" id="quickCreate"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Create</a>
+  <div class="me row" style="gap:10px"><span class="av">KS</span><div><b>Kunal Sharma</b><small>Super Workspace</small></div></div>
+ </div>
+ <div class="pop" id="notifp"></div>
+ <div class="pop" id="skinp"><h3>Colour themes</h3><div class="skins" id="skins"></div></div>
+</header>
+<div class="sample"><b>Preview</b> Every figure, account and post is sample data for design review — nothing is connected to a live platform.</div>

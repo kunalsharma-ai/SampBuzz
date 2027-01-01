@@ -2,9 +2,10 @@
 
 SampBuzz is a centralized marketing automation, social media, website and growth analytics platform for Frequent Research, Turn2Opinion, MyHealthOpinions, MyFrequentRewards, Samplej and the rest of the SAMP products.
 
-- **Design preview:** `preview/preview.html` is a clickable, fully designed walk-through of all 16 modules. It uses sample data.
+- **Design preview:** `preview/preview.html` is a clickable, fully designed walk-through of every module, including Ads Manager, Client Portal, Audience Builder and the Design Editor. It uses sample data. Its source parts are in `preview/parts/`.
 - **Architecture, cost check and phase plan:** `docs/ARCHITECTURE.md`
 - **Website connector spec (for your own site backends):** `docs/WEBSITE-CONNECTOR.md`
+- **Ads (ad server, client portal, audiences, partners):** `docs/ADS.md` — try it locally with `cd backend && npm run ads:demo`, then open http://localhost:4600/demo
 
 ## Build status (all 13 phases coded)
 
@@ -33,6 +34,7 @@ Legend:
 | Publish now (respects each organization's approval policy) | ✅ Tested |
 | WhatsApp Business: number connection (encrypted), opted-in contact list with consent source, template broadcasts (spend-gated, opt-in only) | ✅ Connector tested; 🔶 routes built |
 | Global search; employee activity and performance; organization edit/archive; Console Admin page | ✅ Performance rules tested; 🔶 routes built |
+| Ads Phase 1: ad decision engine, site ad script (banner, native, video with skip rules, sticky, corner, popup, full-screen), signed events, wallets and billing, GST invoices, placements, audience engine (consent, counts only), client portal API (self-serve free/paid), partners and fraud checks | ✅ 15 ads tests + browser run of the demo; 🔶 React screens and social/WhatsApp delivery are the next phases (see `docs/ADS.md`) |
 | Frontend: all 20 screens wired to the API | ✅ Type-checked, built, rendered in a browser with mocked API (no errors) |
 
 ## Stack

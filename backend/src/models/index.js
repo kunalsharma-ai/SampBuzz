@@ -59,6 +59,8 @@ export const Website = mk('Website', new Schema({
   name: String, url: String, technology: { type: String, enum: ['wordpress', 'custom_site', 'static'] },
   apiBase: String, credentialId: { type: id, ref: 'EncryptedCredential' }, modules: [String],
   trackingKey: { type: String, unique: true, sparse: true }, status: String, lastCheckedAt: Date, lastError: String,
+  // Ads: serve ads on this site; adsSecret signs logged-in member references (never sent to browsers); partnerId marks a publisher partner's site
+  adsEnabled: { type: Boolean, default: false }, adsSecret: String, partnerId: { type: id }, category: String,
 }, opts), 'websites');
 
 // ── Content & publishing ────────────────────────────────────────────────────
