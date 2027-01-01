@@ -5,7 +5,8 @@ import { api, ApiError } from '../api';
 import { saveLocal, signInSso, ssoConfigured } from '../auth';
 import { Logo } from '../shell';
 
-type Cfg = { signup: 'off' | 'approval' | 'open_advertiser'; verifyEmail: boolean; brand: string; sso: boolean; emailReady: boolean };
+type Cfg = { signup: 'off' | 'approval' | 'open_advertiser'; verifyEmail: boolean; brand: string; sso: boolean; emailReady: boolean; social?: { google: boolean; microsoft: boolean } };
+type Mfa = { mfaToken: string; methods: string[]; email?: string; remember: boolean };
 const msgOf = (e: unknown) => ((e as ApiError)?.body as { message?: string })?.message || 'Something went wrong. Please try again.';
 const codeOf = (e: unknown) => ((e as ApiError)?.body as { error?: string })?.error || '';
 const q = (k: string) => new URLSearchParams(window.location.search).get(k) || '';
@@ -13,7 +14,7 @@ const go = (p: string) => { window.location.href = p; };
 
 function useCfg() {
   const [c, setC] = useState<Cfg | null>(null);
-  useEffect(() => { api<Cfg>('/auth/config').then(setC).catch(() => setC({ signup: 'off', verifyEmail: false, brand: 'SampBuzz', sso: true, emailReady: false })); }, []);
+  useEffect(() => { api<Cfg>('/auth/config').then(setC).catch(() => setC({ signup: 'off', verifyEmail: false, brand: 'SampBuzz', sso: true, emailReady: false, social: { google: false, microsoft: false } })); }, []);
   return c;
 }
 
@@ -59,18 +60,67 @@ export function PasswordField({ id, label, value, onChange, meter, auto }: { id:
 }
 const Alert = ({ kind, children }: { kind: 'ok' | 'err' | 'info'; children: ReactNode }) => <div className={`auth-alert ${kind}`} role={kind === 'err' ? 'alert' : 'status'}>{children}</div>;
 
+const G_ICON = <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" /><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" /><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" /><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" /></svg>;
+const M_ICON = <svg viewBox="0 0 23 23" width="17" height="17" aria-hidden="true"><path fill="#f35325" d="M1 1h10v10H1z" /><path fill="#81bc06" d="M12 1h10v10H12z" /><path fill="#05a6f0" d="M1 12h10v10H1z" /><path fill="#ffba08" d="M12 12h10v10H12z" /></svg>;
+function SocialButtons({ cfg, as, remember, verb }: { cfg: Cfg | null; as?: string; remember?: boolean; verb: string }) {
+  if (!cfg?.social?.google && !cfg?.social?.microsoft) return null;
+  const href = (p: string) => `/api/v1/auth/social/${p}/start?${new URLSearchParams({ ...(as ? { as } : {}), remember: remember ? '1' : '0' })}`;
+  return <div className="social">
+    {cfg.social.google && <a className="btn social-b" href={href('google')}>{G_ICON}<span>{verb} with Google</span></a>}
+    {cfg.social.microsoft && <a className="btn social-b" href={href('microsoft')}>{M_ICON}<span>{verb} with Microsoft</span></a>}
+    <div className="auth-or"><span>or use your email</span></div>
+  </div>;
+}
+
+// Second step of sign-in: authenticator code, email code or a recovery code.
+export function MfaStep({ m, onBack }: { m: Mfa; onBack: () => void }) {
+  const first = m.methods.includes('totp') ? 'totp' : m.methods.includes('email') ? 'email' : 'recovery';
+  const [method, setMethod] = useState(first); const [code, setCode] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [info, setInfo] = useState('');
+  const sentOnce = useRef(false);
+  const sendEmail = async () => { setErr(''); try { setInfo((await api<{ message: string }>('/auth/mfa/email-code', { json: { mfaToken: m.mfaToken } })).message); } catch (x) { setErr(msgOf(x)); } };
+  useEffect(() => { if (method === 'email' && !sentOnce.current) { sentOnce.current = true; void sendEmail(); } }, [method]); // eslint-disable-line react-hooks/exhaustive-deps
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); setErr('');
+    try { const r = await api<{ token: string; expiresIn: number; recoveryLeft?: number }>('/auth/mfa/verify', { json: { mfaToken: m.mfaToken, method, code } }); saveLocal(r.token, r.expiresIn, m.remember); go(q('next') || '/'); }
+    catch (x) { setErr(msgOf(x)); if (codeOf(x) === 'mfa_expired') setTimeout(onBack, 1500); } finally { setBusy(false); }
+  };
+  const label = { totp: 'Code from your authenticator app', email: `Code we emailed to ${m.email || 'you'}`, recovery: 'One of your recovery codes' }[method];
+  return <AuthShell title="2-step verification" sub="One more step to keep your account safe.">
+    <div className="mfa-ico" aria-hidden="true">🔐</div>
+    <form onSubmit={submit} className="auth-form">
+      {err && <Alert kind="err">{err}</Alert>}{info && method === 'email' && <Alert kind="ok">{info}</Alert>}
+      <div className="field"><label htmlFor="mfa-code">{label}</label>
+        <input id="mfa-code" className={method === 'recovery' ? '' : 'otp'} inputMode={method === 'recovery' ? 'text' : 'numeric'} autoComplete="one-time-code" autoFocus required value={code} maxLength={method === 'recovery' ? 12 : 6} placeholder={method === 'recovery' ? 'abcd-efgh' : '••••••'} onChange={(e) => setCode(method === 'recovery' ? e.target.value : e.target.value.replace(/\D/g, ''))} /></div>
+      <button className="btn p auth-btn" disabled={busy}>{busy ? 'Checking…' : 'Verify'}</button>
+    </form>
+    <div className="mfa-alt">
+      {m.methods.includes('totp') && method !== 'totp' && <button className="linkb" onClick={() => { setMethod('totp'); setCode(''); }}>Use authenticator app</button>}
+      {m.methods.includes('email') && method !== 'email' && <button className="linkb" onClick={() => { setMethod('email'); setCode(''); }}>Email me a code</button>}
+      {method === 'email' && <button className="linkb" onClick={() => void sendEmail()}>Send the code again</button>}
+      {m.methods.includes('recovery') && method !== 'recovery' && <button className="linkb" onClick={() => { setMethod('recovery'); setCode(''); }}>Use a recovery code</button>}
+    </div>
+    <p className="auth-alt small muted">Lost your phone and recovery codes? Ask your administrator to reset your 2-step verification.</p>
+    <p className="auth-alt"><button className="linkb" onClick={onBack}>← Back to sign in</button></p>
+  </AuthShell>;
+}
+
 // ── Sign in ─────────────────────────────────────────────────────────────────
 export function Login() {
   const cfg = useCfg();
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [code, setCode] = useState(''); const [info, setInfo] = useState('');
+  const [mfa, setMfa] = useState<Mfa | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setErr(''); setInfo('');
-    try { const r = await api<{ token: string; expiresIn: number }>('/auth/login', { json: { email, password: pw, remember } }); saveLocal(r.token, r.expiresIn, remember); go(q('next') || '/'); }
+    try { const r = await api<{ token?: string; expiresIn?: number; mfa?: boolean; mfaToken?: string; methods?: string[]; email?: string }>('/auth/login', { json: { email, password: pw, remember } });
+      if (r.mfa && r.mfaToken) { setMfa({ mfaToken: r.mfaToken, methods: r.methods || [], email: r.email, remember }); return; }
+      saveLocal(r.token!, r.expiresIn!, remember); go(q('next') || '/'); }
     catch (x) { setErr(msgOf(x)); setCode(codeOf(x)); } finally { setBusy(false); }
   };
+  if (mfa) return <MfaStep m={mfa} onBack={() => { setMfa(null); setPw(''); }} />;
   const resend = async () => { try { const r = await api<{ message: string }>('/auth/resend', { json: { email } }); setInfo(r.message); setErr(''); } catch (x) { setErr(msgOf(x)); } };
   return <AuthShell title="Welcome back" sub="Sign in to continue to SampBuzz.">
+    <SocialButtons cfg={cfg} remember={remember} verb="Continue" />
     <form onSubmit={submit} className="auth-form">
       {err && <Alert kind="err">{err}{code === 'verify_email' && <> <button type="button" className="linkb" onClick={() => void resend()}>Send the link again</button></>}{code === 'locked' && <> <a href="/forgot">Reset password</a></>}</Alert>}
       {info && <Alert kind="ok">{info}</Alert>}
@@ -107,6 +157,7 @@ export function Signup() {
       <button type="button" role="tab" aria-selected={kind === 'advertiser'} className={kind === 'advertiser' ? 'on' : ''} onClick={() => setKind('advertiser')}><b>I want to advertise</b><small>Run ads, see reports, pay online</small></button>
       <button type="button" role="tab" aria-selected={kind === 'team'} className={kind === 'team' ? 'on' : ''} onClick={() => setKind('team')}><b>I’m on the team</b><small>Staff, agency or freelancer</small></button>
     </div>
+    <SocialButtons cfg={cfg} as={kind} remember verb="Sign up" />
     <form onSubmit={submit} className="auth-form">
       {err && <Alert kind="err">{err}</Alert>}
       <div className="auth-2"><div className="field"><label htmlFor="su-name">Full name</label><input id="su-name" autoComplete="name" required minLength={2} value={f.name} onChange={set('name')} /></div>
@@ -178,4 +229,20 @@ export function Invite() {
   </AuthShell>;
 }
 
-export const PUBLIC_AUTH: Record<string, () => JSX.Element> = { '/signup': Signup, '/forgot': Forgot, '/reset': Reset, '/verify': Verify, '/invite': Invite };
+// Landing page after Google / Microsoft: the result comes in the URL fragment (never sent to servers or logs).
+export function AuthDone() {
+  const f = Object.fromEntries(new URLSearchParams(window.location.hash.slice(1)));
+  const [mfa, setMfa] = useState<Mfa | null>(f.mfa ? { mfaToken: f.mfa, methods: (f.methods || '').split(',').filter(Boolean), email: f.email, remember: true } : null);
+  useEffect(() => {
+    history.replaceState(null, '', '/auth/done');
+    if (f.token) { saveLocal(f.token, Number(f.exp) || 43200, f.remember === '1'); go('/'); }
+    if (f.linked) setTimeout(() => go('/?security=1'), 1200);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (mfa) return <MfaStep m={mfa} onBack={() => { setMfa(null); go('/'); }} />;
+  if (f.token) return <AuthShell title="Signing you in…"><div className="auth-spin" aria-label="Loading" /></AuthShell>;
+  if (f.linked) return <AuthShell title="Connected"><div className="auth-done"><div className="auth-tick">✓</div><p>Your {f.linked === 'google' ? 'Google' : 'Microsoft'} account is connected. Taking you back…</p></div></AuthShell>;
+  if (f.pending) return <AuthShell title={f.pending === 'verify' ? 'Confirm your email' : 'Almost there!'}><div className="auth-done"><div className="auth-tick">✓</div><p>{f.pending === 'verify' ? 'We sent you a link to confirm your email. Open it to continue.' : 'Your account was created. An administrator will approve it — you will get an email when it is ready.'}</p></div><a className="btn p auth-btn" href="/">Back to sign in</a></AuthShell>;
+  return <AuthShell title="Sign-in problem"><Alert kind="err">{f.error || 'Something went wrong. Please try again.'}</Alert><a className="btn p auth-btn" href="/">Back to sign in</a></AuthShell>;
+}
+
+export const PUBLIC_AUTH: Record<string, () => JSX.Element> = { '/auth/done': AuthDone, '/signup': Signup, '/forgot': Forgot, '/reset': Reset, '/verify': Verify, '/invite': Invite };

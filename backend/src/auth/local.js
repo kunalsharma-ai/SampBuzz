@@ -8,7 +8,9 @@ import crypto from 'node:crypto';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { SignJWT, jwtVerify, decodeJwt } from 'jose';
+import { SignJWT, jwtVerify, decodeJwt, createRemoteJWKSet } from 'jose';
+import QRCode from 'qrcode';
+import { newSecret, verifyTotp, otpauthUri, recoveryCodes, hashCode } from './totp.js';
 import { hasAtLeast } from './rbac.js';
 import { sendEmail, emailReady } from '../lib/mailer.js';
 import { currentEnv } from '../lib/appkeys.js';
@@ -16,7 +18,8 @@ import { currentEnv } from '../lib/appkeys.js';
 export const LOCAL_ISS = 'sampbuzz-local';
 const LEVELS = ['executive', 'manager', 'organization', 'super_workspace'];
 const HOUR = 3600e3;
-const TTL = { verify: 48 * HOUR, reset: 0.5 * HOUR, invite: 7 * 24 * HOUR };
+const TTL = { verify: 48 * HOUR, reset: 0.5 * HOUR, invite: 7 * 24 * HOUR, social: HOUR / 6, mfa_email: HOUR / 6, email_setup: HOUR / 6 };
+const MSA_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad'; // personal Microsoft accounts (emails are verified)
 const bad = (res, e) => res.status(400).json({ error: 'validation_failed', message: e.issues?.[0]?.message || 'Please check the form', details: e.issues });
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -64,12 +67,12 @@ ${cta ? `<p style="margin:26px 0"><a href="${esc(url)}" style="background:#4f46e
 <p style="font-size:12.5px;color:#64748b;margin-top:22px">${foot}</p></td></tr></table></td></tr></table></body></html>`;
 
 // store: col(name) for accounts, authTokens, authSettings, users, orgMembers, advertisers, advUsers.
-export function localAuth({ store, appBaseUrl, env = () => currentEnv(), audit = async () => {}, mail = sendEmail, now = () => Date.now(), attemptsPer15Min = 30 }) {
+export function localAuth({ store, appBaseUrl, publicBaseUrl, vault, env = () => currentEnv(), audit = async () => {}, mail = sendEmail, now = () => Date.now(), attemptsPer15Min = 30, fetchImpl = fetch, jwks = {} }) {
   const A = () => store.col('accounts'), T = () => store.col('authTokens'), S = () => store.col('authSettings');
   const key = () => authKey(env());
   const base = () => String(appBaseUrl || '').replace(/\/$/, '');
   const mailOn = () => emailReady(env());
-  const settings = async () => ({ signup: 'approval', verifyEmail: true, autoDomains: [], autoLevel: 'executive', sso: true, brand: 'SampBuzz', ...((await S().findOne({ key: 'global' })) || {}) });
+  const settings = async () => ({ signup: 'approval', verifyEmail: true, autoDomains: [], autoLevel: 'executive', sso: true, brand: 'SampBuzz', mfa: 'optional', google: false, microsoft: false, ...((await S().findOne({ key: 'global' })) || {}) });
   // Without working email nobody can confirm an address, so open sign-ups fall back to admin approval.
   const effective = (s) => ({ ...s, verifyEmail: s.verifyEmail && mailOn(), signup: s.signup === 'open_advertiser' && !mailOn() ? 'approval' : s.signup });
 
@@ -90,8 +93,8 @@ export function localAuth({ store, appBaseUrl, env = () => currentEnv(), audit =
     const s = await settings();
     try { await mail(env(), { to, subject, html: emailLayout(s.brand || 'SampBuzz', title, body, cta, url, foot), text: `${title}\n\n${body.replace(/<[^>]+>/g, '')}\n\n${url || ''}`, tag: 'auth' }); return true; } catch { return false; }
   }
-  async function session(acc, remember) {
-    return new SignJWT({ email: acc.email, name: acc.name, email_verified: !!acc.emailVerified, pv: acc.pv || 1 })
+  async function session(acc, remember, extra = {}) {
+    return new SignJWT({ email: acc.email, name: acc.name, email_verified: !!acc.emailVerified, pv: acc.pv || 1, ...extra })
       .setProtectedHeader({ alg: 'HS256' }).setSubject(`local:${acc._id}`).setIssuer(LOCAL_ISS).setAudience('sampbuzz')
       .setIssuedAt().setExpirationTime(remember ? '30d' : '12h').sign(key());
   }
@@ -150,7 +153,7 @@ export function localAuth({ store, appBaseUrl, env = () => currentEnv(), audit =
   const limit = rateLimit({ windowMs: 15 * 60e3, limit: attemptsPer15Min, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'too_many', message: 'Too many attempts. Please wait a few minutes and try again.' } });
   const emailZ = z.string().trim().toLowerCase().email('Enter a valid email address').max(160);
 
-  pub.get('/auth/config', wrap(async (_req, res) => { const s = effective(await settings()); res.json({ signup: s.signup, verifyEmail: s.verifyEmail, brand: s.brand || 'SampBuzz', sso: s.sso !== false, emailReady: mailOn() }); }));
+  pub.get('/auth/config', wrap(async (_req, res) => { const s = effective(await settings()); res.json({ signup: s.signup, verifyEmail: s.verifyEmail, brand: s.brand || 'SampBuzz', sso: s.sso !== false, emailReady: mailOn(), social: { google: socialOn('google', s), microsoft: socialOn('microsoft', s) } }); }));
 
   pub.post('/auth/signup', limit, wrap(async (req, res) => {
     const p = z.object({ name: z.string().trim().min(2, 'Enter your name').max(80), email: emailZ, password: passwordZ, company: z.string().trim().max(120).optional(), phone: z.string().trim().max(20).optional(), kind: z.enum(['team', 'advertiser']).default('team'), website: z.string().max(0).optional() }).safeParse(req.body);
@@ -204,9 +207,8 @@ export function localAuth({ store, appBaseUrl, env = () => currentEnv(), audit =
     if (s.verifyEmail && !acc.emailVerified && acc.status === 'pending') return res.status(403).json({ error: 'verify_email', message: 'Please confirm your email first — check your inbox for the link.', canResend: true });
     if (acc.status === 'pending') return res.status(403).json({ error: 'pending_approval', message: 'Your account is waiting for an administrator to approve it.' });
     if (acc.status !== 'active') return res.status(403).json({ error: 'account_disabled', message: 'This account is switched off. Contact your administrator.' });
-    await A().update({ _id: acc._id }, { failed: 0, lockedUntil: null, lastLoginAt: new Date(now()) });
-    await audit({ action: 'auth.login', target: acc.email });
-    res.json({ token: await session(acc, !!p.data.remember), expiresIn: p.data.remember ? 30 * 86400 : 12 * 3600, user: { name: acc.name, email: acc.email } });
+    await A().update({ _id: acc._id }, { failed: 0, lockedUntil: null });
+    res.json(await finishLogin(acc, !!p.data.remember, 'password'));
   }));
 
   pub.post('/auth/forgot', limit, wrap(async (req, res) => {
@@ -259,11 +261,11 @@ export function localAuth({ store, appBaseUrl, env = () => currentEnv(), audit =
   const admin = express.Router();
   const byId = (i) => (/^[a-f0-9]{24}$/i.test(String(i)) ? A().findOne({ _id: i }) : null);
   const sw = (req, res, next) => (hasAtLeast(req.user, req.workspaceId, 'super_workspace') ? next() : res.status(403).json({ error: 'super_workspace_only', message: 'Only a Super Workspace administrator can manage sign-ups.' }));
-  const pub_ = (a) => ({ id: String(a._id), email: a.email, name: a.name, company: a.company, phone: a.phone, kind: a.kind, status: a.status, emailVerified: !!a.emailVerified, createdAt: a.createdAt, lastLoginAt: a.lastLoginAt, locked: !!(a.lockedUntil && new Date(a.lockedUntil).getTime() > now()), note: a.note });
+  const pub_ = (a) => ({ id: String(a._id), email: a.email, name: a.name, company: a.company, phone: a.phone, kind: a.kind, status: a.status, emailVerified: !!a.emailVerified, createdAt: a.createdAt, lastLoginAt: a.lastLoginAt, locked: !!(a.lockedUntil && new Date(a.lockedUntil).getTime() > now()), note: a.note, mfa: !!(a.mfa?.totp?.enabled || a.mfa?.email?.enabled), providers: (a.identities || []).map((i) => i.provider), hasPassword: !!a.passHash });
 
-  admin.get('/auth/admin/settings', sw, wrap(async (req, res) => { const s = await settings(); res.json({ ...s, _id: undefined, emailReady: mailOn(), effective: effective(s).signup, boundHere: !s.workspaceId || String(s.workspaceId) === String(req.workspaceId), links: { signup: `${base()}/signup`, advertiser: `${base()}/signup?as=advertiser`, login: `${base()}/` } }); }));
+  admin.get('/auth/admin/settings', sw, wrap(async (req, res) => { const s = await settings(); res.json({ ...s, _id: undefined, emailReady: mailOn(), keys: { google: keysFor('google'), microsoft: keysFor('microsoft') }, effective: effective(s).signup, boundHere: !s.workspaceId || String(s.workspaceId) === String(req.workspaceId), links: { signup: `${base()}/signup`, advertiser: `${base()}/signup?as=advertiser`, login: `${base()}/` } }); }));
   admin.put('/auth/admin/settings', sw, wrap(async (req, res) => {
-    const p = z.object({ signup: z.enum(['off', 'approval', 'open_advertiser']), verifyEmail: z.boolean(), autoDomains: z.array(z.string().trim().toLowerCase().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/, 'Domains look like frequentresearch.com')).max(20), autoLevel: z.enum(['executive', 'manager']), brand: z.string().trim().max(60).optional(), sso: z.boolean().optional() }).safeParse(req.body);
+    const p = z.object({ signup: z.enum(['off', 'approval', 'open_advertiser']), verifyEmail: z.boolean(), autoDomains: z.array(z.string().trim().toLowerCase().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/, 'Domains look like frequentresearch.com')).max(20), autoLevel: z.enum(['executive', 'manager']), brand: z.string().trim().max(60).optional(), sso: z.boolean().optional(), mfa: z.enum(['optional', 'admins', 'everyone']).default('optional'), google: z.boolean().default(false), microsoft: z.boolean().default(false) }).safeParse(req.body);
     if (!p.success) return bad(res, p.error);
     const cur = await S().findOne({ key: 'global' }); const doc = { ...p.data, workspaceId: req.workspaceId };
     if (cur) await S().update({ _id: cur._id }, doc); else await S().create({ key: 'global', ...doc });
@@ -284,9 +286,9 @@ export function localAuth({ store, appBaseUrl, env = () => currentEnv(), audit =
     await send(acc.email, 'Your SampBuzz account is ready', 'You’re approved!', 'An administrator approved your account. Sign in with your email and password.', 'Sign in', `${base()}/`, '');
     res.json({ ok: true });
   }));
-  admin.post('/auth/admin/accounts/:id/:action(reject|disable|enable|unlock)', sw, wrap(async (req, res) => {
+  admin.post('/auth/admin/accounts/:id/:action(reject|disable|enable|unlock|reset-2fa)', sw, wrap(async (req, res) => {
     const acc = await byId(req.params.id); if (!acc) return res.status(404).json({ error: 'not_found' });
-    const patch = { reject: { status: 'rejected' }, disable: { status: 'disabled', pv: (acc.pv || 1) + 1 }, enable: { status: 'active' }, unlock: { failed: 0, lockedUntil: null } }[req.params.action];
+    const patch = { reject: { status: 'rejected' }, disable: { status: 'disabled', pv: (acc.pv || 1) + 1 }, enable: { status: 'active' }, unlock: { failed: 0, lockedUntil: null }, 'reset-2fa': { mfa: { totp: {}, email: {}, recovery: [] }, pv: (acc.pv || 1) + 1 } }[req.params.action];
     await A().update({ _id: acc._id }, patch);
     await audit({ action: `auth.${req.params.action}`, workspaceId: req.workspaceId, userId: req.user.id, target: acc.email });
     res.json({ ok: true });
@@ -311,13 +313,250 @@ export function localAuth({ store, appBaseUrl, env = () => currentEnv(), audit =
   // Signed-in users with a built-in account (team or advertiser) can change their own password.
   const authed = express.Router();
   authed.post('/auth/change-password', wrap(async (req, res) => {
-    const p = z.object({ current: z.string().min(1).max(200), password: passwordZ }).safeParse(req.body); if (!p.success) return bad(res, p.error);
-    const email = String(req.user.email || '').toLowerCase(); const acc = email && (await A().findOne({ email }));
+    const p = z.object({ current: z.string().max(200).default(''), password: passwordZ }).safeParse(req.body); if (!p.success) return bad(res, p.error);
+    const acc = await accountFor(req);
     if (!acc) return res.status(400).json({ error: 'sso_account', message: 'You sign in with SampGuard — change your password there.' });
-    if (!checkPassword(p.data.current, acc.passHash)) return res.status(400).json({ error: 'wrong_password', message: 'Your current password is not correct.' });
+    if (acc.passHash && !checkPassword(p.data.current, acc.passHash)) return res.status(400).json({ error: 'wrong_password', message: 'Your current password is not correct.' });
     await A().update({ _id: acc._id }, { passHash: hashPassword(p.data.password), pv: (acc.pv || 1) + 1 });
     await audit({ action: 'auth.change_password', target: acc.email });
     res.json({ ok: true, message: 'Password changed. Please sign in again.' });
+  }));
+
+
+  // ── 2-step verification & Google / Microsoft sign-in ───────────────────────
+  const enc = (x) => (vault ? vault.encrypt(x) : x), dec = (x) => (vault && x ? vault.decrypt(x) : x);
+  const mfaOn = (a) => !!(a?.mfa?.totp?.enabled || a?.mfa?.email?.enabled);
+  const methodsOf = (a) => [a?.mfa?.totp?.enabled && 'totp', a?.mfa?.email?.enabled && 'email', a?.mfa?.recovery?.length && 'recovery'].filter(Boolean);
+  async function accountFor(req) {
+    const sub = String(req.claims?.sub || '');
+    if (sub.startsWith('local:')) { const i = sub.slice(6); return /^[a-f0-9]{24}$/i.test(i) ? A().findOne({ _id: i }) : null; }
+    return null;
+  }
+  async function mfaRequired(acc, s) {
+    if (s.mfa === 'everyone') return true;
+    if (s.mfa !== 'admins') return false;
+    const u = await store.col('users').findOne({ sub: `local:${acc._id}` }); if (!u) return false;
+    if (u.isConsoleAdmin) return true;
+    return (await store.col('orgMembers').find({ userId: u._id })).some((m) => ['organization', 'super_workspace'].includes(m.level));
+  }
+  const mfaKey = () => key();
+  const ttlOf = (remember) => (remember ? 30 * 86400 : 12 * 3600);
+  // Every way of signing in ends here: 2-step check, or "set it up first" when the rules require it.
+  async function finishLogin(acc, remember, via) {
+    if (mfaOn(acc)) {
+      const mfaToken = await new SignJWT({ pv: acc.pv || 1, remember: !!remember, via }).setProtectedHeader({ alg: 'HS256' }).setSubject(`local:${acc._id}`).setIssuer(LOCAL_ISS).setAudience('sampbuzz-mfa').setExpirationTime('10m').sign(mfaKey());
+      return { mfa: true, mfaToken, methods: methodsOf(acc), email: acc.email.replace(/^(.).*(@.*)$/, '$1•••$2') };
+    }
+    const setup = await mfaRequired(acc, effective(await settings()));
+    await A().update({ _id: acc._id }, { lastLoginAt: new Date(now()) });
+    await audit({ action: 'auth.login', target: acc.email, meta: { via } });
+    return { token: await session(acc, remember, setup ? { mfa_setup: true } : {}), expiresIn: ttlOf(remember), mfaSetupRequired: setup, user: { name: acc.name, email: acc.email } };
+  }
+  async function readMfaToken(t) {
+    const { payload } = await jwtVerify(String(t || ''), mfaKey(), { issuer: LOCAL_ISS, audience: 'sampbuzz-mfa' });
+    const acc = await A().findOne({ _id: String(payload.sub).slice(6) });
+    if (!acc || acc.status !== 'active' || (acc.pv || 1) !== payload.pv) throw new Error('expired');
+    return { acc, payload };
+  }
+  async function emailCode(acc, purpose, subject) {
+    const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
+    await T().create({ hash: sha(`${acc._id}:${purpose}:${crypto.randomBytes(8).toString('hex')}`), purpose, accountId: acc._id, email: acc.email, meta: { code: hashCode(code), attempts: 0 }, expiresAt: new Date(now() + TTL[purpose]) });
+    return send(acc.email, subject, `Your code: ${code}`, `Enter this 6-digit code in SampBuzz: <b style="font-size:22px;letter-spacing:4px">${code}</b><br>It expires in 10 minutes. Never share it with anyone — SampBuzz staff will never ask for it.`, null, null, 'If you did not try to sign in, change your password.');
+  }
+  async function checkEmailCode(acc, purpose, code) {
+    const list = await T().find({ accountId: acc._id, purpose }, { sort: { createdAt: -1 }, limit: 1 });
+    const t = list[0];
+    if (!t || t.usedAt || new Date(t.expiresAt).getTime() < now() || (t.meta?.attempts || 0) >= 5) return false;
+    const good = crypto.timingSafeEqual(Buffer.from(t.meta.code), Buffer.from(hashCode(code)));
+    if (!good) { await T().update({ _id: t._id }, { meta: { ...t.meta, attempts: (t.meta.attempts || 0) + 1 } }); return false; }
+    return !!(await T().update({ _id: t._id, usedAt: { $exists: false } }, { usedAt: new Date(now()) }));
+  }
+  async function checkSecondFactor(acc, method, code) {
+    if (method === 'totp' && acc.mfa?.totp?.enabled) {
+      const st = verifyTotp(dec(acc.mfa.totp.secret), code, { now: now(), after: acc.mfa.totp.lastStep ?? -1 });
+      if (st < 0) return false;
+      await A().update({ _id: acc._id }, { mfa: { ...acc.mfa, totp: { ...acc.mfa.totp, lastStep: st } } }); return true;
+    }
+    if (method === 'email' && acc.mfa?.email?.enabled) return checkEmailCode(acc, 'mfa_email', code);
+    if (method === 'recovery') {
+      const h = hashCode(code); const rest = (acc.mfa?.recovery || []).filter((x) => x !== h);
+      if (rest.length === (acc.mfa?.recovery || []).length) return false;
+      await A().update({ _id: acc._id }, { mfa: { ...acc.mfa, recovery: rest } }); return true;
+    }
+    return false;
+  }
+
+  pub.post('/auth/mfa/email-code', limit, wrap(async (req, res) => {
+    let r; try { r = await readMfaToken(req.body?.mfaToken); } catch { return res.status(401).json({ error: 'mfa_expired', message: 'This sign-in took too long. Please start again.' }); }
+    if (!r.acc.mfa?.email?.enabled) return res.status(400).json({ error: 'no_email_method', message: 'Email codes are not switched on for this account.' });
+    const sent = await emailCode(r.acc, 'mfa_email', 'Your SampBuzz sign-in code');
+    res.json({ ok: sent, message: sent ? 'We emailed you a 6-digit code.' : 'Email could not be sent. Use your authenticator app or a recovery code.' });
+  }));
+  pub.post('/auth/mfa/verify', limit, wrap(async (req, res) => {
+    const p = z.object({ mfaToken: z.string().max(2000), method: z.enum(['totp', 'email', 'recovery']), code: z.string().trim().min(6).max(20) }).safeParse(req.body);
+    if (!p.success) return bad(res, p.error);
+    let r; try { r = await readMfaToken(p.data.mfaToken); } catch { return res.status(401).json({ error: 'mfa_expired', message: 'This sign-in took too long. Please start again.' }); }
+    const { acc, payload } = r;
+    if (acc.lockedUntil && new Date(acc.lockedUntil).getTime() > now()) return res.status(429).json({ error: 'locked', message: 'Too many wrong codes. Try again in 15 minutes.' });
+    if (!(await checkSecondFactor(acc, p.data.method, p.data.code))) {
+      const f = (acc.failed || 0) + 1; await A().update({ _id: acc._id }, f >= 5 ? { failed: 0, lockedUntil: new Date(now() + 15 * 60e3) } : { failed: f });
+      return res.status(401).json({ error: 'wrong_code', message: p.data.method === 'recovery' ? 'That recovery code is not valid or was already used.' : 'That code is not right. Check the latest code and try again.' });
+    }
+    const fresh = await A().update({ _id: acc._id }, { failed: 0, lockedUntil: null, lastLoginAt: new Date(now()) });
+    await audit({ action: 'auth.login', target: acc.email, meta: { via: payload.via, mfa: p.data.method } });
+    res.json({ token: await session(fresh, payload.remember, { mfa: true }), expiresIn: ttlOf(payload.remember), user: { name: acc.name, email: acc.email }, recoveryLeft: fresh.mfa?.recovery?.length ?? 0 });
+  }));
+
+  // Signed-in user: manage 2-step verification and linked sign-ins.
+  const local = async (req, res) => { const a = await accountFor(req); if (!a) res.status(400).json({ error: 'sso_account', message: 'You sign in with SampGuard — security settings are managed there.' }); return a; };
+  const newSession = async (req, acc) => ({ token: await session(acc, false, { mfa: true }), expiresIn: ttlOf(false) });
+  authed.get('/auth/2fa', wrap(async (req, res) => {
+    const a = await local(req, res); if (!a) return;
+    const s = effective(await settings());
+    res.json({ totp: !!a.mfa?.totp?.enabled, email: !!a.mfa?.email?.enabled, recoveryLeft: a.mfa?.recovery?.length || 0, required: await mfaRequired(a, s), emailReady: mailOn(), hasPassword: !!a.passHash, identities: (a.identities || []).map((i) => ({ provider: i.provider, email: i.email, at: i.at })), social: { google: socialOn('google', s), microsoft: socialOn('microsoft', s) } });
+  }));
+  authed.post('/auth/2fa/totp/start', wrap(async (req, res) => {
+    const a = await local(req, res); if (!a) return;
+    const secret = newSecret(); const s = await settings();
+    await A().update({ _id: a._id }, { mfa: { ...(a.mfa || {}), totp: { ...(a.mfa?.totp || {}), pending: enc(secret) } } });
+    const uri = otpauthUri(secret, a.email, s.brand || 'SampBuzz');
+    res.json({ secret: secret.replace(/(.{4})/g, '$1 ').trim(), uri, qrSvg: await QRCode.toString(uri, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) });
+  }));
+  const giveCodes = async (acc) => { if (acc.mfa?.recovery?.length) return null; const codes = recoveryCodes(); return { codes, patch: codes.map(hashCode) }; };
+  authed.post('/auth/2fa/totp/confirm', wrap(async (req, res) => {
+    const a = await local(req, res); if (!a) return;
+    const pending = a.mfa?.totp?.pending; if (!pending) return res.status(400).json({ error: 'no_setup', message: 'Start the setup again.' });
+    const st = verifyTotp(dec(pending), req.body?.code, { now: now() });
+    if (st < 0) return res.status(400).json({ error: 'wrong_code', message: 'That code is not right. Make sure the phone’s time is automatic and try the newest code.' });
+    const rc = await giveCodes(a);
+    const upd = await A().update({ _id: a._id }, { mfa: { ...(a.mfa || {}), totp: { secret: pending, enabled: true, lastStep: st }, recovery: rc ? rc.patch : a.mfa.recovery } });
+    await audit({ action: 'auth.2fa_on', target: a.email, meta: { method: 'totp' } });
+    await send(a.email, '2-step verification is on', '2-step verification is on', 'Your SampBuzz account now asks for a code from your authenticator app when you sign in. If this was not you, reset your password now and tell your administrator.', null, null, '');
+    res.json({ ok: true, recoveryCodes: rc?.codes || null, ...(await newSession(req, upd)) });
+  }));
+  authed.post('/auth/2fa/email/start', wrap(async (req, res) => {
+    const a = await local(req, res); if (!a) return;
+    if (!mailOn()) return res.status(400).json({ error: 'email_not_ready', message: 'Email is not set up on this server yet. Use an authenticator app instead.' });
+    await emailCode(a, 'email_setup', 'Confirm email codes for SampBuzz'); res.json({ ok: true, message: `We sent a 6-digit code to ${a.email}.` });
+  }));
+  authed.post('/auth/2fa/email/confirm', wrap(async (req, res) => {
+    const a = await local(req, res); if (!a) return;
+    if (!(await checkEmailCode(a, 'email_setup', String(req.body?.code || '')))) return res.status(400).json({ error: 'wrong_code', message: 'That code is not right or has expired.' });
+    const rc = await giveCodes(a);
+    const upd = await A().update({ _id: a._id }, { mfa: { ...(a.mfa || {}), email: { enabled: true }, recovery: rc ? rc.patch : a.mfa.recovery } });
+    await audit({ action: 'auth.2fa_on', target: a.email, meta: { method: 'email' } });
+    res.json({ ok: true, recoveryCodes: rc?.codes || null, ...(await newSession(req, upd)) });
+  }));
+  authed.post('/auth/2fa/recovery', wrap(async (req, res) => {
+    const a = await local(req, res); if (!a) return;
+    if (!mfaOn(a)) return res.status(400).json({ error: 'mfa_off', message: 'Switch on 2-step verification first.' });
+    const codes = recoveryCodes(); await A().update({ _id: a._id }, { mfa: { ...a.mfa, recovery: codes.map(hashCode) } });
+    await audit({ action: 'auth.recovery_codes', target: a.email }); res.json({ recoveryCodes: codes });
+  }));
+  authed.post('/auth/2fa/disable', wrap(async (req, res) => {
+    const a = await local(req, res); if (!a) return;
+    const p = z.object({ method: z.enum(['totp', 'email']), password: z.string().max(200).optional(), code: z.string().max(20).optional() }).safeParse(req.body); if (!p.success) return bad(res, p.error);
+    const proven = a.passHash ? checkPassword(p.data.password || '', a.passHash) : (await checkSecondFactor(a, a.mfa?.totp?.enabled ? 'totp' : 'recovery', p.data.code || ''));
+    if (!proven) return res.status(400).json({ error: 'wrong_password', message: a.passHash ? 'Your password is not correct.' : 'That code is not right.' });
+    const next = { ...(a.mfa || {}), [p.data.method]: { enabled: false } };
+    const left = next.totp?.enabled || next.email?.enabled;
+    if (!left && (await mfaRequired(a, effective(await settings())))) return res.status(400).json({ error: 'mfa_required', message: 'Your administrator requires 2-step verification, so keep at least one method.' });
+    if (!left) next.recovery = [];
+    await A().update({ _id: a._id }, { mfa: next });
+    await audit({ action: 'auth.2fa_off', target: a.email, meta: { method: p.data.method } });
+    res.json({ ok: true });
+  }));
+
+  // ── Google / Microsoft (OpenID Connect, Authorization Code + PKCE, id_token checked against their keys)
+  const SOCIAL = {
+    google: { name: 'Google', id: 'GOOGLE_LOGIN_CLIENT_ID', secret: 'GOOGLE_LOGIN_CLIENT_SECRET', auth: () => 'https://accounts.google.com/o/oauth2/v2/auth', token: () => 'https://oauth2.googleapis.com/token', jwks: () => 'https://www.googleapis.com/oauth2/v3/certs' },
+    microsoft: { name: 'Microsoft', id: 'MS_LOGIN_CLIENT_ID', secret: 'MS_LOGIN_CLIENT_SECRET', tenant: () => env().MS_LOGIN_TENANT || 'common', auth: (t) => `https://login.microsoftonline.com/${encodeURIComponent(t)}/oauth2/v2.0/authorize`, token: (t) => `https://login.microsoftonline.com/${encodeURIComponent(t)}/oauth2/v2.0/token`, jwks: () => 'https://login.microsoftonline.com/common/discovery/v2.0/keys' },
+  };
+  const keysFor = (p) => !!(env()[SOCIAL[p].id] && env()[SOCIAL[p].secret]);
+  const socialOn = (p, s) => !!s[p] && keysFor(p);
+  const redirectFor = (p) => `${String(publicBaseUrl || appBaseUrl || '').replace(/\/$/, '')}/api/v1/auth/social/${p}/callback`;
+  const keySets = {};
+  const keySet = (p) => jwks[p] || (keySets[p] ||= createRemoteJWKSet(new URL(SOCIAL[p].jwks())));
+  async function startSocial(p, meta) {
+    const P = SOCIAL[p]; const t = P.tenant?.() || '';
+    const state = crypto.randomBytes(24).toString('base64url'), nonce = crypto.randomBytes(16).toString('base64url'), verifier = crypto.randomBytes(48).toString('base64url');
+    await T().create({ hash: sha(state), purpose: 'social', meta: { ...meta, provider: p, nonce, verifier }, expiresAt: new Date(now() + TTL.social) });
+    const q = new URLSearchParams({ client_id: env()[P.id], response_type: 'code', redirect_uri: redirectFor(p), scope: 'openid email profile', state, nonce, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', prompt: 'select_account' });
+    return `${P.auth(t)}?${q}`;
+  }
+  // Checks the id_token and returns { subject, email, trusted } — "trusted" means the provider vouches for the email.
+  async function identityFrom(p, idToken, nonce) {
+    const P = SOCIAL[p]; const e = env();
+    const { payload: c } = await jwtVerify(idToken, keySet(p), { audience: e[P.id] });
+    if (c.nonce !== nonce) throw new Error('nonce');
+    if (p === 'google') {
+      if (!['https://accounts.google.com', 'accounts.google.com'].includes(c.iss)) throw new Error('issuer');
+      return { subject: String(c.sub), email: String(c.email || '').toLowerCase(), name: c.name, trusted: c.email_verified === true };
+    }
+    if (c.iss !== `https://login.microsoftonline.com/${c.tid}/v2.0`) throw new Error('issuer');
+    const t = P.tenant(); const single = !['common', 'organizations', 'consumers'].includes(t.toLowerCase());
+    if (single && /^[0-9a-f-]{36}$/i.test(t) && c.tid !== t) throw new Error('tenant');
+    return { subject: `${c.tid}:${c.oid || c.sub}`, email: String(c.email || c.preferred_username || '').toLowerCase(), name: c.name, trusted: c.tid === MSA_TENANT || single };
+  }
+  const back = (res, frag) => res.redirect(302, `${base()}/auth/done#${new URLSearchParams(frag)}`);
+
+  pub.get('/auth/social/:p(google|microsoft)/start', limit, wrap(async (req, res) => {
+    const p = req.params.p; const s = effective(await settings());
+    if (!socialOn(p, s)) return back(res, { error: `Sign in with ${SOCIAL[p].name} is not switched on.` });
+    res.redirect(302, await startSocial(p, { as: req.query.as === 'team' ? 'team' : 'advertiser', remember: req.query.remember === '1' }));
+  }));
+  authed.post('/auth/social/:p(google|microsoft)/link', wrap(async (req, res) => {
+    const a = await local(req, res); if (!a) return;
+    if (!keysFor(req.params.p)) return res.status(400).json({ error: 'not_configured', message: 'This sign-in is not set up by your administrator.' });
+    res.json({ url: await startSocial(req.params.p, { linkAccountId: String(a._id) }) });
+  }));
+  authed.post('/auth/social/:p(google|microsoft)/unlink', wrap(async (req, res) => {
+    const a = await local(req, res); if (!a) return;
+    const rest = (a.identities || []).filter((i) => i.provider !== req.params.p);
+    if (!a.passHash && !rest.length) return res.status(400).json({ error: 'last_login', message: 'Set a password first (Forgot password on the sign-in page), so you can still sign in.' });
+    await A().update({ _id: a._id }, { identities: rest, idKeys: rest.map((i) => `${i.provider}:${i.subject}`) }); await audit({ action: 'auth.unlink', target: a.email, meta: { provider: req.params.p } });
+    res.json({ ok: true });
+  }));
+  pub.get('/auth/social/:p(google|microsoft)/callback', limit, wrap(async (req, res) => {
+    const p = req.params.p; const P = SOCIAL[p]; const e = env();
+    const st = await useToken(String(req.query.state || ''), 'social');
+    if (!st || st.meta?.provider !== p) return back(res, { error: 'This sign-in link expired. Please try again.' });
+    if (req.query.error) return back(res, { error: `${P.name} sign-in was cancelled.` });
+    let who;
+    try {
+      const r = await fetchImpl(P.token(P.tenant?.() || ''), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code: String(req.query.code || ''), redirect_uri: redirectFor(p), client_id: e[P.id], client_secret: e[P.secret], code_verifier: st.meta.verifier }).toString() });
+      const j = await r.json(); if (!r.ok || !j.id_token) throw new Error(j.error_description || j.error || 'no id_token');
+      who = await identityFrom(p, j.id_token, st.meta.nonce);
+    } catch { return back(res, { error: `${P.name} sign-in could not be completed. Please try again.` }); }
+    if (!who.email) return back(res, { error: `${P.name} did not share an email address.` });
+    const idKey = `${p}:${who.subject}`;
+    const linked = await A().findOne({ idKeys: idKey });
+    const ident = { provider: p, subject: who.subject, email: who.email, at: new Date(now()) };
+    // Linking from the Security settings of a signed-in user.
+    if (st.meta.linkAccountId) {
+      if (linked && String(linked._id) !== st.meta.linkAccountId) return back(res, { error: `This ${P.name} account is already connected to another SampBuzz login.` });
+      const a = await A().findOne({ _id: st.meta.linkAccountId }); if (!a) return back(res, { error: 'Account not found.' });
+      if (!linked) { const ids = [...(a.identities || []).filter((i) => i.provider !== p), ident]; await A().update({ _id: a._id }, { identities: ids, idKeys: ids.map((i) => `${i.provider}:${i.subject}`) }); }
+      await audit({ action: 'auth.link', target: a.email, meta: { provider: p } });
+      return back(res, { linked: p });
+    }
+    let acc = linked || (await A().findOne({ email: who.email }));
+    if (acc && !linked) {
+      if (!who.trusted) return back(res, { error: `An account with ${who.email} already exists. Sign in with your password, then connect ${P.name} under Security.` });
+      const ids = [...(acc.identities || []), ident]; acc = await A().update({ _id: acc._id }, { identities: ids, idKeys: ids.map((i) => `${i.provider}:${i.subject}`), emailVerified: true });
+    }
+    if (!acc) {
+      const s = effective(await settings());
+      if (s.signup === 'off') return back(res, { error: 'Sign-up is invite-only. Ask your administrator for an invite.' });
+      acc = await A().create({ email: who.email, name: who.name || who.email, kind: st.meta.as, pv: 1, emailVerified: who.trusted, status: 'pending', failed: 0, workspaceId: s.workspaceId, identities: [ident], idKeys: [idKey], note: `signed up with ${P.name}` });
+      await audit({ action: 'auth.signup', target: who.email, meta: { via: p } });
+      if (who.trusted) acc = await afterVerified(acc);
+      else if (s.verifyEmail) { const raw = await newToken('verify', { accountId: acc._id, email: acc.email }); await send(acc.email, 'Confirm your email for SampBuzz', 'Confirm your email', 'Please confirm your email address to finish signing up.', 'Confirm my email', `${base()}/verify?token=${raw}`); }
+    }
+    if (acc.status === 'pending') return back(res, { pending: acc.emailVerified ? 'approval' : 'verify' });
+    if (acc.status !== 'active') return back(res, { error: 'This account is switched off. Contact your administrator.' });
+    const out = await finishLogin(acc, !!st.meta.remember, p);
+    return back(res, out.mfa ? { mfa: out.mfaToken, methods: out.methods.join(','), email: out.email } : { token: out.token, exp: String(out.expiresIn), remember: st.meta.remember ? '1' : '0', setup: out.mfaSetupRequired ? '1' : '0' });
   }));
 
   return { pub, admin, authed, verify, settings };

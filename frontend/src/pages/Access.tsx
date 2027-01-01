@@ -5,11 +5,9 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useApi } from '../hooks';
 import { Empty, Err, InfoTip, Page, errText, useOrgs, when } from '../ui';
-import { PasswordField } from './Auth';
-import { signOut } from '../auth';
 
-type Settings = { signup: 'off' | 'approval' | 'open_advertiser'; verifyEmail: boolean; autoDomains: string[]; autoLevel: 'executive' | 'manager'; brand?: string; sso?: boolean; emailReady: boolean; effective: string; boundHere: boolean; links: { signup: string; advertiser: string; login: string } };
-type Acc = { id: string; email: string; name?: string; company?: string; phone?: string; kind: 'team' | 'advertiser'; status: 'pending' | 'active' | 'rejected' | 'disabled'; emailVerified: boolean; createdAt: string; lastLoginAt?: string; locked: boolean; note?: string };
+type Settings = { mfa?: 'optional' | 'admins' | 'everyone'; google?: boolean; microsoft?: boolean; keys: { google: boolean; microsoft: boolean }; signup: 'off' | 'approval' | 'open_advertiser'; verifyEmail: boolean; autoDomains: string[]; autoLevel: 'executive' | 'manager'; brand?: string; sso?: boolean; emailReady: boolean; effective: string; boundHere: boolean; links: { signup: string; advertiser: string; login: string } };
+type Acc = { id: string; email: string; name?: string; company?: string; phone?: string; kind: 'team' | 'advertiser'; status: 'pending' | 'active' | 'rejected' | 'disabled'; emailVerified: boolean; createdAt: string; lastLoginAt?: string; locked: boolean; note?: string; mfa?: boolean; providers?: string[]; hasPassword?: boolean };
 type Adv = { _id: string; name: string };
 const LEVELS: [string, string][] = [['executive', 'Executive'], ['manager', 'Manager'], ['organization', 'Organization admin'], ['super_workspace', 'Super workspace admin']];
 const MODES: [Settings['signup'], string, string][] = [
@@ -63,7 +61,7 @@ function Status({ s, pending }: { s: Settings; pending: number }) {
 }
 
 function Rules({ s, onSaved, onErr }: { s: Settings; onSaved: () => void; onErr: (e: string) => void }) {
-  const [f, setF] = useState({ signup: s.signup, verifyEmail: s.verifyEmail, autoDomains: (s.autoDomains || []).join(', '), autoLevel: s.autoLevel || 'executive', brand: s.brand || 'SampBuzz', sso: s.sso !== false });
+  const [f, setF] = useState({ signup: s.signup, verifyEmail: s.verifyEmail, autoDomains: (s.autoDomains || []).join(', '), autoLevel: s.autoLevel || 'executive', brand: s.brand || 'SampBuzz', sso: s.sso !== false, mfa: s.mfa || 'optional', google: !!s.google, microsoft: !!s.microsoft });
   const [busy, setBusy] = useState(false);
   const save = async (e: FormEvent) => { e.preventDefault(); setBusy(true); try { await api('/auth/admin/settings', { method: 'PUT', json: { ...f, autoDomains: f.autoDomains.split(/[\s,]+/).map((x) => x.trim().replace(/^@/, '')).filter(Boolean) } }); onSaved(); } catch (x) { onErr(errText(x)); } finally { setBusy(false); } };
   return <form className="card" onSubmit={save}><h2 style={{ marginTop: 0 }}>Who can sign up<InfoTip k="Sign-up rules" /></h2>
@@ -72,6 +70,10 @@ function Rules({ s, onSaved, onErr }: { s: Settings; onSaved: () => void; onErr:
     <div className="field"><label htmlFor="ac-dom">Auto-approve team sign-ups from these email domains</label><input id="ac-dom" value={f.autoDomains} onChange={(e) => setF({ ...f, autoDomains: e.target.value })} placeholder="frequentresearch.com, turn2opinion.com" /><small className="muted">Staff with these emails join as soon as they confirm their email. Leave empty to approve everyone by hand.</small></div>
     <div className="dpr"><div className="field"><label htmlFor="ac-lvl">They join as</label><select id="ac-lvl" value={f.autoLevel} onChange={(e) => setF({ ...f, autoLevel: e.target.value as 'executive' | 'manager' })}><option value="executive">Executive</option><option value="manager">Manager</option></select></div>
       <div className="field"><label htmlFor="ac-brand">Name in emails</label><input id="ac-brand" value={f.brand} maxLength={60} onChange={(e) => setF({ ...f, brand: e.target.value })} /></div></div>
+    <h3 className="acc-h">2-step verification<InfoTip k="2-step verification" /></h3>
+    <div className="acc-modes" role="radiogroup" aria-label="2-step verification rule">{([['optional', 'Optional', 'Each person can switch it on under My security.'], ['admins', 'Required for admins', 'Organization and Super Workspace admins must set it up at their next sign-in.'], ['everyone', 'Required for everyone', 'Everyone — team and advertisers — sets it up at their next sign-in.']] as const).map(([k, t, d]) => <label key={k} className={`acc-mode ${f.mfa === k ? 'on' : ''}`}><input type="radio" name="mfa" checked={f.mfa === k} onChange={() => setF({ ...f, mfa: k })} /><b>{t}</b><span className="small muted">{d}</span></label>)}</div>
+    <h3 className="acc-h">Google and Microsoft sign-in<InfoTip k="Google and Microsoft sign-in" /></h3>
+    {(['google', 'microsoft'] as const).map((p) => <div key={p} className="row acc-sw"><div><b className="small">Sign in with {p === 'google' ? 'Google' : 'Microsoft'}</b><div className="small muted">{s.keys[p] ? 'Keys are set in Connect apps.' : <>Add the keys first in <Link to="/setup">Connect apps → Sign in with {p === 'google' ? 'Google' : 'Microsoft'}</Link>.</>}</div></div><button type="button" className={`sw ${f[p] ? 'on' : ''}`} role="switch" aria-checked={f[p]} aria-label={`Sign in with ${p}`} disabled={!s.keys[p] && !f[p]} onClick={() => setF({ ...f, [p]: !f[p] })} /></div>)}
     <div className="row acc-sw"><div><b className="small">Show “Sign in with SampGuard”</b><div className="small muted">Only if SampGuard single sign-on is set up for this server.</div></div><button type="button" className={`sw ${f.sso ? 'on' : ''}`} role="switch" aria-checked={f.sso} aria-label="Show SampGuard button" onClick={() => setF({ ...f, sso: !f.sso })} /></div>
     {!s.boundHere && <p className="small muted">These rules are currently linked to another workspace. Saving here makes new sign-ups come to this workspace.</p>}
     <button className="btn p" disabled={busy}>{busy ? 'Saving…' : 'Save rules'}</button>
@@ -113,7 +115,7 @@ function Requests({ list, loading, onChange, onMsg, onErr }: { list: Acc[]; load
 
 function Accounts({ list, onChange, onMsg, onErr }: { list: Acc[]; onChange: () => void; onMsg: (m: string) => void; onErr: (e: string) => void }) {
   const [q, setQ] = useState(''); const [link, setLink] = useState<{ email: string; url: string; emailed: boolean } | null>(null);
-  const act = async (a: Acc, what: string) => { try { if (what === 'reset-link') { const r = await api<{ url: string; emailed: boolean }>(`/auth/admin/accounts/${a.id}/reset-link`, { json: {} }); setLink({ email: a.email, ...r }); return; } await api(`/auth/admin/accounts/${a.id}/${what}`, { json: {} }); onMsg({ disable: 'Account switched off and signed out', enable: 'Account switched on', unlock: 'Account unlocked' }[what] || 'Done'); onChange(); } catch (x) { onErr(errText(x)); } };
+  const act = async (a: Acc, what: string) => { try { if (what === 'reset-link') { const r = await api<{ url: string; emailed: boolean }>(`/auth/admin/accounts/${a.id}/reset-link`, { json: {} }); setLink({ email: a.email, ...r }); return; } await api(`/auth/admin/accounts/${a.id}/${what}`, { json: {} }); onMsg({ disable: 'Account switched off and signed out', enable: 'Account switched on', unlock: 'Account unlocked', 'reset-2fa': '2-step verification reset — they set it up again at next sign-in' }[what] || 'Done'); onChange(); } catch (x) { onErr(errText(x)); } };
   const rows = list.filter((a) => !q || `${a.name} ${a.email} ${a.company}`.toLowerCase().includes(q.toLowerCase()));
   return <div className="card" style={{ marginTop: 16 }}><div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>All accounts<InfoTip k="Accounts" /></h2><input className="btn" type="search" aria-label="Search accounts" placeholder="Search name or email" value={q} onChange={(e) => setQ(e.target.value)} /></div>
     {link && <div className="sug" style={{ margin: '12px 0' }}><b>Password reset link for {link.email}</b> {link.emailed ? '(also emailed)' : '(email not set up — share it yourself)'}<ShareLink url={link.url} what="Set a new SampBuzz password" note="Works once, for 30 minutes." /><button className="btn" onClick={() => setLink(null)}>Done</button></div>}
@@ -121,24 +123,8 @@ function Accounts({ list, onChange, onMsg, onErr }: { list: Acc[]; onChange: () 
       <div className="tscroll"><table><thead><tr><th>Person</th><th>Type</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody>{rows.map((a) => <tr key={a.id}>
         <td><b>{a.name || '—'}</b><div className="small muted">{a.email}{a.company ? ` · ${a.company}` : ''}</div>{a.note && <div className="small muted">{a.note}</div>}</td>
         <td>{a.kind === 'advertiser' ? 'Advertiser' : 'Team'}</td>
-        <td><span className={`badge ${STATUS_TONE[a.status]}`}>{a.status}</span>{a.locked && <span className="badge b-bad" style={{ marginLeft: 4 }}>locked</span>}</td>
+        <td><span className={`badge ${STATUS_TONE[a.status]}`}>{a.status}</span>{a.locked && <span className="badge b-bad" style={{ marginLeft: 4 }}>locked</span>}<div className="small muted" style={{ marginTop: 3 }}>{a.mfa ? '🔐 2-step on' : '2-step off'}{a.providers?.length ? ` · ${a.providers.map((x) => (x === 'google' ? 'Google' : 'Microsoft')).join(', ')}` : ''}</div></td>
         <td className="small">{a.lastLoginAt ? when(a.lastLoginAt) : 'never'}</td>
-        <td><div className="row" style={{ gap: 6 }}><button className="btn" onClick={() => void act(a, 'reset-link')}>Reset password link</button>{a.locked && <button className="btn" onClick={() => void act(a, 'unlock')}>Unlock</button>}{a.status === 'active' ? <button className="btn" onClick={() => void act(a, 'disable')}>Switch off</button> : <button className="btn" onClick={() => void act(a, 'enable')}>Switch on</button>}</div></td></tr>)}</tbody></table></div>}
-  </div>;
-}
-
-// Signed-in users change their own password (built-in accounts only).
-export function ChangePassword({ onClose }: { onClose: () => void }) {
-  const [cur, setCur] = useState(''); const [pw, setPw] = useState(''); const [pw2, setPw2] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [done, setDone] = useState('');
-  const save = async (e: FormEvent) => { e.preventDefault(); setErr(''); if (pw !== pw2) return setErr('The two passwords do not match.'); setBusy(true); try { setDone((await api<{ message: string }>('/auth/change-password', { json: { current: cur, password: pw } })).message); setTimeout(() => void signOut(), 1800); } catch (x) { setErr(errText(x)); } finally { setBusy(false); } };
-  return <div className="dmodal" role="dialog" aria-modal="true" aria-label="Change password" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <form className="dmbox" style={{ maxWidth: 440 }} onSubmit={save}><div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Change password</h2><button type="button" className="btn" onClick={onClose}>Close</button></div>
-      {done ? <div className="sug" style={{ marginTop: 12 }}>{done}</div> : <><Err e={err} />
-        <PasswordField id="cp-cur" label="Current password" value={cur} onChange={setCur} auto="current-password" />
-        <PasswordField id="cp-new" label="New password" value={pw} onChange={setPw} meter auto="new-password" />
-        <PasswordField id="cp-new2" label="Confirm new password" value={pw2} onChange={setPw2} auto="new-password" />
-        <p className="small muted">Forgot your current password? Sign out and use “Forgot password?” on the sign-in page.</p>
-        <button className="btn p" disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button></>}
-    </form>
+        <td><div className="row" style={{ gap: 6 }}><button className="btn" onClick={() => void act(a, 'reset-link')}>Reset password link</button>{a.locked && <button className="btn" onClick={() => void act(a, 'unlock')}>Unlock</button>}{a.mfa && <button className="btn" onClick={() => { if (window.confirm(`Reset 2-step verification for ${a.email}? Use this only if they lost their phone and recovery codes — they will set it up again.`)) void act(a, 'reset-2fa'); }}>Reset 2-step</button>}{a.status === 'active' ? <button className="btn" onClick={() => void act(a, 'disable')}>Switch off</button> : <button className="btn" onClick={() => void act(a, 'enable')}>Switch on</button>}</div></td></tr>)}</tbody></table></div>}
   </div>;
 }

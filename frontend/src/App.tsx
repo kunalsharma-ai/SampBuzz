@@ -3,7 +3,8 @@ import { NavLink, Route, Routes, useNavigate } from 'react-router-dom';
 import { api, getWorkspace, setWorkspace, type Me } from './api';
 import { clearLocal, getToken, oidc, signOut } from './auth';
 import { Login, PUBLIC_AUTH } from './pages/Auth';
-import Access, { ChangePassword } from './pages/Access';
+import Access from './pages/Access';
+import { ForcedMfa, Security } from './pages/Security';
 import Dashboard from './pages/Dashboard';
 import Studio from './pages/Studio';
 import Links from './pages/Links';
@@ -56,7 +57,7 @@ function Callback() {
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [state, setState] = useState<'loading' | 'signed_out' | 'no_access' | 'ready' | 'portal'>('loading');
-  const [pwOpen, setPwOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(() => new URLSearchParams(window.location.search).has('security'));
   const [ws, setWs] = useState(getWorkspace());
   const [menu, setMenu] = useState(false);
 
@@ -80,6 +81,7 @@ export default function App() {
   if (state === 'signed_out') return <Login />;
   if (state === 'no_access') return <div className="center"><div className="card" style={{ maxWidth: 480 }}><h2>No SampBuzz access yet</h2><p className="muted">You are signed in, but no workspace or advertiser access has been given to this account yet. A Super Workspace administrator can add you under <b>Sign-up &amp; login</b>.</p><button className="btn" onClick={() => void signOut()}>Sign out</button></div></div>;
 
+  if (me?.mfaSetupRequired) return <ForcedMfa />;
   if (state === 'portal') return <Portal name={me?.name || me?.email} onSignOut={() => void signOut()} />;
   const initials = (me?.name || me?.email || '?').split(/\s+/).map((s) => s[0]).join('').slice(0, 2).toUpperCase();
   return (
@@ -99,7 +101,7 @@ export default function App() {
             </select>
           </label>
           <SearchBox />
-          <div className="me"><SkinPicker /><Bell /><button className="av" title={`${me?.name || me?.email} — change password`} aria-label="Account: change password" onClick={() => setPwOpen(true)}>{initials}</button>{pwOpen && <ChangePassword onClose={() => setPwOpen(false)} />}<button className="btn" onClick={() => void signOut()}>Sign out</button></div>
+          <div className="me"><SkinPicker /><Bell /><button className="av" title={`${me?.name || me?.email} — my security`} aria-label="My security: password and 2-step verification" onClick={() => setPwOpen(true)}>{initials}</button>{pwOpen && <Security onClose={() => setPwOpen(false)} />}<button className="btn" onClick={() => void signOut()}>Sign out</button></div>
         </header>
         <main>
           <Routes>

@@ -73,7 +73,9 @@ export function createApp({ config, repo, verifyToken, resolveUser, enqueue = as
   // ── Authenticated API ─────────────────────────────────────────────────────
   const api = express.Router();
   api.use(requireAuth(verifyToken, resolveUser));
-  api.get('/me', (req, res) => res.json(req.user));
+  // Accounts that must set up 2-step verification can only reach the setup endpoints until they do.
+  api.use((req, res, next) => (req.claims?.mfa_setup && !/^\/(me$|auth\/(2fa|change-password|social\/[a-z]+\/link))/.test(req.path) ? res.status(403).json({ error: 'mfa_setup_required', message: 'Set up 2-step verification to continue.' }) : next()));
+  api.get('/me', (req, res) => res.json({ ...req.user, mfaSetupRequired: !!req.claims?.mfa_setup }));
 
   api.get('/integrations/capabilities', (_req, res) => res.json(Object.entries(PLATFORMS).map(([key, p]) => ({ key, ...p, rules: RULES[key] }))));
 

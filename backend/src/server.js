@@ -40,7 +40,7 @@ const paidApprovals = {
 const ads = adsRouters({ config, store: adsStore, storageDir: config.storageDir, mediaPublicBase: config.mediaPublicBase, paid: paidApprovals, vault });
 
 // Built-in sign-up / sign-in / forgot password (Sign-up & login page), alongside SampGuard when configured.
-const auth = localAuth({ store: adsStore, appBaseUrl: config.appBaseUrl, audit: (e) => AuditLog.create(e).catch(() => {}) });
+const auth = localAuth({ store: adsStore, appBaseUrl: config.appBaseUrl, publicBaseUrl: config.publicBaseUrl, vault, audit: (e) => AuditLog.create(e).catch(() => {}) });
 const verifyToken = combinedVerifier({ local: auth.verify, oidc: config.oidc.issuer && config.oidc.jwksUri ? createTokenVerifier(config.oidc) : null });
 
 // Map SampGuard subject → SampBuzz user (created on first sign-in; memberships granted by admins).

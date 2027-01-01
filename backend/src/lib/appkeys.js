@@ -73,6 +73,18 @@ export const PROVIDERS = [
     steps: ['On the server, start the AI services once: docker compose --profile ai up -d (downloads the open-source models; needs about 6 GB of free RAM in total).', 'Download the headline model once: docker compose exec ai-llm ollama pull qwen2.5:3b', 'Press Test connection here — it shows which of the three models are answering.', 'In the Design Editor → AI, a super-workspace admin switches AI tools on for the workspace. Until then the editor stays AI-free.'],
   },
   {
+    id: 'login_google', name: 'Sign in with Google', group: 'Sign-in (optional)', uses: 'Lets people sign up and sign in with their Google account — no password to remember', console: 'https://console.cloud.google.com/apis/credentials',
+    fields: [txt('GOOGLE_LOGIN_CLIENT_ID', 'OAuth client ID', 'Ends with .apps.googleusercontent.com', { pattern: '\\.apps\\.googleusercontent\\.com$' }), sec('GOOGLE_LOGIN_CLIENT_SECRET', 'OAuth client secret')],
+    urls: (b) => [{ label: 'Authorized redirect URI', value: `${b}/api/v1/auth/social/google/callback` }, { label: 'Authorized JavaScript origin', value: b }],
+    steps: ['Open console.cloud.google.com (you can use the same project as YouTube).', 'OAuth consent screen: External, app name SampBuzz, support email, your domain; scopes: openid, email, profile (these need no Google review). Publish the app.', 'Credentials → Create credentials → OAuth client ID → Web application, name "SampBuzz sign-in". Add the redirect URI and origin shown below.', 'Copy the client ID and secret here and press Save & test connection.', 'In Sign-up & login, switch on "Sign in with Google".'],
+  },
+  {
+    id: 'login_microsoft', name: 'Sign in with Microsoft', group: 'Sign-in (optional)', uses: 'Lets people sign in with Microsoft 365 / Outlook accounts', console: 'https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
+    fields: [txt('MS_LOGIN_CLIENT_ID', 'Application (client) ID', 'A GUID from the app overview page', { pattern: '^[0-9a-fA-F-]{36}$' }), sec('MS_LOGIN_CLIENT_SECRET', 'Client secret value', 'Copy the secret VALUE (not the secret ID)'), txt('MS_LOGIN_TENANT', 'Who can sign in', 'common = any Microsoft account · your tenant ID or domain = only your organisation')],
+    urls: (b) => [{ label: 'Redirect URI (type: Web)', value: `${b}/api/v1/auth/social/microsoft/callback` }],
+    steps: ['Open entra.microsoft.com → App registrations → New registration. Name: SampBuzz sign-in.', 'Supported account types: "Accounts in any organizational directory and personal Microsoft accounts" (or only your organisation).', 'Redirect URI: platform Web, paste the URI shown below. Register.', 'Certificates & secrets → New client secret → copy the VALUE. Copy the Application (client) ID from Overview.', 'Paste both here. "Who can sign in": common for everyone, or your tenant ID/domain for staff only. Save & test.', 'In Sign-up & login, switch on "Sign in with Microsoft".'],
+  },
+  {
     id: 'madp', name: 'MADP (panel members)', group: 'Messaging', uses: 'Turn2Opinion, MyFrequentRewards and MyHealthOpinions members and their consent arrive automatically from MADP',
     fields: [txt('MADP_INBOUND_KEY', 'Key for MADP → SampBuzz', 'Press Generate and give it to the MADP team', { generate: true })],
     urls: (b) => [{ label: 'Member sync URL (MADP calls this)', value: `${b}/api/v1/madp/members` }],
@@ -144,7 +156,7 @@ export async function testProvider(id, env, { fetchImpl = fetch, sendMail } = {}
   const v = (k) => env[k] || '';
   const p = PROVIDER[id];
   if (!p) return fail('Unknown app');
-  const missing = p.fields.filter((f) => !f.when || v(f.when[0]) === f.when[1]).filter((f) => !['EMAIL_REPLY_TO', 'META_ADS_IG_ID', 'LINKEDIN_ADS_REFRESH_TOKEN'].includes(f.k) && !f.k.startsWith('AI_') && !(f.k === 'EMAIL_API_KEY' && v('EMAIL_MODE') === 'smtp') && !(f.k === 'SMTP_PASS' && v('EMAIL_MODE') !== 'smtp') && f.k !== 'EMAIL_MODE').filter((f) => !v(f.k));
+  const missing = p.fields.filter((f) => !f.when || v(f.when[0]) === f.when[1]).filter((f) => !['EMAIL_REPLY_TO', 'META_ADS_IG_ID', 'LINKEDIN_ADS_REFRESH_TOKEN', 'MS_LOGIN_TENANT'].includes(f.k) && !f.k.startsWith('AI_') && !(f.k === 'EMAIL_API_KEY' && v('EMAIL_MODE') === 'smtp') && !(f.k === 'SMTP_PASS' && v('EMAIL_MODE') !== 'smtp') && f.k !== 'EMAIL_MODE').filter((f) => !v(f.k));
   if (missing.length) return fail(`Fill in: ${missing.map((f) => f.label).join(', ')}`);
   const gv = env.META_GRAPH_VERSION;
   switch (id) {
@@ -184,6 +196,17 @@ export async function testProvider(id, env, { fetchImpl = fetch, sendMail } = {}
       const parts = [`Background removal: ${a.status === 200 ? 'ready' : 'not running'}`, `Headlines: ${b.status === 200 ? (hasModel ? 'ready' : `running, but run “ollama pull ${u.model}”`) : 'not running'}`, `Translation: ${c.status === 200 ? 'ready' : 'not running'}`];
       const n = [a.status === 200, b.status === 200 && hasModel, c.status === 200].filter(Boolean).length;
       return n === 3 ? ok(parts.join(' · ')) : n ? partial(parts.join(' · ')) : fail(`${parts.join(' · ')}. Start them with: docker compose --profile ai up -d`);
+    }
+    case 'login_google': {
+      const r = await oauthProbe(fetchImpl, 'https://oauth2.googleapis.com/token', { grant_type: 'authorization_code', code: 'sampbuzz-test', redirect_uri: 'https://example.com', client_id: v('GOOGLE_LOGIN_CLIENT_ID'), client_secret: v('GOOGLE_LOGIN_CLIENT_SECRET') });
+      return r.ok === true ? ok('Client ID and secret accepted. Switch on "Sign in with Google" in Sign-up & login.') : r;
+    }
+    case 'login_microsoft': {
+      const t = v('MS_LOGIN_TENANT') || 'common';
+      const d = await hit(fetchImpl, `https://login.microsoftonline.com/${encodeURIComponent(t)}/v2.0/.well-known/openid-configuration`);
+      if (d.status !== 200) return fail(`Microsoft does not recognise "${t}" as a tenant. Use common, organizations, your tenant ID or your domain.`);
+      const r = await oauthProbe(fetchImpl, `https://login.microsoftonline.com/${encodeURIComponent(t)}/oauth2/v2.0/token`, { grant_type: 'authorization_code', code: 'sampbuzz-test', redirect_uri: 'https://example.com', client_id: v('MS_LOGIN_CLIENT_ID'), client_secret: v('MS_LOGIN_CLIENT_SECRET'), scope: 'openid' });
+      return r.ok === true ? ok('Application ID and secret accepted. Switch on "Sign in with Microsoft" in Sign-up & login.') : r;
     }
     case 'madp': return partial('Saved. MADP calls SampBuzz, so the check is the “last sync” time shown in Audience Builder after MADP sends members.');
     case 'google_ads': {
@@ -227,7 +250,7 @@ export function createAppKeys({ store, vault }) {
         return { k, label, hint, type, options, pattern, when, generate, set: !!val, fromEnv: !saved[k] && !!process.env[k], value: type === 'secret' ? mask(val) : val };
       });
       const filled = fields.filter((f) => f.set).length;
-      return { id: p.id, name: p.name, group: p.group, uses: p.uses, paid: !!p.paid, console: p.console, oauth: p.oauth || null, steps: p.steps, urls: p.urls(baseUrl), fields, configured: filled > 0, complete: p.id === 'ai' || p.fields.every((f) => f.type === 'select' || ['EMAIL_REPLY_TO', 'META_ADS_IG_ID', 'LINKEDIN_ADS_REFRESH_TOKEN'].includes(f.k) || f.when || ['EMAIL_API_KEY', 'SMTP_PASS'].includes(f.k) || !!(saved[f.k] ?? env[f.k])), lastTest: docs[p.id]?.lastTest || null, updatedAt: docs[p.id]?.updatedAt || null, updatedBy: docs[p.id]?.updatedBy || null };
+      return { id: p.id, name: p.name, group: p.group, uses: p.uses, paid: !!p.paid, console: p.console, oauth: p.oauth || null, steps: p.steps, urls: p.urls(baseUrl), fields, configured: filled > 0, complete: p.id === 'ai' || p.fields.every((f) => f.type === 'select' || ['EMAIL_REPLY_TO', 'META_ADS_IG_ID', 'LINKEDIN_ADS_REFRESH_TOKEN', 'MS_LOGIN_TENANT'].includes(f.k) || f.when || ['EMAIL_API_KEY', 'SMTP_PASS'].includes(f.k) || !!(saved[f.k] ?? env[f.k])), lastTest: docs[p.id]?.lastTest || null, updatedAt: docs[p.id]?.updatedAt || null, updatedBy: docs[p.id]?.updatedBy || null };
     });
   }
   // values: { KEY: 'new value' }. Empty string for a secret keeps the old value; null clears it.

@@ -10,7 +10,7 @@ type Test = { ok: boolean | 'partial'; message: string; at: string } | null;
 type App = { oauth?: string | null; id: string; name: string; group: string; uses: string; paid: boolean; approved: boolean; console?: string; steps: string[]; urls: { label: string; value: string }[]; fields: Field[]; configured: boolean; complete: boolean; lastTest: Test; updatedAt?: string };
 
 const OAUTH_MSG: Record<string, string> = { ok: 'Signed in — the token is saved. Open the card and press Save & test connection.', expired: 'The sign-in took too long. Please try again.', cancelled: 'Sign-in was cancelled.', failed: 'Sign-in failed. Check the redirect URL in the app console and try again.', no_refresh_token: 'Google did not return a long-lived token. Remove SampBuzz from your Google account’s third-party access and sign in again.' };
-const GROUPS = ['Social pages', 'Messaging', 'Payments', 'Paid social ads', 'AI (optional)'];
+const GROUPS = ['Social pages', 'Messaging', 'Payments', 'Paid social ads', 'Sign-in (optional)', 'AI (optional)'];
 function state(a: App): [string, string] {
   if (!a.configured) return ['Not set up', ''];
   if (a.lastTest?.ok === true) return a.paid && !a.approved ? ['Working · spend not approved', 'b-warn'] : ['Working', 'b-ok'];

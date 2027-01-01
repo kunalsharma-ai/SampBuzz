@@ -39,6 +39,7 @@ CPC charges, skip/close/quartile events, mobile layout, Esc ignored while an ad 
 | Phase | What |
 |---|---|
 | ✅ built | Self-hosted AI tools for the Design Editor: background removal (rembg), headline ideas (Ollama, qwen2.5:3b), translation (LibreTranslate). Optional `ai` compose profile, off until an admin switches it on, no paid API; AI-free smart crop for every size. You start the models on the VPS (docs/DEPLOY.md) |
+| ✅ built | 2-step verification (authenticator app, email codes, recovery codes, admin rules and reset) and Sign in with Google / Microsoft |
 | ✅ built | Built-in sign-up / sign-in / forgot password / invites / approvals (Sign-up & login page), alongside optional SampGuard |
 | ✅ built | Deploy kit: docs/DEPLOY.md, check-env, deploy (auto-rollback), backup/restore, rollback, create-admin |
 

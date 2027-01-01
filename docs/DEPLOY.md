@@ -85,7 +85,7 @@ It prints a one-time link. Open it within 24 hours, choose your password, and si
 
 ## 6. Connect everything (in the app, no developer)
 
-0. **Sign-up & login.** Choose who can sign up, add your company email domains for auto-approval, and copy the sign-up links for your website and WhatsApp. Set up **Email** in Connect apps first, so confirmation, reset and invite emails go out. Without Email, people still sign up; you approve them and share reset or invite links yourself.
+0. **Sign-up & login.** Choose the 2-step verification rule (we recommend **Required for admins**). Optionally add Google and Microsoft sign-in keys in Connect apps and switch them on. Choose who can sign up, add your company email domains for auto-approval, and copy the sign-up links for your website and WhatsApp. Set up **Email** in Connect apps first, so confirmation, reset and invite emails go out. Without Email, people still sign up; you approve them and share reset or invite links yourself.
 
 1. **Connect apps.** For each app, follow the steps, paste the keys and press **Test connection**:
    - Facebook & Instagram, LinkedIn, Google/YouTube
@@ -141,6 +141,8 @@ Rollback changes only the code. Schema changes are additive, so the data stays a
 |---|---|
 | 502 from the proxy | `docker compose ps`. Is the `sampbuzz` gateway on `publicweb`? Run `docker network inspect publicweb`. |
 | Someone forgot their password | They use “Forgot password?” on the sign-in page. If Email is not set up: **Sign-up & login → All accounts → Reset password link**, then send it on WhatsApp. |
+| Lost phone (2-step) | The person uses a recovery code. If those are gone too: **Sign-up & login → All accounts → Reset 2-step**. They set it up again at their next sign-in. |
+| Google/Microsoft button missing | The keys must be saved in Connect apps, and the switch turned on in Sign-up & login. The redirect URI must match exactly what Connect apps shows. |
 | “Too many wrong passwords” | The account unlocks by itself after 15 minutes, or press **Unlock** in Sign-up & login. |
 | Sign-in loop / 401 | `OIDC_ISSUER`, `OIDC_JWKS_URI` and the SampGuard redirect URIs must match exactly (https, no trailing slash). |
 | "No SampBuzz access yet" | Run `create-admin.js` for that user, or add them under Team. |

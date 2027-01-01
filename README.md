@@ -117,6 +117,19 @@ SampBuzz has its own accounts, so no developer is needed to add people. Admins r
 - Answers never reveal whether an email has an account.
 - Attempts are rate-limited.
 
+**2-step verification.** Each person can turn it on under **My security** (click the avatar; in the client portal, **Security**):
+- an authenticator app: Google Authenticator, Microsoft Authenticator or Authy (TOTP, scan a QR code)
+- or a 6-digit code by email
+- plus 10 one-time recovery codes
+
+Admins choose whether it is optional, required for admins, or required for everyone; a required rule takes effect at the person's next sign-in. If someone loses their phone, an admin can reset their 2-step verification. It costs nothing: no SMS, no outside service.
+
+**Sign in with Google and Microsoft.** Add the keys in **Connect apps → Sign in with Google / Microsoft**, then switch them on in Sign-up & login.
+- How it works: OpenID Connect with PKCE. The `id_token` signature, issuer, audience and nonce are all checked.
+- 2-step verification still applies to these sign-ins.
+- People can connect or disconnect Google and Microsoft under My security.
+- A Microsoft work account from another company cannot take over an existing email address.
+
 SampGuard single sign-on still works alongside this when configured. Code: `backend/src/auth/local.js`, `frontend/src/pages/Auth.tsx`, `frontend/src/pages/Access.tsx`. Tests: `backend/test/auth.test.js`.
 
 ## Feature guide and (i) help
