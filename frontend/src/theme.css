@@ -119,3 +119,27 @@ tbody tr{transition:background .15s}tbody tr:hover{background:color-mix(in srgb,
 .pbar{font-size:12px;font-weight:700;color:#fff;background:linear-gradient(135deg,#16a34a,#059669);border-radius:12px;padding:10px}
 .pchat{height:38px;border-radius:12px;background:var(--bg);position:relative}.pchat::before{content:"";position:absolute;left:8px;top:7px;width:24px;height:24px;border-radius:50%;background:var(--line)}
 .ptabs{font-size:11px;color:var(--mute);text-align:center;border-top:1px solid var(--line);padding-top:8px}
+/* Design Editor home: hero, quick sizes, NEW badge */
+.dhero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center;padding:26px;border-radius:24px;margin-bottom:18px;color:#fff;position:relative;overflow:hidden;background:radial-gradient(600px 300px at 90% -20%,color-mix(in srgb,var(--a3) 70%,transparent),transparent 70%),radial-gradient(500px 280px at -10% 120%,color-mix(in srgb,var(--hot) 55%,transparent),transparent 70%),linear-gradient(135deg,var(--side1),var(--a1) 60%,var(--a2));box-shadow:var(--shadow2)}
+.dhero h2{font-size:clamp(22px,2.4vw,30px);color:#fff;margin:0}.dhero p{margin:6px 0 14px;color:#dbe4ff}
+.dhero-search{display:flex;align-items:center;gap:10px;background:#ffffffee;border-radius:14px;padding:0 14px;box-shadow:0 14px 30px -12px #0008}
+.dhero-search svg{width:20px;height:20px;color:#475569;flex:none}.dhero-search input{border:0;background:transparent;min-height:50px;width:100%;font-size:15.5px;color:#0f172a;outline:none}
+.dquick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dqk{display:grid;justify-items:start;gap:2px;text-align:left;padding:12px;border-radius:16px;border:1px solid #ffffff2e;background:#ffffff14;color:#fff;cursor:pointer;backdrop-filter:blur(6px);transition:transform .18s,background .18s}
+.dqk:hover{transform:translateY(-3px);background:#ffffff26}.dqk b{font-size:13.5px}.dqk small{color:#c7d2fe;font-size:11.5px}
+.dqi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#ffffff40,#ffffff10);margin-bottom:6px}.dqi svg{width:20px;height:20px}
+.dcard{position:relative;transition:transform .2s,box-shadow .2s}.dcard:hover{transform:translateY(-4px);box-shadow:var(--shadow2)}
+.dnew{position:absolute;top:10px;left:10px;z-index:2;background:linear-gradient(135deg,var(--hot),var(--acc));color:#fff;font:800 10.5px/1 Inter,sans-serif;letter-spacing:.08em;padding:5px 8px;border-radius:8px;box-shadow:0 6px 14px -6px var(--hot)}
+@media(max-width:900px){.dhero{grid-template-columns:1fr}.dquick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Design Editor: quick toolbar, zoom, backgrounds */
+.dqbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:6px 8px;margin:8px 10px 0;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:var(--shadow);min-height:46px}
+.dqbar button,.dqbar select{border:1px solid transparent;background:transparent;color:var(--ink);min-height:34px;min-width:34px;padding:0 8px;border-radius:9px;cursor:pointer;font:600 13px Inter,sans-serif;display:inline-grid;place-items:center}
+.dqbar select{border-color:var(--line);max-width:150px}
+.dqbar button:hover{background:var(--bg2)}.dqbar button.on{background:color-mix(in srgb,var(--a2) 14%,transparent);color:var(--a2);border-color:color-mix(in srgb,var(--a2) 40%,transparent)}
+.dqbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dqsep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.dqcol{position:relative;width:34px;height:34px;display:grid;place-items:center;cursor:pointer}.dqcol input{position:absolute;inset:0;opacity:0;cursor:pointer}.dqcol span{width:20px;height:20px;border-radius:6px;border:2px solid var(--line)}
+.dqzoom{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.dqzoom button{border-radius:0;min-width:40px}
+.dcan.zoomed{overflow:auto;justify-content:flex-start;align-items:flex-start}
+.dbgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.dbgs button,.dbgpick{aspect-ratio:1;border-radius:12px;border:1px solid var(--line);cursor:pointer;box-shadow:inset 0 1px 0 #ffffff40;transition:transform .15s}
+.dbgs button:hover{transform:scale(1.06)}.dbgpick{display:grid;place-items:center;position:relative;font-weight:800;color:var(--mute)}.dbgpick input{position:absolute;inset:0;opacity:0;cursor:pointer}

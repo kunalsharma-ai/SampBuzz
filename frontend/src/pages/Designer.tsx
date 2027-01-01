@@ -6,6 +6,7 @@ import { api, postBlob, uploadMedia } from '../api';
 import { useApi } from '../hooks';
 import { Badge, Empty, Err, OrgSelect, Page, errText, when } from '../ui';
 import * as Eng from '../design/engine';
+import { PREMIUM_IDS } from '../design/premium';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const E = Eng as any;
@@ -15,7 +16,12 @@ const build = (d: Doc, pg: any, W?: number, H?: number) => E.build(d, pg, W, H);
 const svg = (b: any, w: number, edit = false, sel?: string | null): string => E.svgDoc(b, w, edit, sel);
 
 const CATS: [string, string][] = [['all', 'All'], ['post', 'Social posts'], ['story', 'Stories & reels'], ['ad', 'Ads & banners'], ['thumb', 'Thumbnails'], ['logo', 'Logos'], ['print', 'Print'], ['pres', 'Presentations']];
-const RAIL: [string, string][] = [['templates', 'Design'], ['sizes', 'Resize'], ['text', 'Text'], ['elements', 'Elements'], ['uploads', 'Uploads'], ['brand', 'Brand'], ['data', 'Live data'], ['animate', 'Animate'], ['ai', 'AI'], ['comments', 'Comments']];
+const RAIL: [string, string][] = [['templates', 'Design'], ['sizes', 'Resize'], ['text', 'Text'], ['elements', 'Elements'], ['bgs', 'Backgrounds'], ['uploads', 'Uploads'], ['brand', 'Brand'], ['data', 'Live data'], ['animate', 'Animate'], ['ai', 'AI'], ['comments', 'Comments']];
+// Quick starts on the home page: the most-used sizes, one click each.
+const QUICK: [string, string, string, string][] = [['ig-sq', 'Instagram post', '1080×1080', 'M4 4h16v16H4zM9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0M16.5 7.5h.01'], ['ig-st', 'Story / Reel', '1080×1920', 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2m3 7 5 3-5 3z'], ['yt-th', 'YouTube thumbnail', '1280×720', 'M2 7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zm8 2v6l5-3z'], ['li-post', 'LinkedIn post', '1200×627', 'M4 4h16v16H4zM8 10v6M8 7v.01M12 16v-3a2 2 0 0 1 4 0v3M12 10v6'], ['p-a4', 'Poster / flyer A4', '2480×3508', 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h5'], ['lg-sq', 'Logo', '500×500', 'M12 2l3 7h7l-5.5 4.5 2 7.5L12 17l-6.5 4 2-7.5L2 9h7z']];
+// Background presets: smooth two-colour gradients and solids (applied to the current page).
+const BGS: any[] = [['#0f0c29', '#302b63'], ['#1e1b4b', '#2563eb'], ['#0f766e', '#22d3ee'], ['#7c2d12', '#f97316'], ['#831843', '#f472b6'], ['#14532d', '#84cc16'], ['#1c1917', '#d4af37'], ['#312e81', '#a855f7'], ['#0c4a6e', '#38bdf8'], ['#450a0a', '#ef4444'], ['#fdf2f8', '#fbcfe8'], ['#f0fdf4', '#bbf7d0'], ['#fff7ed', '#fed7aa'], ['#eef2ff', '#c7d2fe'], ['#f8fafc', '#e2e8f0'], ['#fefce8', '#fde68a']].map(([a, b], i) => ({ g: [a, b], a: [135, 160, 120, 90, 45, 180][i % 6] }));
+const SOLIDS = ['#ffffff', '#f8fafc', '#0f172a', '#000000', '#1e3a8a', '#065f46', '#7f1d1d', '#facc15'];
 const FORMULAS = ['Earn ₹50 in 10 minutes — from your phone', '72% of Indians say they save more in 2027', 'The 2027 guide to smarter shopping', 'Join 2,00,000+ members who get paid for opinions', 'Last chance: 40% off ends Sunday', 'What 10,000 doctors told us about AI in clinics', 'Stop guessing. Start asking your customers.', '5 things we learned from 1 million survey answers'];
 const repSize = (t: any, cat: string) => (t.logo ? 'lg-sq' : t.cat.includes('thumb') ? 'yt-th' : cat === 'story' ? 'ig-st' : cat === 'ad' ? 'd-mr' : cat === 'print' ? 'p-a4' : cat === 'pres' ? 'p-pres' : 'ig-sq');
 const Html = ({ h, className }: { h: string; className?: string }) => <div className={className} dangerouslySetInnerHTML={{ __html: h }} />;
@@ -38,19 +44,26 @@ function Home({ onOpen }: { onOpen: (d: Doc, id?: string) => void }) {
   const mine = useApi<{ _id: string; name: string; sz: string; W: number; H: number; status: string; updatedAt: string; comments: number; clientTemplate?: boolean }[]>(tab === 'mine' ? '/designs' : null);
   const settings = useApi<{ aiEnabled: boolean }>('/designs/settings');
   const [err, setErr] = useState('');
-  const list = TPL.filter((t: any) => cat === 'all' || t.cat.includes(cat));
+  const [find, setFind] = useState('');
+  const list = TPL.filter((t: any) => (cat === 'all' || t.cat.includes(cat)) && (!find || t.n.toLowerCase().includes(find.toLowerCase()) || t.cat.some((c: string) => c.includes(find.toLowerCase()))));
   const openSaved = async (id: string) => { try { const d = await api<{ doc: Doc }>(`/designs/${id}`); onOpen(d.doc, id); } catch (e) { setErr(errText(e)); } };
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   useEffect(() => { if (tab !== 'mine' || !mine.data) return; let live = true; (async () => { const t: Record<string, string> = {}; for (const m of mine.data!.slice(0, 40)) { try { const d = (await api<{ doc: Doc }>(`/designs/${m._id}`)).doc; t[m._id] = svg(build(d, d.pages[0]), d.W >= d.H ? 180 : (180 * d.W) / d.H); } catch { /* skip */ } } if (live) setThumbs(t); })(); return () => { live = false; }; }, [mine.data, tab]);
   return (
     <Page title="Design Editor" sub="Original templates, every social, ad, print and logo size, brand kits, one-click resize, bulk designs, animation and video — built into SampBuzz." actions={<><span className={`badge ${settings.data?.aiEnabled ? '' : 'b-ok'}`}>{settings.data?.aiEnabled ? 'AI tools on' : 'AI-free mode'}</span><button className="btn p" onClick={() => setTab('sizes')}>+ New design</button></>}>
       <Err e={err} />
+      <div className="dhero">
+        <div className="dhero-txt"><h2>What will you design today?</h2><p>{TPL.length} layouts · {Object.keys(SZ).length} sizes · {PAL.length} colour styles — every layout re-flows to every size.</p>
+          <div className="dhero-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm10 2-4.3-4.3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg><input aria-label="Search templates and sizes" placeholder="Search templates and sizes — poster, story, sale, logo…" value={find} onChange={(e) => { setFind(e.target.value); setQ(e.target.value); if (tab !== 'templates' && tab !== 'sizes') setTab('templates'); }} /></div></div>
+        <div className="dquick">{QUICK.map(([sz, n, dim, ic]) => SZ[sz] && <button key={sz} className="dqk" onClick={() => onOpen(E.newDoc(sz === 'lg-sq' ? 'logo-badge' : 'glass', sz, pal, font))}><span className="dqi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ic} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span><b>{n}</b><small>{dim}</small></button>)}</div>
+      </div>
       <div className="row" style={{ marginBottom: 14 }}>{[['templates', 'Templates'], ['sizes', 'All sizes'], ['mine', 'My designs'], ['brand', 'Brand kits']].map(([k, l]) => <button key={k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === 'templates' && <>
         <div className="row" style={{ marginBottom: 10 }}>{CATS.map(([k, l]) => <button key={k} className={`chip ${cat === k ? 'on' : ''}`} onClick={() => setCat(k)}>{l}</button>)}</div>
         <div className="row" style={{ marginBottom: 10, gap: 6 }}><span className="small muted">Colours</span>{PAL.map((p: any) => <button key={p.id} className={`chip ${pal === p.id ? 'on' : ''}`} onClick={() => setPal(p.id)} title={p.n}><span className="swr">{['bg1', 'bg2', 'acc'].map((c) => <i key={c} style={{ background: p[c] }} />)}</span> {p.n}</button>)}</div>
         <div className="row" style={{ marginBottom: 16, gap: 6 }}><span className="small muted">Fonts</span>{FP.map((f: any) => <button key={f.id} className={`chip ${font === f.id ? 'on' : ''}`} style={{ fontFamily: `'${f.h}'` }} onClick={() => setFont(f.id)}>{f.n}</button>)}</div>
-        <div className="dgrid">{list.map((t: any) => { const sz = repSize(t, cat); return <button key={t.id} className="dcard" onClick={() => onOpen(E.newDoc(t.id, sz, pal, font))}><Html className="dth" h={thumb(t.id, sz, pal, font)} /><div className="dm"><b>{t.n}</b><small>{SZ[sz].short} · works in every size</small></div></button>; })}</div>
+        {!list.length && <Empty>No template matches “{find}”. Try “sale”, “story” or “poster”.</Empty>}
+        <div className="dgrid">{list.map((t: any) => { const sz = repSize(t, cat); return <button key={t.id} className="dcard" onClick={() => onOpen(E.newDoc(t.id, sz, pal, font))}>{PREMIUM_IDS.includes(t.id) && <span className="dnew">NEW</span>}<Html className="dth" h={thumb(t.id, sz, pal, font)} /><div className="dm"><b>{t.n}</b><small>{SZ[sz].short} · works in every size</small></div></button>; })}</div>
         <p className="small muted" style={{ marginTop: 12 }}>{TPL.length} original layouts × {PAL.length} colour styles × {FP.length} font pairs; every layout re-flows to all {Object.keys(SZ).length} sizes.</p>
       </>}
       {tab === 'sizes' && <>
@@ -81,6 +94,7 @@ function Editor({ id: initialId, initial, onClose }: { id?: string; initial: Doc
   const hist = useRef<string[]>([]), fut = useRef<string[]>([]);
   const canvasRef = useRef<HTMLDivElement>(null);
   const [boxW, setBoxW] = useState(600);
+  const [zoom, setZoom] = useState(1);
   const ups = useRef<string[]>([]);
   const settings = useApi<{ aiEnabled: boolean }>('/designs/settings');
   const d = docRef.current, pg = d.pages[d.pg];
@@ -132,7 +146,7 @@ function Editor({ id: initialId, initial, onClose }: { id?: string; initial: Doc
   });
 
   // Canvas pointer handling (select, drag with centre snapping, corner resize)
-  const dispW = Math.max(220, Math.min(boxW - 40, (innerHeight * 0.66 * d.W) / d.H));
+  const dispW = Math.max(220, Math.min(boxW - 40, (innerHeight * 0.66 * d.W) / d.H)) * zoom;
   const onDown = (e: React.PointerEvent) => {
     const svgEl = canvasRef.current?.querySelector('svg'); if (!svgEl) return;
     const pt = (ev: PointerEvent | React.PointerEvent) => { const p = svgEl.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svgEl.getScreenCTM()!.inverse()); };
@@ -190,6 +204,11 @@ function Editor({ id: initialId, initial, onClose }: { id?: string; initial: Doc
       case 'ai': return <><h3>AI tools</h3><div className="sug">{settings.data?.aiEnabled ? 'AI tools are switched on for this workspace. They run on models installed on your own server.' : 'AI-free mode. A super-workspace admin can switch AI tools on after approval.'}</div>
         {settings.data?.aiEnabled ? ['Remove any background', 'Headline ideas', 'Smart crop for every size', 'Translate design'].map((t) => <button key={t} className="daddt" onClick={() => say('The AI model is not installed on the server yet')}><b className="small">{t}</b></button>) : <button className="btn" onClick={() => void api('/designs/settings', { method: 'PUT', json: { aiEnabled: true } }).then(() => { void settings.reload(); say('AI tools switched on'); }).catch((e) => say(errText(e)))}>Switch AI tools on (admin)</button>}
         <h3>Always available <span className="badge b-ok">AI-free</span></h3><button className="daddt" onClick={() => void removePlainBg()}><b className="small">Remove plain background</b><br /><span className="small muted">From the selected photo</span></button><button className="daddt" onClick={() => setTab('sizes')}><b className="small">Smart resize</b></button><button className="daddt" onClick={() => setTab('text')}><b className="small">Headline formulas</b></button></>;
+      case 'bgs': { const setBg = (v: any) => { snap(); (pg.ov as any).__bg = v; bump(); say('Background changed'); };
+        return <><h3>Gradients</h3><div className="dbgs">{BGS.map((g, i) => <button key={i} aria-label={`Gradient ${i + 1}`} style={{ background: `linear-gradient(${g.a}deg, ${g.g[0]}, ${g.g[1]})` }} onClick={() => setBg(g)} />)}</div>
+          <h3>Solid colours</h3><div className="dbgs">{SOLIDS.map((c) => <button key={c} aria-label={`Colour ${c}`} style={{ background: c }} onClick={() => setBg(c)} />)}<label className="dbgpick" title="Pick any colour"><input type="color" onChange={(e) => setBg(e.target.value)} />+</label></div>
+          <h3>From your colour style</h3><div className="dbgs">{[[P.bg1, P.bg2], [P.dark, P.bg1], [P.soft, '#ffffff'], [P.bg2, P.acc2]].map(([a, c2], i) => { const g = { g: [a, c2], a: 135 }; return <button key={i} aria-label={`Style gradient ${i + 1}`} style={{ background: `linear-gradient(135deg, ${a}, ${c2})` }} onClick={() => setBg(g)} />; })}</div>
+          <button className="btn" style={{ marginTop: 10 }} onClick={() => { snap(); delete (pg.ov as any).__bg; bump(); }}>Back to the layout’s background</button></>; }
       case 'comments': return <Comments id={id} />;
       default: return null;
     }
@@ -231,7 +250,32 @@ function Editor({ id: initialId, initial, onClose }: { id?: string; initial: Doc
       <div className="dwrap">
         <div className="drail">{RAIL.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
         <div className="dleft">{left}</div>
-        <div className="dstage"><div className="dcan" ref={canvasRef} onPointerDown={onDown}>{client && <div className="dcmode">Client view — only unlocked parts can be edited</div>}<Html h={canvasHtml} /></div>
+        <div className="dstage">
+          <div className="dqbar" role="toolbar" aria-label="Quick tools">
+            {selL ? <>
+              {selL.t === 'text' && <>
+                <select aria-label="Font" value={selL.font || F.h} onChange={(e) => { setProp(selL, 'font', e.target.value); bump(); }}>{FONTS.map((f: string) => <option key={f} style={{ fontFamily: f }}>{f}</option>)}</select>
+                <button aria-label="Smaller text" onClick={() => { setProp(selL, 'size', selL.size * 0.9); bump(); }}>A−</button><button aria-label="Bigger text" onClick={() => { setProp(selL, 'size', selL.size * 1.1); bump(); }}>A+</button>
+                <button className={(selL.weight || 400) >= 700 ? 'on' : ''} aria-label="Bold" onClick={() => { setProp(selL, 'weight', (selL.weight || 400) >= 700 ? 400 : 800); bump(); }}><b>B</b></button>
+                <button className={selL.it ? 'on' : ''} aria-label="Italic" onClick={() => { setProp(selL, 'it', selL.it ? 0 : 1); bump(); }}><i>I</i></button>
+                <label className="dqcol" title="Text colour"><input type="color" value={String(selL.color || '#000000').slice(0, 7)} onChange={(e) => { setProp(selL, 'color', e.target.value); bump(); }} /><span style={{ background: selL.color }} /></label>
+                {['left', 'center', 'right'].map((a) => <button key={a} className={selL.align === a ? 'on' : ''} aria-label={`Align ${a}`} onClick={() => { setProp(selL, 'align', a); bump(); }}><svg viewBox="0 0 24 24"><path d={a === 'left' ? 'M4 6h16M4 10h10M4 14h16M4 18h10' : a === 'center' ? 'M4 6h16M7 10h10M4 14h16M7 18h10' : 'M4 6h16M10 10h10M4 14h16M10 18h10'} /></svg></button>)}
+                <span className="dqsep" />
+                <button className={selL.shadow && !selL.glow ? 'on' : ''} onClick={() => { setProp(selL, 'glow', undefined); setProp(selL, 'shadow', selL.shadow ? 0 : 1, true); bump(); }}>Shadow</button>
+                <button className={selL.glow ? 'on' : ''} onClick={() => { setProp(selL, 'glow', selL.glow ? undefined : P.acc2); bump(); }}>Glow</button>
+                <button className={selL.stroke ? 'on' : ''} onClick={() => { setProp(selL, 'stroke', selL.stroke ? undefined : (P.light ? '#ffffff' : P.dark)); setProp(selL, 'sw', selL.size * 0.06, true); bump(); }}>Outline</button>
+              </>}
+              {(selL.t === 'rect' || selL.t === 'ell') && <label className="dqcol" title="Fill colour"><input type="color" value={typeof selL.fill === 'string' && selL.fill.startsWith('#') ? selL.fill.slice(0, 7) : '#ffffff'} onChange={(e) => { setProp(selL, 'fill', e.target.value); bump(); }} /><span style={{ background: typeof selL.fill === 'string' ? selL.fill : '#ccc' }} /></label>}
+              <span className="dqsep" />
+              {([['l', 'M4 4v16M8 8h10v3H8zM8 13h6v3H8z'], ['c', 'M12 4v16M6 8h12v3H6zM8 13h8v3H8z'], ['r', 'M20 4v16M6 8h10v3H6zM10 13h6v3h-6z'], ['t', 'M4 4h16M8 8h3v10H8zM13 8h3v6h-3z'], ['m', 'M4 12h16M8 6h3v12H8zM13 8h3v8h-3z'], ['b', 'M4 20h16M8 6h3v10H8zM13 10h3v6h-3z']] as const).map(([k, path]) => <button key={k} title={`Align to page: ${({ l: 'left', c: 'centre', r: 'right', t: 'top', m: 'middle', b: 'bottom' })[k]}`} aria-label={`Align ${k}`} onClick={() => { const m = u * 6, h = selL.t === 'text' ? E.th(selL) : selL.h; if ('lcr'.includes(k)) setProp(selL, 'x', k === 'l' ? m : k === 'c' ? (d.W - selL.w) / 2 : d.W - selL.w - m); else setProp(selL, 'y', k === 't' ? m : k === 'm' ? (d.H - h) / 2 : d.H - h - m); bump(); }}><svg viewBox="0 0 24 24"><path d={path} /></svg></button>)}
+              <span className="dqsep" />
+              {selL.custom && <><button title="Bring forward" aria-label="Bring forward" onClick={() => { const i = +selL.lid.slice(1); if (i < pg.custom.length - 1) { snap(); [pg.custom[i], pg.custom[i + 1]] = [pg.custom[i + 1], pg.custom[i]]; setSel('c' + (i + 1)); bump(); } }}>⬆</button><button title="Send backward" aria-label="Send backward" onClick={() => { const i = +selL.lid.slice(1); if (i > 0) { snap(); [pg.custom[i], pg.custom[i - 1]] = [pg.custom[i - 1], pg.custom[i]]; setSel('c' + (i - 1)); bump(); } }}>⬇</button></>}
+              <button className={selL.lock ? 'on' : ''} title="Lock position" aria-label="Lock" onClick={() => { setProp(selL, 'lock', selL.lock ? 0 : 1); bump(); }}>{selL.lock ? '🔒' : '🔓'}</button>
+              <button title="Duplicate (Ctrl+D)" aria-label="Duplicate" onClick={dupSel}>⧉</button><button title="Delete" aria-label="Delete" onClick={delSel}>🗑</button>
+            </> : <span className="small muted">Click anything on the design to edit it · Drag to move · Corner to resize · Ctrl+Z undo · Ctrl+D duplicate · arrows nudge</span>}
+            <span className="dqzoom"><button aria-label="Zoom out" onClick={() => setZoom(Math.max(0.25, +(zoom - 0.25).toFixed(2)))}>−</button><button onClick={() => setZoom(1)} title="Fit to screen">{Math.round(zoom * 100)}%</button><button aria-label="Zoom in" onClick={() => setZoom(Math.min(3, +(zoom + 0.25).toFixed(2)))}>+</button></span>
+          </div>
+          <div className={`dcan ${zoom > 1 ? 'zoomed' : ''}`} ref={canvasRef} onPointerDown={onDown}>{client && <div className="dcmode">Client view — only unlocked parts can be edited</div>}<Html h={canvasHtml} /></div>
           <div className="dpages">{d.pages.map((p: any, i: number) => <button key={i} className={`dpg ${i === d.pg ? 'on' : ''}`} onClick={() => { d.pg = i; setSel(null); bump(); }} aria-label={`Page ${i + 1}`}><Html h={svg(build(d, p), d.W >= d.H ? 90 : (90 * d.W) / d.H)} /><span>{i + 1}</span></button>)}
             <button className="btn" onClick={() => { snap(); d.pages.push(JSON.parse(JSON.stringify(pg))); d.pg = d.pages.length - 1; bump(); say('Page added'); }}>+ Page</button>{d.pages.length > 1 && <button className="btn" onClick={() => { snap(); d.pages.splice(d.pg, 1); d.pg = Math.max(0, d.pg - 1); setSel(null); bump(); }}>Delete page</button>}<span className="small muted" style={{ marginLeft: 'auto' }}>Pages = carousel slides, deck slides or video scenes</span></div></div>
         <div className="dright">{right}</div>
