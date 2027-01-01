@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { memberMatches, compileQuery } from './audience.js';
 
-export const COLLECTIONS = ['websites', 'advertisers', 'advUsers', 'walletTx', 'creatives', 'campaigns', 'placements', 'daily', 'invoices', 'members', 'audiences', 'partners', 'links', 'clicks', 'settings', 'designs', 'designPrefs'];
+export const COLLECTIONS = ['websites', 'advertisers', 'advUsers', 'walletTx', 'creatives', 'campaigns', 'placements', 'daily', 'invoices', 'members', 'audiences', 'partners', 'links', 'clicks', 'settings', 'designs', 'designPrefs', 'appKeys', 'sends', 'payments'];
 
 // ── Memory ────────────────────────────────────────────────────────────────────
 const get = (o, k) => k.split('.').reduce((x, p) => (x == null ? x : x[p]), o);
@@ -61,6 +61,7 @@ export function createMemoryAdsStore(seed = {}) {
       const m = db.members.filter((x) => eq(x.workspaceId, ws) && memberMatches(x, q));
       return { total: m.length, web: m.filter((x) => x.reach?.web).length, email: m.filter((x) => x.reach?.email && x.consent?.email).length, wa: m.filter((x) => x.reach?.wa && x.consent?.whatsapp).length };
     },
+    async membersFor(ws, q, { channel, exclude = [], limit = 500 }) { const ex = new Set(exclude); const k = channel === 'wa' ? 'whatsapp' : 'email'; const c = channel === 'wa' ? 'phone' : 'email'; return clone(db.members.filter((x) => eq(x.workspaceId, ws) && x.consent?.[k] && x.contact?.[c] && !ex.has(x.memberRef) && memberMatches(x, q)).slice(0, limit)); },
     async memberIn(ws, q, memberRef) { return db.members.some((x) => eq(x.workspaceId, ws) && x.memberRef === memberRef && memberMatches(x, q)); },
     async upsertMembers(ws, rows) { let n = 0; for (const r of rows) { const i = db.members.findIndex((x) => eq(x.workspaceId, ws) && x.source === r.source && x.memberRef === r.memberRef); const doc = { ...r, workspaceId: ws }; if (i >= 0) db.members[i] = { ...db.members[i], ...doc }; else db.members.push({ _id: oid(), ...doc }); n++; } return n; },
   };
@@ -70,7 +71,7 @@ export function createMemoryAdsStore(seed = {}) {
 export async function createMongoAdsStore() {
   const M = await import('../models/ads.js');
   const { Website } = await import('../models/index.js');
-  const MAP = { websites: Website, advertisers: M.Advertiser, advUsers: M.AdvertiserUser, walletTx: M.WalletTx, creatives: M.AdCreative, campaigns: M.AdCampaign, placements: M.AdPlacement, daily: M.AdDaily, invoices: M.AdInvoice, members: M.MemberProfile, audiences: M.Audience, partners: M.Partner, links: M.PartnerLink, clicks: M.PartnerClick, settings: M.SelfServeSettings, designs: M.Design, designPrefs: M.DesignPref };
+  const MAP = { websites: Website, advertisers: M.Advertiser, advUsers: M.AdvertiserUser, walletTx: M.WalletTx, creatives: M.AdCreative, campaigns: M.AdCampaign, placements: M.AdPlacement, daily: M.AdDaily, invoices: M.AdInvoice, members: M.MemberProfile, audiences: M.Audience, partners: M.Partner, links: M.PartnerLink, clicks: M.PartnerClick, settings: M.SelfServeSettings, designs: M.Design, designPrefs: M.DesignPref, appKeys: M.AppKey, sends: M.MessageSend, payments: M.Payment };
   const col = (name) => { const Md = MAP[name]; return {
     find: (f, { sort, limit } = {}) => { let q = Md.find(f); if (sort) q = q.sort(sort); if (limit) q = q.limit(limit); return q.lean(); },
     findOne: (f) => Md.findOne(f).lean(),
@@ -99,6 +100,7 @@ export async function createMongoAdsStore() {
       const [r] = await M.MemberProfile.aggregate([{ $match: f }, { $group: { _id: null, total: { $sum: 1 }, web: { $sum: { $cond: ['$reach.web', 1, 0] } }, email: { $sum: { $cond: [{ $and: ['$reach.email', '$consent.email'] }, 1, 0] } }, wa: { $sum: { $cond: [{ $and: ['$reach.wa', '$consent.whatsapp'] }, 1, 0] } } } }]);
       return r || { total: 0, web: 0, email: 0, wa: 0 };
     },
+    async membersFor(ws, q, { channel, exclude = [], limit = 500 }) { const k = channel === 'wa' ? 'whatsapp' : 'email'; const c = channel === 'wa' ? 'phone' : 'email'; return M.MemberProfile.find({ ...compileQuery(ws, q), [`consent.${k}`]: true, [`contact.${c}`]: { $exists: true, $ne: '' }, ...(exclude.length ? { memberRef: { $nin: exclude } } : {}) }).sort({ _id: 1 }).limit(limit).lean(); },
     async memberIn(ws, q, memberRef) { return !!(await M.MemberProfile.exists({ ...compileQuery(ws, q), memberRef })); },
     async upsertMembers(ws, rows) { if (!rows.length) return 0; const r = await M.MemberProfile.bulkWrite(rows.map((x) => ({ updateOne: { filter: { workspaceId: ws, source: x.source, memberRef: x.memberRef }, update: { $set: { ...x, workspaceId: ws } }, upsert: true } }))); return r.upsertedCount + r.modifiedCount + r.matchedCount - r.modifiedCount; },
   };

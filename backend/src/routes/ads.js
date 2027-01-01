@@ -14,6 +14,8 @@ import { classifyRequest, deviceCategory, visitorHash } from '../lib/tracking.js
 import { ZONES, ZONE_FORMATS, SKIP_MODES, OVERLAY, matchPlacement, decide, dayKey } from '../ads/engine.js';
 import { chargeFor, toMicros, toRupees, clientCpm, buildInvoiceLines } from '../ads/billing.js';
 import { validateQuery, catalogFor, sourcesFor, publicCount, searchOptions, normaliseAttrs, catalogInfo, SOURCES } from '../ads/audience.js';
+import { currentEnv } from '../lib/appkeys.js';
+import { readUnsubToken, verifyMetaSignature } from '../ads/messaging.js';
 import { signToken, verifyToken, verifyMemberRef, clickVerdict, conversionVerdict, shouldAutoPause, newCode, safeHttpUrl } from '../ads/security.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -50,7 +52,9 @@ const campaignZ = z.object({
   startAt: z.coerce.date().optional(), endAt: z.coerce.date().optional(), pacing: z.enum(['even', 'asap', 'front']).default('even'),
   priority: z.enum(['sponsorship', 'standard', 'house']).default('standard'), targeting: targetingZ.default({}),
   channels: z.array(z.enum(['site', 'email', 'wa', 'own_social', 'paid_social'])).default(['site']), creativeIds: z.array(z.string()).max(20).default([]),
+  message: z.lazy(() => messageZ).optional(),
 });
+const messageZ = z.object({ subject: z.string().max(150).optional(), preheader: z.string().max(150).optional(), text: z.string().max(1500).optional(), link: z.string().url().optional(), waTemplate: z.string().regex(/^[a-z0-9_]{1,512}$/).optional(), waLang: z.string().regex(/^[a-z]{2,3}(_[A-Z]{2})?$/).optional(), waParams: z.array(z.string().max(1000)).max(10).optional(), waButtonParam: z.string().max(200).optional(), waHeader: z.enum(['media', 'none']).optional() });
 const creativeZ = z.object({
   advertiserId: z.string(), name: z.string().min(1).max(160), type: z.enum(['image', 'banner', 'video', 'native', 'html5']),
   assetUrl: z.string().url().optional(), width: z.number().int().positive().max(8000).optional(), height: z.number().int().positive().max(8000).optional(),
@@ -58,7 +62,7 @@ const creativeZ = z.object({
   clickUrl: z.string().url().optional(),
 });
 
-export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
+export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, paid = { get: async () => ({}) }, fetchImpl = fetch }) {
   const secret = crypto.createHmac('sha256', config.trackingSecret).update('sampbuzz-ads').digest('hex');
   const base = config.publicBaseUrl;
   const C = (n) => store.col(n);
@@ -206,6 +210,35 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
   }));
 
   // ═══ Agency admin (workspace) ══════════════════════════════════════════════
+  // One-click unsubscribe (link + List-Unsubscribe-Post). Turns off that channel for the member.
+  const unsub = async (req) => {
+    const t = readUnsubToken(config.trackingSecret, req.params.token);
+    if (!t || !['email', 'wa'].includes(t.channel)) return false;
+    const m = await C('members').findOne({ workspaceId: t.workspaceId, source: t.source, memberRef: t.memberRef });
+    if (m) await C('members').update({ _id: m._id }, { consent: { ...m.consent, [t.channel === 'wa' ? 'whatsapp' : 'email']: false } });
+    return true;
+  };
+  const page = (msg) => `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Unsubscribe</title><body style="font-family:Arial,sans-serif;display:grid;place-items:center;min-height:90vh;color:#0f172a"><div style="max-width:420px;text-align:center"><h2>${msg}</h2><p style="color:#64748b">You will still get survey invitations you signed up for. You can turn offers back on from your panel profile.</p></div>`;
+  pub.get('/u/:token', wrap(async (req, res) => res.type('html').send(page((await unsub(req)) ? 'You are unsubscribed from offers.' : 'This link is not valid.'))));
+  pub.post('/u/:token', wrap(async (req, res) => res.status((await unsub(req)) ? 200 : 400).json({ ok: true })));
+  // WhatsApp Cloud API webhook: verification handshake + delivery status updates.
+  pub.get('/webhooks/whatsapp', (req, res) => {
+    const tok = currentEnv().WHATSAPP_VERIFY_TOKEN;
+    if (tok && req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === tok) return res.type('text').send(String(req.query['hub.challenge'] || ''));
+    res.sendStatus(403);
+  });
+  pub.post('/webhooks/whatsapp', wrap(async (req, res) => {
+    if (!verifyMetaSignature(currentEnv().WHATSAPP_APP_SECRET, req.rawBody, req.get('x-hub-signature-256'))) return res.sendStatus(401);
+    const rank = { sent: 1, delivered: 2, read: 3, failed: 9 };
+    for (const e of req.body?.entry || []) for (const ch of e.changes || []) for (const st of ch.value?.statuses || []) {
+      const row = await C('sends').findOne({ providerId: st.id });
+      if (!row || !rank[st.status] || (rank[row.status] || 0) >= rank[st.status]) continue;
+      await C('sends').update({ _id: row._id }, { status: st.status, ...(st.status === 'failed' ? { error: st.errors?.[0]?.title || 'failed', costMicros: 0 } : {}) });
+      if (st.status === 'failed' && row.costMicros) await store.credit(row.advertiserId, row.costMicros); // undelivered messages are refunded
+    }
+    res.sendStatus(200);
+  }));
+
   const admin = express.Router();
   admin.use('/ads', (req, res, next) => (canAds(req) ? next() : res.status(403).json({ error: 'missing_permission_manageAds' })));
   const W = (req, extra = {}) => ({ workspaceId: req.workspaceId, ...extra });
@@ -278,7 +311,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
   }));
 
   // Campaigns
-  const toCampaignDoc = (d) => ({ advertiserId: d.advertiserId, name: d.name, goal: d.goal, model: d.model, rate: d.rate, budgetMicros: toMicros(d.budget), dailyCapMicros: toMicros(d.dailyCap), goalImpressions: d.goalImpressions, startAt: d.startAt, endAt: d.endAt, pacing: d.pacing, priority: d.model === 'House' ? 'house' : d.priority, targeting: d.targeting, channels: d.channels, creativeIds: d.creativeIds });
+  const toCampaignDoc = (d) => ({ advertiserId: d.advertiserId, name: d.name, goal: d.goal, model: d.model, rate: d.rate, budgetMicros: toMicros(d.budget), dailyCapMicros: toMicros(d.dailyCap), goalImpressions: d.goalImpressions, startAt: d.startAt, endAt: d.endAt, pacing: d.pacing, priority: d.model === 'House' ? 'house' : d.priority, targeting: d.targeting, channels: d.channels, creativeIds: d.creativeIds, ...(d.message ? { message: d.message } : {}) });
   admin.get('/ads/campaigns', wrap(async (req, res) => res.json(await C('campaigns').find(W(req, { ...(req.query.status ? { status: req.query.status } : {}), ...(req.query.advertiserId ? { advertiserId: req.query.advertiserId } : {}) }), { sort: { createdAt: -1 }, limit: 500 }))));
   admin.post('/ads/campaigns', wrap(async (req, res) => {
     const s = campaignZ.safeParse(req.body);
@@ -383,12 +416,14 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
     res.status(201).json(await C('audiences').create(W(req, { name, query: q, sensitive: q.sensitive, size: raw.total, reach: { web: raw.web, email: raw.email, wa: raw.wa }, countedAt: new Date(), createdBy: req.user.id })));
   }));
   // Member profile sync from MADP / SampConnect (opaque ids + profile answers + consent only).
-  const memberZ = z.object({ source: z.enum(Object.keys(SOURCES)), memberRef: z.string().min(4).max(80), attrs: z.record(z.union([z.string().max(100), z.number(), z.array(z.string().max(100)).max(50)])).default({}), consent: z.object({ offers: z.boolean(), email: z.boolean().optional(), whatsapp: z.boolean().optional(), health: z.boolean().optional() }), reach: z.object({ web: z.boolean().optional(), email: z.boolean().optional(), wa: z.boolean().optional() }).default({}) });
+  const memberZ = z.object({ source: z.enum(Object.keys(SOURCES)), memberRef: z.string().min(4).max(80), email: z.string().email().max(200).optional(), phone: z.string().regex(/^\+?[1-9]\d{7,14}$/).optional(), attrs: z.record(z.union([z.string().max(100), z.number(), z.array(z.string().max(100)).max(50)])).default({}), consent: z.object({ offers: z.boolean(), email: z.boolean().optional(), whatsapp: z.boolean().optional(), health: z.boolean().optional() }), reach: z.object({ web: z.boolean().optional(), email: z.boolean().optional(), wa: z.boolean().optional() }).default({}) });
   admin.post('/ads/audiences/members/import', wrap(async (req, res) => {
     if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
     const s = z.array(memberZ).max(5000).safeParse(req.body?.members);
     if (!s.success) return bad(res, s.error);
-    let rows; try { rows = s.data.map((m) => ({ ...m, attrs: normaliseAttrs(m.attrs) })); } catch (e) { return bad(res, e); }
+    if (s.data.some((m) => m.email || m.phone) && !vault) return res.status(409).json({ error: 'vault_not_configured' });
+    // Email/phone are kept only for members who opted in to that channel, encrypted, and never shown again.
+    let rows; try { rows = s.data.map(({ email, phone, ...m }) => { const contact = {}; if (email && m.consent.email) contact.email = vault.encrypt(email.toLowerCase()); if (phone && m.consent.whatsapp) contact.phone = vault.encrypt(phone.replace(/[^\d+]/g, '')); return { ...m, attrs: normaliseAttrs(m.attrs), ...(Object.keys(contact).length ? { contact, reach: { ...m.reach, ...(contact.email ? { email: true } : {}), ...(contact.phone ? { wa: true } : {}) } } : {}) }; }); } catch (e) { return bad(res, e); }
     const n = await store.upsertMembers(req.workspaceId, rows);
     await auditLog(req, 'ads.members.import', null, { count: n });
     res.json({ imported: n });
@@ -422,8 +457,35 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
   admin.get('/ads/partners/:id/clicks', wrap(async (req, res) => { await own('partners', req, req.params.id); res.json(await C('clicks').find(W(req, { partnerId: req.params.id }), { sort: { createdAt: -1 }, limit: 500 })); }));
 
   // Self-serve settings and approval queue
-  const settingsZ = z.object({ approvalMode: z.enum(['manual', 'trusted', 'auto']), channels: z.record(z.enum(['site', 'trial', 'own_social', 'paid_social', 'member', 'wa']), z.boolean()), zonesOpen: z.array(z.enum(ZONES)), marginPct: z.number().min(0).max(300), freeTrialImpressions: z.number().int().min(0).max(1e7), dailyCap: z.number().min(0).max(1e8), blockedCategories: z.array(z.string().max(40)).max(50), baseCpm: z.number().min(1).max(100000) }).partial();
+  const settingsZ = z.object({ approvalMode: z.enum(['manual', 'trusted', 'auto']), channels: z.record(z.enum(['site', 'trial', 'own_social', 'paid_social', 'member', 'wa']), z.boolean()), zonesOpen: z.array(z.enum(ZONES)), marginPct: z.number().min(0).max(300), freeTrialImpressions: z.number().int().min(0).max(1e7), dailyCap: z.number().min(0).max(1e8), blockedCategories: z.array(z.string().max(40)).max(50), baseCpm: z.number().min(1).max(100000), emailRate: z.number().min(0).max(100), waRate: z.number().min(0).max(100) }).partial();
   const getSettings = async (ws) => (await C('settings').findOne({ workspaceId: ws })) || (await C('settings').create({ workspaceId: ws, approvalMode: 'manual', channels: { site: true, trial: true, own_social: true, paid_social: true, member: true, wa: true }, zonesOpen: ['topbar', 'hbanner', 'hero', 'inline1', 'inline2', 'sideL', 'sideR', 'footer', 'sticky'], marginPct: 25, freeTrialImpressions: 10000, dailyCapMicros: toMicros(25000), blockedCategories: ['alcohol', 'gambling', 'tobacco', 'competitor_panels', 'unapproved_medicine', 'crypto_schemes'], baseCpm: 180 }));
+  // ── Email / WhatsApp to members ──
+  admin.put('/ads/campaigns/:id/message', wrap(async (req, res) => {
+    if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
+    const s = messageZ.safeParse(req.body);
+    if (!s.success) return bad(res, s.error);
+    await own('campaigns', req, req.params.id);
+    res.json(await C('campaigns').update(W(req, { _id: req.params.id }), { message: s.data }));
+  }));
+  admin.get('/ads/campaigns/:id/sends', wrap(async (req, res) => {
+    await own('campaigns', req, req.params.id);
+    const rows = await C('sends').find(W(req, { campaignId: req.params.id }));
+    const by = {};
+    for (const r of rows) { const k = by[r.channel] = by[r.channel] || { queued: 0, sent: 0, delivered: 0, read: 0, failed: 0, costRupees: 0 }; k[r.status] = (k[r.status] || 0) + 1; k.costRupees += toRupees(r.costMicros || 0); }
+    res.json(by);
+  }));
+  admin.get('/ads/messaging/status', wrap(async (req, res) => {
+    const env = currentEnv(); const ap = (await paid.get(req.workspaceId)) || {};
+    const out = { email: { ready: !!(env.EMAIL_FROM && (env.EMAIL_MODE === 'smtp' ? env.SMTP_HOST : env.EMAIL_API_URL && env.EMAIL_API_KEY)), from: env.EMAIL_FROM || null }, whatsapp: { ready: !!(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID), approved: !!ap.whatsapp, templates: [] } };
+    if (out.whatsapp.ready && env.WHATSAPP_WABA_ID) {
+      try {
+        const r = await fetchImpl(`https://graph.facebook.com/${env.META_GRAPH_VERSION || 'v21.0'}/${env.WHATSAPP_WABA_ID}/message_templates?fields=name,language,status,category,components&limit=200`, { headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}` } });
+        const j = await r.json();
+        out.whatsapp.templates = (j.data || []).filter((t) => t.status === 'APPROVED' && t.category === 'MARKETING').map((t) => ({ name: t.name, language: t.language, params: ((t.components || []).find((c) => c.type === 'BODY')?.text?.match(/\{\{\d+\}\}/g) || []).length, header: (t.components || []).find((c) => c.type === 'HEADER')?.format || null, body: (t.components || []).find((c) => c.type === 'BODY')?.text || '' }));
+      } catch (e) { out.whatsapp.error = e.message; }
+    }
+    res.json(out);
+  }));
   admin.get('/ads/selfserve/settings', wrap(async (req, res) => res.json(await getSettings(req.workspaceId))));
   admin.put('/ads/selfserve/settings', wrap(async (req, res) => {
     if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
@@ -581,6 +643,63 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
     const campaign = await C('campaigns').create({ workspaceId: l.workspaceId, advertiserId: l.advertiserId, name: d.name, ...doc, startAt: now, endAt: end, pacing: 'even', channels: [...new Set(channels)], creativeIds: d.creativeIds, targeting: { websiteIds: d.websiteIds, zones: d.zones.length ? d.zones : st.zonesOpen, devices: [], daypart: [], audienceId: d.audienceId, freqCapPerDay: 3 }, status: auto && allApproved ? 'live' : 'pending_review', source: 'self_serve', createdBy: req.user.id, delivered: { impressions: 0, clicks: 0, completes: 0 }, spentMicros: 0 });
     if (d.channels.includes('trial')) await C('advertisers').update({ _id: adv._id }, { freeTrialLeft: 0 });
     res.status(201).json({ _id: campaign._id, status: campaign.status, model: campaign.model, rate: campaign.rate, goalImpressions: campaign.goalImpressions, note: d.channels.some((c) => ['wa', 'own_social', 'paid_social'].includes(c)) ? 'Social and WhatsApp delivery starts once those channels are connected and approved by the agency.' : undefined });
+  }));
+
+  // ═══ Online wallet top-up (Razorpay Standard Checkout) ═════════════════════
+  // Enabled when the Razorpay keys are set in Setup → Connect apps AND a Console Administrator approved
+  // Razorpay for the workspace. The wallet is credited once, by whichever arrives first: the browser's
+  // signed confirmation or the payment.captured webhook.
+  const rzpEnv = () => { const e = currentEnv(); return { id: e.RAZORPAY_KEY_ID, secret: e.RAZORPAY_KEY_SECRET, hook: e.RAZORPAY_WEBHOOK_SECRET }; };
+  const rzpOn = async (ws) => { const k = rzpEnv(); return !!(k.id && k.secret && (await paid.get(ws))?.razorpay); };
+  const hmacHex = (secret, data) => crypto.createHmac('sha256', secret).update(data).digest('hex');
+  const sameHex = (a, b) => { const x = Buffer.from(String(a || ''), 'hex'), y = Buffer.from(String(b || ''), 'hex'); return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y); };
+  async function settlePayment(orderId, paymentId, via) {
+    const p = await C('payments').update({ orderId, status: 'created' }, { status: 'paid', paymentId, paidVia: via });
+    if (!p) return null; // already credited (or unknown order)
+    await store.credit(p.advertiserId, p.amountMicros);
+    await C('walletTx').create({ workspaceId: p.workspaceId, advertiserId: p.advertiserId, kind: 'credit', amountMicros: p.amountMicros, note: 'Online payment (Razorpay)', reference: paymentId, createdBy: p.createdBy });
+    for (const c of await C('campaigns').find({ workspaceId: p.workspaceId, advertiserId: p.advertiserId, status: 'paused', pauseReason: 'wallet_empty' })) await C('campaigns').update({ _id: c._id }, { status: 'live', pauseReason: null });
+    await auditLog({ workspaceId: p.workspaceId, user: { id: p.createdBy || 'razorpay' } }, 'ads.wallet.online_payment', p.advertiserId, { amountMicros: p.amountMicros, paymentId, via });
+    return p;
+  }
+  portal.get('/portal/:advId/pay/config', wrap(async (req, res) => {
+    const l = pick(req); const on = await rzpOn(l.workspaceId);
+    res.json({ enabled: on, keyId: on ? rzpEnv().id : null, test: on ? rzpEnv().id.startsWith('rzp_test_') : false, minRupees: 500, maxRupees: 500000 });
+  }));
+  portal.post('/portal/:advId/pay/order', wrap(async (req, res) => {
+    const l = pick(req); ownerOnly(l);
+    if (!(await rzpOn(l.workspaceId))) return res.status(409).json({ error: 'online_payment_not_enabled' });
+    const s = z.object({ amount: z.number().int().min(500).max(500000) }).safeParse(req.body);
+    if (!s.success) return bad(res, s.error);
+    const k = rzpEnv();
+    const r = await fetchImpl('https://api.razorpay.com/v1/orders', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + Buffer.from(`${k.id}:${k.secret}`).toString('base64') }, body: JSON.stringify({ amount: s.data.amount * 100, currency: 'INR', receipt: `sb-${Date.now().toString(36)}`, notes: { workspaceId: S(l.workspaceId), advertiserId: S(l.advertiserId) } }) });
+    const o = await r.json().catch(() => ({}));
+    if (!r.ok || !o.id) return res.status(502).json({ error: 'payment_provider_error', message: o?.error?.description || 'Razorpay did not create the order' });
+    await C('payments').create({ workspaceId: l.workspaceId, advertiserId: l.advertiserId, orderId: o.id, amountMicros: toMicros(s.data.amount), status: 'created', createdBy: req.user.id });
+    const adv = await C('advertisers').findOne({ _id: l.advertiserId });
+    res.status(201).json({ keyId: k.id, orderId: o.id, amountPaise: o.amount, currency: 'INR', name: 'SampBuzz Ads', description: 'Ad wallet top-up', prefill: { name: adv?.name, email: adv?.billingEmail || req.user.email } });
+  }));
+  portal.post('/portal/:advId/pay/verify', wrap(async (req, res) => {
+    const l = pick(req);
+    const s = z.object({ razorpay_order_id: z.string().max(60), razorpay_payment_id: z.string().max(60), razorpay_signature: z.string().max(200) }).safeParse(req.body);
+    if (!s.success) return bad(res, s.error);
+    const d = s.data; const k = rzpEnv();
+    const p = await C('payments').findOne({ orderId: d.razorpay_order_id, advertiserId: l.advertiserId });
+    if (!p) return res.status(404).json({ error: 'unknown_order' });
+    if (!k.secret || !sameHex(hmacHex(k.secret, `${d.razorpay_order_id}|${d.razorpay_payment_id}`), d.razorpay_signature)) return res.status(400).json({ error: 'bad_signature' });
+    await settlePayment(d.razorpay_order_id, d.razorpay_payment_id, 'checkout');
+    const adv = await C('advertisers').findOne({ _id: l.advertiserId });
+    res.json({ ok: true, walletRupees: toRupees(adv.walletMicros) });
+  }));
+  pub.post('/pay/razorpay/webhook', wrap(async (req, res) => {
+    const k = rzpEnv();
+    if (!k.hook || !req.rawBody || !sameHex(hmacHex(k.hook, req.rawBody), req.get('x-razorpay-signature'))) return res.status(400).json({ error: 'bad_signature' });
+    const pay = req.body?.payload?.payment?.entity;
+    if (req.body?.event === 'payment.captured' && pay?.order_id) {
+      const p = await C('payments').findOne({ orderId: pay.order_id });
+      if (p && pay.amount === Math.round(p.amountMicros / 1e4) && pay.currency === 'INR') await settlePayment(pay.order_id, pay.id, 'webhook');
+    }
+    res.json({ ok: true }); // always 200 for valid signatures so Razorpay stops retrying
   }));
 
   return { pub, admin, portal };

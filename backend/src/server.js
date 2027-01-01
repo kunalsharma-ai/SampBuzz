@@ -13,6 +13,9 @@ import { createConnection, createQueueApi } from './publishing/queue.js';
 import { createApp } from './app.js';
 import { adsRouters } from './routes/ads.js';
 import { designsRouter } from './routes/designs.js';
+import { setupRouter } from './routes/setup.js';
+import { createAppKeys } from './lib/appkeys.js';
+import { audit } from './routes/util.js';
 import { createMongoAdsStore } from './ads/store.js';
 import { AdvertiserUser } from './models/ads.js';
 import { AuditLog } from './models/index.js';
@@ -25,7 +28,14 @@ const vault = createVault(config.vault);
 const oauth = oauthRouters({ config, vault });
 const adsStore = await createMongoAdsStore();
 adsStore.audit = (e) => AuditLog.create(e);
-const ads = adsRouters({ config, store: adsStore, storageDir: config.storageDir, mediaPublicBase: config.mediaPublicBase });
+// App keys from Setup → Connect apps overlay .env values (reloaded by the worker every minute).
+const appKeys = createAppKeys({ store: adsStore, vault });
+await appKeys.load();
+const paidApprovals = {
+  get: async (ws) => Object.fromEntries(Object.entries((await Workspace.findById(ws, { features: 1 }).lean())?.features || {}).filter(([k]) => k.startsWith('paid:')).map(([k, v]) => [k.slice(5), !!v])),
+  set: (ws, id, v) => Workspace.updateOne({ _id: ws }, { $set: { [`features.paid:${id}`]: v } }),
+};
+const ads = adsRouters({ config, store: adsStore, storageDir: config.storageDir, mediaPublicBase: config.mediaPublicBase, paid: paidApprovals, vault });
 
 // Map SampGuard subject → SampBuzz user (created on first sign-in; memberships granted by admins).
 async function resolveUser(claims) {
@@ -46,7 +56,7 @@ const app = createApp({
   extra: {
     public: [oauth.pub, ads.pub],
     authed: [consoleRouter(), ads.portal],
-    workspace: [adminRouter({ vault, keyId: config.vault.keyId }), oauth.authed, mediaRouter({ storageDir: config.storageDir, queueApi }), operationsRouter({ config, vault, queueApi, storageDir: config.storageDir }), ads.admin, designsRouter({ store: adsStore })],
+    workspace: [adminRouter({ vault, keyId: config.vault.keyId }), oauth.authed, mediaRouter({ storageDir: config.storageDir, queueApi }), operationsRouter({ config, vault, queueApi, storageDir: config.storageDir }), ads.admin, designsRouter({ store: adsStore }), setupRouter({ appKeys, config, paid: paidApprovals, audit })],
   },
 });
 app.listen(config.port, () => console.log(`SampBuzz API listening on :${config.port}`));

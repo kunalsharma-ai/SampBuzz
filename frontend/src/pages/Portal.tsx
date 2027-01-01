@@ -129,12 +129,45 @@ function Reports({ adv }: { adv: string }) {
     <div className="card scroll"><h2>By day</h2><table style={{ marginTop: 8 }}><thead><tr><th>Day</th><th className="n">Impressions</th><th className="n">Clicks</th><th className="n">Spend</th></tr></thead><tbody>{(r.data?.byDay || []).sort((a, b) => a.key.localeCompare(b.key)).map((x) => <tr key={x.key}><td>{x.key}</td><td className="n">{fmt(x.impressions || 0)}</td><td className="n">{fmt(x.clicks || 0)}</td><td className="n">{inr(micros(x.spendMicros))}</td></tr>)}</tbody></table>{!r.data?.byDay.length && <Empty>No results yet.</Empty>}</div></>;
 }
 
+type RzpOrder = { keyId: string; orderId: string; amountPaise: number; currency: string; name: string; description: string; prefill: { name?: string; email?: string } };
+type RzpResult = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+declare global { interface Window { Razorpay?: new (o: Record<string, unknown>) => { open: () => void; on: (e: string, f: (r: { error?: { description?: string } }) => void) => void } } }
+const loadRzp = () => new Promise<void>((ok, bad) => { if (window.Razorpay) return ok(); const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = () => ok(); s.onerror = () => bad(new Error('Could not load Razorpay')); document.head.appendChild(s); });
+// Razorpay Standard Checkout: the server creates the order; the wallet is credited only after the server verifies the signature.
+function AddMoney({ adv, onPaid }: { adv: string; onPaid: () => void }) {
+  const cfg = useApi<{ enabled: boolean; test: boolean; minRupees: number; maxRupees: number }>(`/portal/${adv}/pay/config`);
+  const [amt, setAmt] = useState(5000);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!cfg.data?.enabled) return <p className="small muted">To add money, pay by bank transfer and share the reference with your account manager.</p>;
+  const pay = async () => {
+    setMsg(''); setBusy(true);
+    try {
+      await loadRzp();
+      const o = await api<RzpOrder>(`/portal/${adv}/pay/order`, { json: { amount: amt } });
+      const rz = new window.Razorpay!({ key: o.keyId, order_id: o.orderId, amount: o.amountPaise, currency: o.currency, name: o.name, description: o.description, prefill: o.prefill, theme: { color: '#2563eb' },
+        handler: async (r: RzpResult) => { try { const v = await api<{ walletRupees: number }>(`/portal/${adv}/pay/verify`, { json: r }); setMsg(`Payment received. New balance ${inr(v.walletRupees)}.`); onPaid(); } catch { setMsg('Payment received by Razorpay; your wallet will update in a minute.'); onPaid(); } },
+        modal: { ondismiss: () => setBusy(false) } });
+      rz.on('payment.failed', (r) => setMsg(r.error?.description || 'Payment failed. No money was taken.'));
+      rz.open();
+    } catch (e) { setMsg(errText(e)); } finally { setBusy(false); }
+  };
+  return <div style={{ margin: '10px 0' }}>
+    <div className="row">{[2000, 5000, 10000, 25000].map((n) => <button key={n} className={`chip ${amt === n ? 'on' : ''}`} onClick={() => setAmt(n)}>{inr(n)}</button>)}
+      <input className="btn" type="number" min={cfg.data.minRupees} max={cfg.data.maxRupees} value={amt} onChange={(e) => setAmt(Math.round(Number(e.target.value) || 0))} aria-label="Amount in rupees" style={{ width: 120 }} /></div>
+    <button className="btn p" style={{ marginTop: 8 }} disabled={busy || amt < cfg.data.minRupees || amt > cfg.data.maxRupees} onClick={() => void pay()}>{busy ? 'Opening…' : `Add ${inr(amt)} online`}</button>
+    {cfg.data.test && <span className="badge b-warn" style={{ marginLeft: 8 }}>Test mode</span>}
+    <div className="small muted" style={{ marginTop: 4 }}>UPI, cards, net banking and wallets via Razorpay. Minimum {inr(cfg.data.minRupees)}.</div>
+    {msg && <div className="small" role="status" style={{ marginTop: 6 }}>{msg}</div>}
+  </div>;
+}
+
 function Wallet({ adv }: { adv: string }) {
   const s = useApi<Summary>(`/portal/${adv}/summary`);
   const tx = useApi<{ kind: string; amountRupees: number; note?: string; at: string }[]>(`/portal/${adv}/wallet`);
   const inv = useApi<{ _id: string; number: string; period: string; totalMicros: number; gstMicros: number; status: string }[]>(`/portal/${adv}/invoices`);
   return <div className="grid g2">
-    <div className="card"><small className="muted">Wallet balance</small><div className="abbig">{inr(s.data?.advertiser.walletRupees)}</div><p className="small muted">Ads pause automatically at ₹0 and resume when money is added. To add money, pay by bank transfer and share the reference with your account manager — online payment is coming soon.</p>
+    <div className="card"><small className="muted">Wallet balance</small><div className="abbig">{inr(s.data?.advertiser.walletRupees)}</div><p className="small muted">Ads pause automatically at ₹0 and resume when money is added.</p><AddMoney adv={adv} onPaid={() => { void s.reload(); void tx.reload(); }} />
       <table className="small"><tbody>{(tx.data || []).map((t, i) => <tr key={i}><td>{when(t.at)}</td><td>{t.kind}</td><td className="n">{inr(t.amountRupees)}</td></tr>)}</tbody></table></div>
     <div className="card scroll"><h2>Invoices</h2><table style={{ marginTop: 8 }}><thead><tr><th>Invoice</th><th>Period</th><th className="n">GST</th><th className="n">Total</th><th>Status</th></tr></thead><tbody>{(inv.data || []).map((i) => <tr key={i._id}><td><b>{i.number}</b></td><td>{i.period}</td><td className="n">{inr(micros(i.gstMicros))}</td><td className="n">{inr(micros(i.totalMicros))}</td><td><Badge s={i.status === 'paid' ? 'active' : 'approval'} /></td></tr>)}</tbody></table>{!inv.data?.length && <Empty>No invoices yet.</Empty>}</div>
   </div>;

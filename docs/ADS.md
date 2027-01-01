@@ -21,6 +21,9 @@ partners. This document covers what is built (Phase 1), how to set it up, and wh
 | Local demo with no database (`npm run ads:demo`) | ✅ | `backend/scripts/ads-demo.js` |
 | **Phase 2 — React screens:** Ads Overview, Ad Campaigns (pricing, budget, pacing, priority, websites, positions, devices, day/hour grid, member audience, channels, creatives, approval flow), Placement Designer (page layout, desktop/mobile, max ads per page, per-position formats, devices, skip rule, delay, frequency, label, house fallback, embed code), Ad Creatives (upload, review with reasons), Advertisers & Billing (wallet credits, history, portal invites, trusted clients, GST invoices), Audience Builder, Partners & Affiliates, Self-serve Control, Ad Reports, and the Client Portal (overview, 5-step self-serve ad creation free/paid, audience check, proof, reports, wallet & invoices) | ✅ | `frontend/src/pages/Ads.tsx`, `Portal.tsx`, `ads/shared.tsx` |
 | **Phase 3 — Design Editor** (`/design`): 17 original layouts × 12 colour styles × 7 font pairs, 58 sizes (social, ads, video, logos, email, print), drag/resize with centre snapping, layers, text/shape/photo/icon properties, undo/redo and shortcuts, brand kits, resize-for-all with PNG downloads, bulk designs from CSV, live data blocks, animation and WebM video, client-editable parts and client view, comments, approval and the last 10 versions, autosave, PNG/JPG/SVG export, use as ad creative, AI tools off unless a super-workspace admin switches them on, AI-free background removal and headline formulas | ✅ | `frontend/src/pages/Designer.tsx`, `frontend/src/design/engine.ts`, `backend/src/routes/designs.js` |
+| **Phase 4 — Connect apps** (`/setup`): admins set up Facebook/Instagram, Threads, LinkedIn, Google/YouTube, Pinterest, X, WhatsApp Cloud API, Email (MailHub or SMTP), Razorpay, Meta Ads, Google Ads and LinkedIn Ads without a developer — step-by-step guide, copyable redirect/webhook URLs, keys encrypted with the vault (secrets shown only as ••••1234), Test connection against each official API, spend approval for paid APIs, audit log; keys overlay `.env` and the worker reloads them every minute | ✅ | `backend/src/lib/appkeys.js`, `backend/src/routes/setup.js`, `frontend/src/pages/Setup.tsx` |
+| **Phase 4 — Razorpay wallet top-up** in the client portal: server-created orders, signature-verified checkout and `payment.captured` webhook, wallet credited exactly once, paused campaigns resume | ✅ | `backend/src/routes/ads.js` (pay/*) |
+| **Phase 4 — Email & WhatsApp ads to members**: only members who opted in to offers and that channel; contact details imported encrypted and never shown; once per campaign, one offer per channel per day; charged per message (prices in Self-serve control), failed sends refunded; approved WhatsApp marketing templates only and only after spend approval; delivery receipts via signed webhook; one-click unsubscribe (List-Unsubscribe) | ✅ | `backend/src/ads/messaging.js`, worker every 5 min |
 | Audience catalog generated from the real Turn2Opinion, MyFrequentRewards and MyHealthOpinions question banks, with short labels | ✅ | `backend/scripts/build-audience-catalog.js`, `src/ads/catalog/` |
 
 Verified: 15 automated ads tests (engine, billing, audience, security, and the full HTTP flow), plus a
@@ -31,8 +34,8 @@ CPC charges, skip/close/quartile events, mobile layout, Esc ignored while an ad 
 
 | Phase | What |
 |---|---|
-| 4 | Delivery to channels beyond websites: email and WhatsApp to opted-in members; client social pages (organic posts) and paid social campaigns through Meta, LinkedIn and Google Ads APIs — restricted until platform app review and admin approval |
-| 4 | Online wallet top-ups (Razorpay account needed), invoice PDFs, Flat-rate daily billing in the worker, screenshot-style proof images, server-side PDF/MP4 renders for designs, direct hand-off from designs to the publisher, installing the self-hosted AI models after approval |
+| 5 | Client social pages (organic posts from the portal) and creating/tracking paid campaigns through the Meta, LinkedIn and Google Ads APIs — keys and spend approval are already in Connect apps |
+| 5 | Invoice PDFs, Flat-rate daily billing in the worker, screenshot-style proof images, server-side PDF/MP4 renders for designs, direct hand-off from designs to the publisher, installing the self-hosted AI models after approval |
 
 ## Audience attributes (from the panels' question banks)
 
@@ -155,3 +158,20 @@ Agency (`/api/v1/ads`, header `X-Workspace-Id`, manager or `manageAds` permissio
 Client portal (`/api/v1/portal`, signed in with SampGuard after an invite): `me`, `catalog`,
 `/:advId/settings|summary|reports|proof|invoices|wallet`, `/:advId/audiences/count`,
 `/:advId/audiences`, `/:advId/creatives`, `/:advId/campaigns`.
+
+## Connect apps — what admins do (no developer needed)
+
+1. Sign in as a Console Administrator → menu **Connect apps (setup)**.
+2. Open an app card, follow the numbered steps, copy the redirect / webhook URL shown into the provider console.
+3. Paste the keys, press **Save & test connection**. Green = working.
+4. For apps marked **Paid** (X, WhatsApp, Razorpay, Meta/Google/LinkedIn Ads) press **Approve spend** when you are ready; until then nothing is sent or charged.
+5. Social pages: go to **Social Accounts → Connect** and pick the pages. WhatsApp/email: write the message with the **Message** button on an ad campaign.
+
+Members' email/phone for messaging come from the MADP export through `POST /api/v1/ads/audiences/members/import` (fields `email`, `phone`); they are kept only when the member opted in to that channel.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET/PUT/DELETE /api/v1/setup/apps/:id`, `POST …/test`, `PUT …/approval` | Connect apps |
+| `GET /api/v1/portal/:advId/pay/config`, `POST …/pay/order`, `POST …/pay/verify`, `POST /api/v1/pay/razorpay/webhook` | Razorpay top-ups |
+| `PUT /api/v1/ads/campaigns/:id/message`, `GET …/sends`, `GET /api/v1/ads/messaging/status` | Email / WhatsApp messages |
+| `GET/POST /api/v1/u/:token`, `GET/POST /api/v1/webhooks/whatsapp` | Unsubscribe, WhatsApp receipts |

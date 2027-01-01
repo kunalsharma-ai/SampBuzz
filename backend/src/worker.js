@@ -16,10 +16,29 @@ import { buildReport } from './reports/build.js';
 import { toCsv, toXlsx, toPdf, periodFor } from './reports/render.js';
 import { createCampaignLinks } from './routes/operations.js';
 import { notify } from './routes/util.js';
+import { createAppKeys, currentEnv } from './lib/appkeys.js';
+import { createMongoAdsStore } from './ads/store.js';
 
 const config = loadConfig();
 await connectDb(config.mongoUri);
 const vault = createVault(config.vault);
+// Keys saved in Setup → Connect apps; reloaded every minute so admin changes apply without a restart.
+const adsStore = await createMongoAdsStore();
+const appKeys = createAppKeys({ store: adsStore, vault });
+await appKeys.load();
+const paidFor = async (ws) => Object.fromEntries(Object.entries((await Workspace.findById(ws, { features: 1 }).lean())?.features || {}).filter(([k]) => k.startsWith('paid:')).map(([k, v]) => [k.slice(5), !!v]));
+import('./ads/messaging.js').then(({ runMemberSends }) => {
+  // Email / WhatsApp ads to opted-in members: one pass every 5 minutes (at most 200 per campaign per channel).
+  let busy = false;
+  setInterval(async () => {
+    if (busy) return; busy = true;
+    try {
+      const r = await runMemberSends({ store: adsStore, env: currentEnv(), vault, secret: config.trackingSecret, baseUrl: config.publicBaseUrl, mediaBase: config.mediaPublicBase || config.publicBaseUrl, paidGet: paidFor });
+      if (r.sent || r.failed) console.log('member sends', r);
+    } catch (e) { console.error('member sends failed', e.message); } finally { busy = false; }
+  }, 5 * 60000).unref();
+});
+setInterval(() => appKeys.load().catch((e) => console.error('app keys reload failed', e.message)), 60000).unref();
 const conn = createConnection(config.redisUrl);
 const queueApi = createQueueApi(conn, config.publishing);
 await queueApi.ensureAnalyticsSchedule();

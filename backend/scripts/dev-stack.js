@@ -13,6 +13,10 @@ import { createMemoryRepo } from '../src/repo/memory.js';
 import { createMemoryAdsStore } from '../src/ads/store.js';
 import { adsRouters } from '../src/routes/ads.js';
 import { designsRouter } from '../src/routes/designs.js';
+import { setupRouter } from '../src/routes/setup.js';
+import { createAppKeys } from '../src/lib/appkeys.js';
+import { createVault } from '../src/lib/vault.js';
+import crypto from 'node:crypto';
 import { normaliseAttrs } from '../src/ads/audience.js';
 
 if (process.env.NODE_ENV === 'production') { console.error('dev-stack is for local testing only'); process.exit(1); }
@@ -20,7 +24,7 @@ const PORT = Number(process.env.PORT || 4000), ISS = 'http://localhost:4000/dev'
 const { publicKey, privateKey } = await generateKeyPair('RS256');
 const jwk = { ...(await exportJWK(publicKey)), kid: 'dev', alg: 'RS256' };
 const USERS = {
-  manager: { id: 'u-manager', name: 'Kunal Sharma', email: 'kunal@example.com', isConsoleAdmin: false, memberships: [{ workspaceId: 'w1', level: 'super_workspace', organizationIds: [], permissions: {} }] },
+  manager: { id: 'u-manager', name: 'Kunal Sharma', email: 'kunal@example.com', isConsoleAdmin: true, memberships: [{ workspaceId: 'w1', level: 'super_workspace', organizationIds: [], permissions: {} }] },
   client: { id: 'u-client', name: 'Nova Pharma marketing', email: 'ads@nova.example', isConsoleAdmin: false, memberships: [], advertisers: [{ workspaceId: 'w1', advertiserId: 'adv-nova', role: 'owner' }] },
 };
 const tokens = {};
@@ -42,6 +46,11 @@ const store = createMemoryAdsStore({
 });
 const config = { trackingSecret: 'dev-only-secret-dev-only-secret-000000', publicBaseUrl: `http://localhost:${PORT}`, appBaseUrl: 'http://localhost:5173' };
 const mediaRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-dev-'));
-const ads = adsRouters({ config, store, storageDir: mediaRoot });
-const app = createApp({ config, repo: createMemoryRepo(), verifyToken: createTokenVerifier({ issuer: ISS, audience: AUD, keySet: createLocalJWKSet({ keys: [jwk] }) }), resolveUser: async (c) => USERS[c.sub] || null, extra: { public: [ads.pub], authed: [ads.portal], workspace: [ads.admin, designsRouter({ store })] }, staticMediaDir: path.join(mediaRoot, 'media') });
+const vault = createVault({ keyId: 'dev', key: crypto.randomBytes(32).toString('base64') });
+const approvals = {};
+const paid = { get: async () => approvals, set: async (_w, id, v) => { approvals[id] = v; } };
+const appKeys = createAppKeys({ store, vault });
+await appKeys.load();
+const ads = adsRouters({ config, store, storageDir: mediaRoot, paid, vault });
+const app = createApp({ config, repo: createMemoryRepo(), verifyToken: createTokenVerifier({ issuer: ISS, audience: AUD, keySet: createLocalJWKSet({ keys: [jwk] }) }), resolveUser: async (c) => USERS[c.sub] || null, extra: { public: [ads.pub], authed: [ads.portal], workspace: [ads.admin, designsRouter({ store }), setupRouter({ appKeys, config, paid })] }, staticMediaDir: path.join(mediaRoot, 'media') });
 app.listen(PORT, () => console.log(`dev-stack API on :${PORT} — tokens in .dev-tokens.json`));

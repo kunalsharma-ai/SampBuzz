@@ -19,6 +19,7 @@ import type { Notice } from './api';
 import { AdsOverview, AdCampaigns, Placements, AdCreatives, Advertisers, AdReports, Audiences, Partners, SelfServe } from './pages/Ads';
 import Portal from './pages/Portal';
 import Designer from './pages/Designer';
+import Setup from './pages/Setup';
 
 // Navigation. `phase` marks modules whose backend is not built yet — they say so instead of showing fake data.
 const NAV: (string | { to: string; label: string; el: JSX.Element })[] = [
@@ -29,7 +30,7 @@ const NAV: (string | { to: string; label: string; el: JSX.Element })[] = [
   { to: '/ads/advertisers', label: 'Advertisers & Billing', el: <Advertisers /> }, { to: '/ads/audiences', label: 'Audience Builder', el: <Audiences /> }, { to: '/ads/partners', label: 'Partners & Affiliates', el: <Partners /> }, { to: '/ads/selfserve', label: 'Self-serve Control', el: <SelfServe /> }, { to: '/ads/reports', label: 'Ad Reports', el: <AdReports /> },
   'Insights', { to: '/analytics', label: 'Analytics', el: <Analytics /> }, { to: '/creative', label: 'Creative Performance', el: <Creative /> }, { to: '/reports', label: 'Reports', el: <Reports /> },
   'Operations', { to: '/automations', label: 'Automations', el: <Automations /> }, { to: '/brand', label: 'Brand Kit', el: <BrandKit /> }, { to: '/team', label: 'Team & Approvals', el: <Team /> },
-  { to: '/integrations', label: 'Integration Center', el: <Integrations /> }, { to: '/organizations', label: 'Organizations', el: <Organizations /> }, { to: '/console', label: 'Console Admin', el: <Console /> },
+  { to: '/setup', label: 'Connect apps (setup)', el: <Setup /> }, { to: '/integrations', label: 'Integration Center', el: <Integrations /> }, { to: '/organizations', label: 'Organizations', el: <Organizations /> }, { to: '/console', label: 'Console Admin', el: <Console /> },
 ];
 function SearchBox() {
   const nav = useNavigate();

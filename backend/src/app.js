@@ -23,7 +23,8 @@ export function createApp({ config, repo, verifyToken, resolveUser, enqueue = as
   app.disable('x-powered-by');
   app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 2)); // outer publicweb proxy + sampbuzz gateway
   app.use(helmet());
-  const jsonSmall = express.json({ limit: '1mb' }), jsonUpload = express.json({ limit: '12mb' });
+  const keepRaw = (req, _res, buf) => { if (req.originalUrl.startsWith('/api/v1/pay/') || req.originalUrl.startsWith('/api/v1/webhooks/')) req.rawBody = buf; }; // payment/WhatsApp webhooks are signed over the exact bytes
+  const jsonSmall = express.json({ limit: '1mb', verify: keepRaw }), jsonUpload = express.json({ limit: '12mb' });
   app.use((req, res, next) => (/^\/api\/v1\/(portal\/[^/]+\/creatives|ads\/creatives|designs(\/[^/]+)?)$/.test(req.path) ? jsonUpload : jsonSmall)(req, res, next)); // client creative uploads may be larger
 
   app.get('/healthz', (_req, res) => res.json({ ok: true }));

@@ -19,7 +19,7 @@ export function Accounts() {
 
   const connect = async (platform: string) => {
     const organizationId = org || orgs.data?.[0]?._id;
-    try { const r = await api<{ url: string }>(`/oauth/${platform}/start`, { json: { organizationId } }); window.location.assign(r.url); } catch (e) { setMsg(errText(e)); }
+    try { const r = await api<{ url: string }>(`/oauth/${platform}/start`, { json: { organizationId } }); window.location.assign(r.url); } catch (e) { setMsg((e as { body?: { error?: string } })?.body?.error === 'not_configured' ? 'This app is not set up yet. Open “Connect apps (setup)” in the menu, add its keys and press Test — then connect again.' : errText(e)); }
   };
   const select = async () => { try { await api(`/oauth/sessions/${sessionId}/select`, { json: { externalIds: picked } }); setParams({}); setMsg('Accounts connected.'); void reload(); } catch (e) { setMsg(errText(e)); } };
   const disconnect = async (a: SocialAccount) => { await api(`/social-accounts/${a._id}`, { method: 'DELETE' }); void reload(); };

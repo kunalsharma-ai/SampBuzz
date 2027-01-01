@@ -123,6 +123,48 @@ export function AdCreatives() {
 
 // ── Campaigns ─────────────────────────────────────────────────────────────────
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+type MsgStatus = { email: { ready: boolean; from: string | null }; whatsapp: { ready: boolean; approved: boolean; error?: string; templates: { name: string; language: string; params: number; header: string | null; body: string }[] } };
+type SendSum = Record<string, { queued: number; sent: number; delivered: number; read: number; failed: number; costRupees: number }>;
+// Email / WhatsApp message for a campaign, plus delivery numbers. WhatsApp can only use Meta-approved marketing templates.
+function MessageEditor({ c, onClose, onSaved }: { c: AdCampaign; onClose: () => void; onSaved: () => void }) {
+  const st = useApi<MsgStatus>('/ads/messaging/status');
+  const sum = useApi<SendSum>(`/ads/campaigns/${c._id}/sends`);
+  const [m, setM] = useState({ subject: '', preheader: '', text: '', waTemplate: '', waLang: 'en', waParams: [] as string[], waButtonParam: '', ...(c.message || {}) });
+  const [err, setErr] = useState('');
+  const wantsEmail = c.channels.includes('email') || c.channels.includes('member'), wantsWa = c.channels.includes('wa');
+  const tpl = st.data?.whatsapp.templates.find((t) => t.name === m.waTemplate && t.language === m.waLang);
+  const save = async () => { setErr(''); try { const body = Object.fromEntries(Object.entries({ ...m, waParams: tpl ? m.waParams.slice(0, tpl.params) : m.waParams }).filter(([, v]) => (Array.isArray(v) ? v.length : v !== ''))); await api(`/ads/campaigns/${c._id}/message`, { method: 'PUT', json: body }); onSaved(); } catch (e) { setErr(errText(e)); } };
+  return <div className="dmodal" role="dialog" aria-modal="true" aria-label="Campaign message" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="dmbox wide">
+      <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Message · {c.name}</h2><button className="btn" onClick={onClose}>Close</button></div>
+      <p className="small muted">Sent every 5 minutes in batches to opted-in members of the campaign’s audience — once per member, at most one offer per channel per day. Each message is charged to the client’s wallet; failed ones are refunded. Every email has an unsubscribe link.</p>
+      {!c.targeting.audienceId && <div className="err small">Pick a saved audience for this campaign first.</div>}
+      <div className="setcols">
+        {wantsEmail && <div className="card"><h3>Email {st.data && <span className={`badge ${st.data.email.ready ? 'b-ok' : 'b-bad'}`}>{st.data.email.ready ? `from ${st.data.email.from}` : 'not set up'}</span>}</h3>
+          {st.data && !st.data.email.ready && <p className="small">Set up Email in <a href="/setup">Connect apps</a>.</p>}
+          <label className="setfield"><span>Subject</span><input className="btn" value={m.subject} maxLength={150} onChange={(e) => setM({ ...m, subject: e.target.value })} placeholder={c.name} /></label>
+          <label className="setfield"><span>Preview line (optional)</span><input className="btn" value={m.preheader} maxLength={150} onChange={(e) => setM({ ...m, preheader: e.target.value })} /></label>
+          <label className="setfield"><span>Text under the image</span><textarea className="btn" rows={4} value={m.text} maxLength={1500} onChange={(e) => setM({ ...m, text: e.target.value })} /></label>
+          <small className="muted">The email uses the campaign’s first approved creative as the image and its click URL as the button.</small>
+        </div>}
+        {wantsWa && <div className="card"><h3>WhatsApp {st.data && <span className={`badge ${st.data.whatsapp.ready && st.data.whatsapp.approved ? 'b-ok' : 'b-bad'}`}>{!st.data.whatsapp.ready ? 'not set up' : !st.data.whatsapp.approved ? 'spend not approved' : 'ready'}</span>}</h3>
+          {st.data && (!st.data.whatsapp.ready || !st.data.whatsapp.approved) && <p className="small">Finish WhatsApp in <a href="/setup">Connect apps</a> (keys + spend approval).</p>}
+          <label className="setfield"><span>Approved template</span><select className="btn" value={`${m.waTemplate}|${m.waLang}`} onChange={(e) => { const [n, l] = e.target.value.split('|'); setM({ ...m, waTemplate: n, waLang: l || 'en', waParams: [] }); }}>
+            <option value="|en">Choose…</option>{(st.data?.whatsapp.templates || []).map((t) => <option key={t.name + t.language} value={`${t.name}|${t.language}`}>{t.name} ({t.language})</option>)}</select>
+            {st.data?.whatsapp.ready && !st.data.whatsapp.templates.length && <small className="muted">No approved marketing templates yet — create one in WhatsApp Manager.</small>}</label>
+          {tpl && <><div className="small" style={{ background: '#f1f5f9', padding: 10, borderRadius: 8, whiteSpace: 'pre-wrap' }}>{tpl.body}</div>
+            {Array.from({ length: tpl.params }, (_, i) => <label key={i} className="setfield"><span>{`{{${i + 1}}}`}</span><input className="btn" value={m.waParams[i] || ''} onChange={(e) => { const p = [...m.waParams]; p[i] = e.target.value; setM({ ...m, waParams: p }); }} /></label>)}
+            {tpl.header === 'IMAGE' || tpl.header === 'VIDEO' ? <small className="muted">Header: the campaign’s creative.</small> : null}</>}
+          <label className="setfield"><span>Button link ending (optional)</span><input className="btn" value={m.waButtonParam} onChange={(e) => setM({ ...m, waButtonParam: e.target.value })} placeholder="e.g. offer-jan" /></label>
+        </div>}
+      </div>
+      {sum.data && Object.keys(sum.data).length > 0 && <div className="card" style={{ marginTop: 12 }}><h3>Delivery so far</h3><table className="small"><thead><tr><th>Channel</th><th className="n">Sent</th><th className="n">Delivered</th><th className="n">Read</th><th className="n">Failed</th><th className="n">Cost</th></tr></thead><tbody>{Object.entries(sum.data).map(([k, s]) => <tr key={k}><td>{k === 'wa' ? 'WhatsApp' : 'Email'}</td><td className="n">{fmt(s.sent + s.delivered + s.read)}</td><td className="n">{k === 'wa' ? fmt(s.delivered + s.read) : '—'}</td><td className="n">{k === 'wa' ? fmt(s.read) : '—'}</td><td className="n">{fmt(s.failed)}</td><td className="n">{inr(s.costRupees)}</td></tr>)}</tbody></table></div>}
+      <Err e={err || st.error} />
+      <div className="row" style={{ marginTop: 12 }}><button className="btn p" onClick={() => void save()}>Save message</button></div>
+    </div>
+  </div>;
+}
+
 export function AdCampaigns() {
   const camps = useApi<AdCampaign[]>('/ads/campaigns');
   const advs = useApi<Advertiser[]>('/ads/advertisers');
@@ -134,6 +176,7 @@ export function AdCampaigns() {
   const [err, setErr] = useState('');
   const [toast, show] = useToast();
   const [reason, setReason] = useState<{ id: string; text: string } | null>(null);
+  const [msgFor, setMsgFor] = useState<AdCampaign | null>(null);
   const status = async (id: string, to: string, r?: string) => { setErr(''); try { await api(`/ads/campaigns/${id}/status`, { json: { to, reason: r } }); show(`Campaign: ${to.replace('_', ' ')}`); setReason(null); void camps.reload(); } catch (e) { setErr(errText(e)); } };
   const estimate = f.model === 'CPM' && f.rate ? Math.floor((f.budget / f.rate) * 1000) : f.model === 'CPC' && f.rate ? Math.floor(f.budget / f.rate) : 0;
   const create = async () => {
@@ -150,6 +193,7 @@ export function AdCampaigns() {
   return (
     <Page title="Ad campaigns" sub="Orders for each client: pricing, budget, flight dates, pacing, priority, targeting and creatives. Priority decides who wins a slot: sponsorship → standard → house.">
       <Err e={camps.error || err} /><Toast msg={toast} />
+      {msgFor && <MessageEditor c={msgFor} onClose={() => setMsgFor(null)} onSaved={() => { show('Message saved'); setMsgFor(null); void camps.reload(); }} />}
       <div className="card scroll" style={{ marginBottom: 16 }}>
         <table><thead><tr><th>Campaign</th><th>Advertiser</th><th>Pricing</th><th>Delivery</th><th className="n">Spent</th><th>Status</th><th></th></tr></thead>
           <tbody>{(camps.data || []).map((c) => <tr key={c._id}><td><b>{c.name}</b><div className="small muted">{c.priority}{c.source === 'self_serve' ? ' · self-serve' : ''} · {c.channels.join(', ')}</div>{reason?.id === c._id && <div className="row" style={{ marginTop: 6 }}><input className="btn" aria-label="Reason" value={reason.text} onChange={(e) => setReason({ ...reason, text: e.target.value })} /><button className="btn" onClick={() => void status(c._id, 'rejected', reason.text)}>Reject</button></div>}</td>
@@ -157,6 +201,7 @@ export function AdCampaigns() {
             <td style={{ minWidth: 140 }}><div className="small">{fmt(c.delivered?.impressions || 0)}{c.goalImpressions ? ' / ' + fmt(c.goalImpressions) : ''} impr. · {fmt(c.delivered?.clicks || 0)} clicks</div>{c.goalImpressions > 0 && <div className="bar" style={{ marginTop: 4 }}><i style={{ width: `${Math.min(100, (100 * (c.delivered?.impressions || 0)) / c.goalImpressions)}%` }} /></div>}</td>
             <td className="n">{inr(micros(c.spentMicros))}</td><td><Badge s={tone(c.status)} />{c.pauseReason && <div className="small muted">{c.pauseReason.replace('_', ' ')}</div>}</td>
             <td className="n"><span className="row" style={{ justifyContent: 'flex-end' }}>
+              {c.channels.some((x) => ['email', 'wa', 'member'].includes(x)) && <button className="btn" onClick={() => setMsgFor(c)}>Message</button>}
               {c.status === 'draft' && <button className="btn" onClick={() => void status(c._id, 'pending_review')}>Submit</button>}
               {c.status === 'pending_review' && <><button className="btn p" onClick={() => void status(c._id, 'live')}>Approve</button><button className="btn" onClick={() => setReason({ id: c._id, text: '' })}>Reject</button></>}
               {c.status === 'live' && <button className="btn" onClick={() => void status(c._id, 'paused')}>Pause</button>}
@@ -190,7 +235,7 @@ export function AdCampaigns() {
         </div>
         <div className="field"><label>Days & hours (IST) — click to limit; none = always</label>
           <div className="dpg" role="grid">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, di) => <div key={d} className="row" style={{ gap: 2, flexWrap: 'nowrap' }} role="row"><span className="small" style={{ width: 34 }}>{d}</span>{HOURS.map((h) => { const k = `${di}-${h}`; return <button type="button" key={k} role="gridcell" aria-label={`${d} ${h}:00`} aria-pressed={f.daypart.includes(k)} className={`dpc ${f.daypart.includes(k) ? 'on' : ''}`} onClick={() => toggleSlot(k)} />; })}</div>)}</div></div>
-        <div className="field"><label>Channels</label><Chips options={['site', 'email', 'wa', 'own_social', 'paid_social']} labels={{ site: 'Websites & tools', email: 'Email', wa: 'WhatsApp (opted-in)', own_social: 'Client’s social pages', paid_social: 'Paid social' }} value={f.channels} onChange={(v) => setF({ ...f, channels: v })} /><span className="small muted">Email, WhatsApp and social delivery start when those channels are connected (next phase).</span></div>
+        <div className="field"><label>Channels</label><Chips options={['site', 'email', 'wa', 'own_social', 'paid_social']} labels={{ site: 'Websites & tools', email: 'Email', wa: 'WhatsApp (opted-in)', own_social: 'Client’s social pages', paid_social: 'Paid social' }} value={f.channels} onChange={(v) => setF({ ...f, channels: v })} /><span className="small muted">Email and WhatsApp go only to members who opted in to that channel and need a saved audience. Write the message with the “Message” button after creating the campaign. Social delivery is in the next step.</span></div>
         <h3 className="small" style={{ margin: '14px 0 8px' }}>3 · Creatives</h3>
         {f.advertiserId ? (myCrs.length ? <Chips options={myCrs.map((c) => c._id)} labels={Object.fromEntries(myCrs.map((c) => [c._id, `${c.name} · ${c.type} · ${c.status}`]))} value={f.creativeIds} onChange={(v) => setF({ ...f, creativeIds: v })} /> : <Empty>This advertiser has no creatives yet. Add one in Ad creatives.</Empty>) : <p className="small muted">Pick an advertiser first.</p>}
         <p className="small muted">Two or more creatives rotate automatically (A/B).</p>
@@ -350,7 +395,7 @@ export function Partners() {
 }
 
 // ── Self-serve control ───────────────────────────────────────────────────────
-interface SSettings { _id: string; approvalMode: string; channels: Record<string, boolean>; zonesOpen: string[]; marginPct: number; freeTrialImpressions: number; dailyCapMicros: number; blockedCategories: string[]; baseCpm: number }
+interface SSettings { _id: string; approvalMode: string; channels: Record<string, boolean>; zonesOpen: string[]; marginPct: number; freeTrialImpressions: number; dailyCapMicros: number; blockedCategories: string[]; baseCpm: number; emailRate?: number; waRate?: number }
 export function SelfServe() {
   const st = useApi<SSettings>('/ads/selfserve/settings');
   const q = useApi<{ campaigns: AdCampaign[]; creatives: Creative[] }>('/ads/selfserve/queue');
@@ -380,13 +425,15 @@ export function SelfServe() {
           <div className="field" style={{ marginTop: 12 }}><label>Positions clients can buy</label><Chips options={meta.data?.zones || []} labels={Object.fromEntries(Object.entries(ZONE_LABEL).map(([k, v]) => [k, v[0]]))} value={s.zonesOpen} onChange={(v) => setS({ ...s, zonesOpen: v })} /></div>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
             <div className="field"><label htmlFor="bcpm">Base CPM (₹)</label><input id="bcpm" inputMode="decimal" value={s.baseCpm} onChange={(e) => setS({ ...s, baseCpm: Number(e.target.value) })} /></div>
+            <div className="field"><label htmlFor="erate">Price per email sent (₹)</label><input id="erate" inputMode="decimal" value={s.emailRate ?? 0.3} onChange={(e) => setS({ ...s, emailRate: Number(e.target.value) })} /></div>
+            <div className="field"><label htmlFor="wrate">Price per WhatsApp message (₹)</label><input id="wrate" inputMode="decimal" value={s.waRate ?? 1.2} onChange={(e) => setS({ ...s, waRate: Number(e.target.value) })} /><span className="small muted">Meta bills each marketing message by country — check Meta’s current India rate and keep a margin.</span></div>
             <div className="field"><label htmlFor="mg">Your margin %</label><input id="mg" inputMode="numeric" value={s.marginPct} onChange={(e) => setS({ ...s, marginPct: Number(e.target.value) })} /></div>
             <div className="field"><label htmlFor="ft">Free trial impressions</label><input id="ft" inputMode="numeric" value={s.freeTrialImpressions} onChange={(e) => setS({ ...s, freeTrialImpressions: Number(e.target.value) })} /></div>
             <div className="field"><label htmlFor="dc">Daily spend cap (₹)</label><input id="dc" inputMode="numeric" value={micros(s.dailyCapMicros)} onChange={(e) => setS({ ...s, dailyCapMicros: Number(e.target.value) * 1e6 })} /></div>
           </div>
           <div className="sug">Clients see one price: <b>₹{clientCpm} per 1,000 views</b>.</div>
           <div className="field" style={{ marginTop: 10 }}><label htmlFor="bl">Blocked categories</label><input id="bl" value={s.blockedCategories.join(', ')} onChange={(e) => setS({ ...s, blockedCategories: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></div>
-          <button className="btn p" onClick={() => void act(() => api('/ads/selfserve/settings', { method: 'PUT', json: { approvalMode: s.approvalMode, channels: s.channels, zonesOpen: s.zonesOpen, marginPct: s.marginPct, freeTrialImpressions: s.freeTrialImpressions, dailyCap: micros(s.dailyCapMicros), blockedCategories: s.blockedCategories, baseCpm: s.baseCpm } }), 'Settings saved')}>Save settings</button>
+          <button className="btn p" onClick={() => void act(() => api('/ads/selfserve/settings', { method: 'PUT', json: { approvalMode: s.approvalMode, channels: s.channels, zonesOpen: s.zonesOpen, marginPct: s.marginPct, freeTrialImpressions: s.freeTrialImpressions, dailyCap: micros(s.dailyCapMicros), blockedCategories: s.blockedCategories, baseCpm: s.baseCpm, emailRate: s.emailRate ?? 0.3, waRate: s.waRate ?? 1.2 } }), 'Settings saved')}>Save settings</button>
           <p className="small muted" style={{ marginTop: 8 }}>Online wallet top-ups need a Razorpay account; until then, record payments in Advertisers & billing.</p>
         </div>
       </div>}

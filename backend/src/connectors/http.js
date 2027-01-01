@@ -1,6 +1,7 @@
 // Shared HTTP + OAuth helpers for platform connectors.
 import crypto from 'node:crypto';
 import { classifyHttpError, ConnectorError } from './base.js';
+import { currentEnv } from '../lib/appkeys.js';
 
 export async function request(fetchImpl, url, { method = 'GET', headers = {}, json, form, body, raw = false } = {}) {
   let res;
@@ -32,12 +33,12 @@ export const OAUTH = {
 // Which OAuth provider connects which SampBuzz platform(s).
 export const PROVIDER_FOR = { linkedin: 'linkedin', facebook: 'meta', instagram: 'meta', threads: 'threads', youtube: 'youtube', pinterest: 'pinterest', x: 'x' };
 
-export function clientFor(provider, env = process.env) {
+export function clientFor(provider, env = currentEnv()) {
   const p = OAUTH[provider];
   return { id: env[`${p.env}_CLIENT_ID`] || env[`${p.env}_APP_ID`], secret: env[`${p.env}_CLIENT_SECRET`] || env[`${p.env}_APP_SECRET`] };
 }
 
-export function authorizeUrl(provider, { redirectUri, state, codeChallenge, env = process.env, graphVersion = 'v21.0' }) {
+export function authorizeUrl(provider, { redirectUri, state, codeChallenge, env = currentEnv(), graphVersion = 'v21.0' }) {
   const p = OAUTH[provider];
   const c = clientFor(provider, env);
   if (!c.id) throw new ConnectorError(`${provider} app credentials are not configured`, { code: 'not_configured' });
@@ -46,7 +47,7 @@ export function authorizeUrl(provider, { redirectUri, state, codeChallenge, env 
   return u.toString();
 }
 
-export async function exchangeCode(provider, { code, redirectUri, codeVerifier, fetchImpl = fetch, env = process.env, graphVersion = 'v21.0' }) {
+export async function exchangeCode(provider, { code, redirectUri, codeVerifier, fetchImpl = fetch, env = currentEnv(), graphVersion = 'v21.0' }) {
   const p = OAUTH[provider];
   const c = clientFor(provider, env);
   const form = { grant_type: 'authorization_code', code, redirect_uri: redirectUri, ...(p.pkce ? { code_verifier: codeVerifier, client_id: c.id } : {}), ...(p.basicAuth ? {} : { client_id: c.id, client_secret: c.secret }) };
@@ -55,7 +56,7 @@ export async function exchangeCode(provider, { code, redirectUri, codeVerifier, 
   return { accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: t.expires_in ? new Date(Date.now() + t.expires_in * 1000) : null, scope: t.scope };
 }
 
-export async function refreshAccessToken(provider, { refreshToken, fetchImpl = fetch, env = process.env }) {
+export async function refreshAccessToken(provider, { refreshToken, fetchImpl = fetch, env = currentEnv() }) {
   const p = OAUTH[provider];
   const c = clientFor(provider, env);
   const headers = p.basicAuth ? { Authorization: 'Basic ' + Buffer.from(`${c.id}:${c.secret}`).toString('base64') } : {};

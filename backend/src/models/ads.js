@@ -47,6 +47,7 @@ export const AdCampaign = mk('AdCampaign', new Schema({
     websiteIds: [id], zones: [String], devices: [String], daypart: [String], // daypart entries "dow-hour", e.g. "1-09" (Mon 9am IST)
     audienceId: { type: id }, freqCapPerDay: { type: Number, default: 3 },
   },
+  message: Schema.Types.Mixed, // email subject/text, WhatsApp template name, language and parameters
   channels: [String], // site, email, wa, own_social, paid_social
   creativeIds: [id],
   status: { type: String, enum: ['draft', 'pending_review', 'live', 'paused', 'ended', 'rejected'], default: 'draft', index: true },
@@ -97,6 +98,7 @@ export const MemberProfile = mk('MemberProfile', new Schema({
   memberRef: { type: String, required: true }, attrs: { type: Schema.Types.Mixed, default: {} },
   consent: { offers: { type: Boolean, default: false }, email: Boolean, whatsapp: Boolean, health: Boolean },
   reach: { web: Boolean, email: Boolean, wa: Boolean },
+  contact: { email: String, phone: String }, // vault-encrypted; decrypted only by the sender, never returned by the API
 }, opts).index({ workspaceId: 1, source: 1, memberRef: 1 }, { unique: true }), 'ad_member_profiles');
 
 export const Audience = mk('Audience', new Schema({
@@ -127,6 +129,7 @@ export const SelfServeSettings = mk('SelfServeSettings', new Schema({
   ...tenant, approvalMode: { type: String, enum: ['manual', 'trusted', 'auto'], default: 'manual' },
   channels: { type: Map, of: Boolean, default: { site: true, trial: true, own_social: true, paid_social: true, member: true, wa: true } },
   zonesOpen: { type: [String], default: ['topbar', 'hbanner', 'hero', 'inline1', 'inline2', 'sideL', 'sideR', 'footer', 'sticky'] },
+  emailRate: { type: Number, default: 0.3 }, waRate: { type: Number, default: 1.2 }, // ₹ per message sent
   marginPct: { type: Number, default: 25 }, freeTrialImpressions: { type: Number, default: 10000 }, dailyCapMicros: { type: Number, default: 25_000_000_000 },
   blockedCategories: { type: [String], default: ['alcohol', 'gambling', 'tobacco', 'competitor_panels', 'unapproved_medicine', 'crypto_schemes'] },
   baseCpm: { type: Number, default: 180 },
@@ -140,3 +143,12 @@ export const Design = mk('Design', new Schema({
   clientTemplate: { type: Boolean, default: false }, createdBy: String, updatedBy: String,
 }, opts), 'designs');
 export const DesignPref = mk('DesignPref', new Schema({ ...tenant, aiEnabled: { type: Boolean, default: false }, aiApprovedBy: String, aiApprovedAt: Date }, opts), 'design_prefs');
+
+// App keys entered in Setup → Connect apps (instance-wide, encrypted with the vault; never returned in clear).
+export const AppKey = mk('AppKey', new Schema({ provider: { type: String, required: true, unique: true }, cipher: String, updatedBy: String, lastTest: Schema.Types.Mixed }, opts), 'app_keys');
+// One row per email / WhatsApp message sent for an ad campaign (dedupe, delivery status, billing).
+const messageSendSchema = new Schema({ ...tenant, campaignId: { type: Schema.Types.ObjectId, index: true }, advertiserId: Schema.Types.ObjectId, memberRef: String, channel: { type: String, enum: ['email', 'wa'] }, status: { type: String, enum: ['queued', 'sent', 'delivered', 'read', 'failed', 'skipped'], default: 'queued' }, providerId: { type: String, index: true }, error: String, costMicros: { type: Number, default: 0 }, day: String }, opts);
+messageSendSchema.index({ campaignId: 1, memberRef: 1, channel: 1 }, { unique: true });
+export const MessageSend = mk('MessageSend', messageSendSchema, 'message_sends');
+// Online wallet top-ups (Razorpay). status moves created → paid exactly once; the wallet is credited on that move.
+export const Payment = mk('Payment', new Schema({ ...tenant, advertiserId: { type: id, ref: 'Advertiser', index: true }, provider: { type: String, default: 'razorpay' }, orderId: { type: String, unique: true }, paymentId: String, amountMicros: Number, status: { type: String, enum: ['created', 'paid', 'failed'], default: 'created' }, paidVia: String, createdBy: String }, opts), 'payments');
