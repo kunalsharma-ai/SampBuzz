@@ -9,7 +9,7 @@ This is the full path from an empty server to a running SampBuzz. Follow it once
 | A Linux VPS (yours: 16 GB) with Docker Engine 24+ and Docker Compose v2 | Everything runs in containers | Mandatory |
 | A reverse proxy that handles HTTPS (Nginx Proxy Manager, Traefik, Caddy…) on the `publicweb` Docker network | SSL certificates and forwarding to SampBuzz | Mandatory |
 | DNS access for your domain | `buzz.<domain>` and `go.frequentresearch.com` | Mandatory |
-| SampGuard running, with a client for SampBuzz | Sign-in (OIDC) | Mandatory |
+| SampGuard running, with a client for SampBuzz | Single sign-on. SampBuzz has its own sign-up, sign-in and forgot password, so this is optional | Optional |
 | Git access to `kunalsharma-ai/SampBuzz` from the VPS (deploy key or token) | To pull updates | Mandatory |
 | About 3.5 GB RAM free for the core app, plus about 7.5 GB for the optional AI models | See "Memory" below | AI is optional |
 
@@ -56,7 +56,10 @@ Social, Razorpay, WhatsApp, email and ad-account keys do **not** need to go in `
 2. In your reverse proxy, forward both hostnames to the container `sampbuzz` on port 80 (it is on the `publicweb` network), and issue Let's Encrypt certificates.
 3. Force HTTPS and enable HTTP/2. SampBuzz publishes no ports of its own.
 
-## 4. SampGuard
+## 4. SampGuard (optional)
+
+Skip this step if people will use SampBuzz's built-in accounts. You can add SampGuard later.
+
 
 1. Register a public client `sampbuzz-web` with PKCE.
 2. Set the redirect URI to `https://buzz.<domain>/auth/callback` and the post-logout URI to `https://buzz.<domain>`.
@@ -71,17 +74,18 @@ Social, Razorpay, WhatsApp, email and ad-account keys do **not** need to go in `
 AI=1 ./scripts/deploy.sh && docker compose exec ai-llm ollama pull qwen2.5:3b
 ```
 
-Create the first administrator. Use your `sub` from SampGuard: it is in your SampGuard profile or in the ID token.
+Create the first administrator:
 
 ```bash
 docker compose exec api node scripts/create-admin.js \
-  --sub "<your SampGuard sub>" --email kunal@frequentresearch.com \
-  --name "Kunal Sharma" --workspace "Frequent Research"
+  --email kunal@frequentresearch.com --name "Kunal Sharma" --workspace "Frequent Research"
 ```
 
-Then open `https://buzz.<domain>` and sign in.
+It prints a one-time link. Open it within 24 hours, choose your password, and sign in at `https://buzz.<domain>`. If you use SampGuard instead, add `--sub "<your SampGuard sub>"`; no link is printed then.
 
 ## 6. Connect everything (in the app, no developer)
+
+0. **Sign-up & login.** Choose who can sign up, add your company email domains for auto-approval, and copy the sign-up links for your website and WhatsApp. Set up **Email** in Connect apps first, so confirmation, reset and invite emails go out. Without Email, people still sign up; you approve them and share reset or invite links yourself.
 
 1. **Connect apps.** For each app, follow the steps, paste the keys and press **Test connection**:
    - Facebook & Instagram, LinkedIn, Google/YouTube
@@ -136,6 +140,8 @@ Rollback changes only the code. Schema changes are additive, so the data stays a
 | What you see | What to do |
 |---|---|
 | 502 from the proxy | `docker compose ps`. Is the `sampbuzz` gateway on `publicweb`? Run `docker network inspect publicweb`. |
+| Someone forgot their password | They use “Forgot password?” on the sign-in page. If Email is not set up: **Sign-up & login → All accounts → Reset password link**, then send it on WhatsApp. |
+| “Too many wrong passwords” | The account unlocks by itself after 15 minutes, or press **Unlock** in Sign-up & login. |
 | Sign-in loop / 401 | `OIDC_ISSUER`, `OIDC_JWKS_URI` and the SampGuard redirect URIs must match exactly (https, no trailing slash). |
 | "No SampBuzz access yet" | Run `create-admin.js` for that user, or add them under Team. |
 | Posts/jobs not running | `docker compose logs worker`. Check `REDIS_URL`. |

@@ -15,6 +15,8 @@ import { adsRouters } from '../src/routes/ads.js';
 import { designsRouter } from '../src/routes/designs.js';
 import { setupRouter, setupPublicRouter } from '../src/routes/setup.js';
 import { aiRouter } from '../src/routes/ai.js';
+import { localAuth, combinedVerifier } from '../src/auth/local.js';
+import { currentEnv } from '../src/lib/appkeys.js';
 import { createAppKeys } from '../src/lib/appkeys.js';
 import { createVault } from '../src/lib/vault.js';
 import crypto from 'node:crypto';
@@ -57,5 +59,11 @@ const paid = { get: async () => approvals, set: async (_w, id, v) => { approvals
 const appKeys = createAppKeys({ store, vault });
 await appKeys.load();
 const ads = adsRouters({ config, store, storageDir: mediaRoot, paid, vault });
-const app = createApp({ config, repo: createMemoryRepo(), verifyToken: createTokenVerifier({ issuer: ISS, audience: AUD, keySet: createLocalJWKSet({ keys: [jwk] }) }), resolveUser: async (c) => USERS[c.sub] || null, extra: { public: [ads.pub, setupPublicRouter({ appKeys, config, store })], authed: [ads.portal], workspace: [ads.admin, designsRouter({ store }), setupRouter({ appKeys, config, paid, store }), aiRouter({ store })] }, staticMediaDir: path.join(mediaRoot, 'media') });
+const DEV_VAULT = crypto.randomBytes(32).toString('base64');
+const auth = localAuth({ store, appBaseUrl: config.appBaseUrl, env: () => ({ ...currentEnv(), VAULT_KEY: DEV_VAULT }) });
+await store.col('authSettings').create({ key: 'global', signup: 'approval', verifyEmail: true, autoDomains: [], autoLevel: 'executive', workspaceId: 'w1', brand: 'SampBuzz', sso: true });
+// Built-in accounts resolve from the store (same shape as production resolveUser).
+const storeUser = async (c) => { const u = await store.col('users').findOne({ sub: c.sub }); if (!u) return null; const m = await store.col('orgMembers').find({ userId: u._id }); const a = await store.col('advUsers').find({ userId: u._id }); if (!m.length && !a.length) return null; return { id: String(u._id), name: c.name, email: c.email, isConsoleAdmin: false, memberships: m.map((x) => ({ workspaceId: String(x.workspaceId), level: x.level, organizationIds: x.organizationIds || [], permissions: {} })), advertisers: a.map((x) => ({ workspaceId: String(x.workspaceId), advertiserId: String(x.advertiserId), role: x.role })) }; };
+const verifyToken = combinedVerifier({ local: auth.verify, oidc: createTokenVerifier({ issuer: ISS, audience: AUD, keySet: createLocalJWKSet({ keys: [jwk] }) }) });
+const app = createApp({ config, repo: createMemoryRepo(), verifyToken, resolveUser: async (c) => USERS[c.sub] || storeUser(c), extra: { public: [auth.pub, ads.pub, setupPublicRouter({ appKeys, config, store })], authed: [ads.portal, auth.authed], workspace: [auth.admin, ads.admin, designsRouter({ store }), setupRouter({ appKeys, config, paid, store }), aiRouter({ store })] }, staticMediaDir: path.join(mediaRoot, 'media') });
 app.listen(PORT, () => console.log(`dev-stack API on :${PORT} — tokens in .dev-tokens.json`));

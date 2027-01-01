@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { memberMatches, compileQuery } from './audience.js';
 
-export const COLLECTIONS = ['websites', 'advertisers', 'advUsers', 'walletTx', 'creatives', 'campaigns', 'placements', 'daily', 'invoices', 'members', 'audiences', 'partners', 'links', 'clicks', 'settings', 'designs', 'designPrefs', 'appKeys', 'sends', 'payments', 'wsProfiles', 'socialPosts', 'clientSocial', 'oauthStates'];
+export const COLLECTIONS = ['websites', 'advertisers', 'advUsers', 'walletTx', 'creatives', 'campaigns', 'placements', 'daily', 'invoices', 'members', 'audiences', 'partners', 'links', 'clicks', 'settings', 'designs', 'designPrefs', 'appKeys', 'sends', 'payments', 'wsProfiles', 'socialPosts', 'clientSocial', 'oauthStates', 'accounts', 'authTokens', 'authSettings', 'users', 'orgMembers'];
 
 // ── Memory ────────────────────────────────────────────────────────────────────
 const get = (o, k) => k.split('.').reduce((x, p) => (x == null ? x : x[p]), o);
@@ -70,8 +70,9 @@ export function createMemoryAdsStore(seed = {}) {
 // ── MongoDB ───────────────────────────────────────────────────────────────────
 export async function createMongoAdsStore() {
   const M = await import('../models/ads.js');
-  const { Website } = await import('../models/index.js');
-  const MAP = { websites: Website, advertisers: M.Advertiser, advUsers: M.AdvertiserUser, walletTx: M.WalletTx, creatives: M.AdCreative, campaigns: M.AdCampaign, placements: M.AdPlacement, daily: M.AdDaily, invoices: M.AdInvoice, members: M.MemberProfile, audiences: M.Audience, partners: M.Partner, links: M.PartnerLink, clicks: M.PartnerClick, settings: M.SelfServeSettings, designs: M.Design, designPrefs: M.DesignPref, appKeys: M.AppKey, sends: M.MessageSend, payments: M.Payment, wsProfiles: M.WorkspaceProfile, socialPosts: M.SocialPost, clientSocial: M.ClientSocial, oauthStates: M.OAuthState };
+  const { Website, User, OrganizationMember } = await import('../models/index.js');
+  const Au = await import('../models/auth.js');
+  const MAP = { websites: Website, advertisers: M.Advertiser, advUsers: M.AdvertiserUser, walletTx: M.WalletTx, creatives: M.AdCreative, campaigns: M.AdCampaign, placements: M.AdPlacement, daily: M.AdDaily, invoices: M.AdInvoice, members: M.MemberProfile, audiences: M.Audience, partners: M.Partner, links: M.PartnerLink, clicks: M.PartnerClick, settings: M.SelfServeSettings, designs: M.Design, designPrefs: M.DesignPref, appKeys: M.AppKey, sends: M.MessageSend, payments: M.Payment, wsProfiles: M.WorkspaceProfile, socialPosts: M.SocialPost, clientSocial: M.ClientSocial, oauthStates: M.OAuthState, accounts: Au.LocalAccount, authTokens: Au.AuthToken, authSettings: Au.AuthSettings, users: User, orgMembers: OrganizationMember };
   const col = (name) => { const Md = MAP[name]; return {
     find: (f, { sort, limit } = {}) => { let q = Md.find(f); if (sort) q = q.sort(sort); if (limit) q = q.limit(limit); return q.lean(); },
     findOne: (f) => Md.findOne(f).lean(),

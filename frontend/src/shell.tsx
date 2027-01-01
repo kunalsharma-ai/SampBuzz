@@ -55,5 +55,5 @@ export const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" fill="non
 export const NAV_ICON: Record<string, string> = {
   '/': 'home', '/studio': 'studio', '/design': 'design', '/calendar': 'cal', '/media': 'media', '/campaigns': 'camp', '/accounts': 'plug', '/websites': 'globe', '/links': 'link', '/whatsapp': 'chat',
   '/ads': 'rocket', '/ads/campaigns': 'camp', '/ads/placements': 'layout', '/ads/creatives': 'image', '/ads/advertisers': 'wallet', '/ads/audiences': 'target', '/ads/partners': 'users', '/ads/selfserve': 'sliders', '/ads/reports': 'chart',
-  '/analytics': 'chart', '/creative': 'star', '/reports': 'report', '/automations': 'bolt', '/brand': 'palette', '/team': 'team', '/setup': 'key', '/integrations': 'plug', '/organizations': 'building', '/console': 'shield', '/guide': 'book',
+  '/analytics': 'chart', '/creative': 'star', '/reports': 'report', '/automations': 'bolt', '/brand': 'palette', '/team': 'team', '/setup': 'key', '/integrations': 'plug', '/organizations': 'building', '/console': 'shield', '/guide': 'book', '/access': 'team',
 };

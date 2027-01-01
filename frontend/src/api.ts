@@ -1,4 +1,4 @@
-import { getUser } from './auth';
+import { getToken } from './auth';
 
 export class ApiError extends Error {
   constructor(public status: number, public body: unknown) { super(`API ${status}`); }
@@ -9,11 +9,11 @@ export const setWorkspace = (id: string) => { workspaceId = id; sessionStorage.s
 export const getWorkspace = () => workspaceId;
 
 export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
-  const user = await getUser();
+  const token = await getToken();
   const res = await fetch(`/api/v1${path}`, {
     ...init,
     method: init.method || (init.json !== undefined ? 'POST' : 'GET'),
-    headers: { 'Content-Type': 'application/json', ...(user ? { Authorization: `Bearer ${user.access_token}` } : {}), ...(workspaceId ? { 'X-Workspace-Id': workspaceId } : {}), ...init.headers },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(workspaceId ? { 'X-Workspace-Id': workspaceId } : {}), ...init.headers },
     body: init.json !== undefined ? JSON.stringify(init.json) : init.body,
   });
   const body = res.status === 204 ? null : await res.json().catch(() => null);
@@ -33,10 +33,10 @@ export interface Summary { organizations: number; published: number; scheduled: 
 
 // Raw upload (streams the file body; the API dedupes by SHA-256).
 export async function uploadMedia(file: File, organizationId: string, folder = '') {
-  const user = await getUser();
+  const token = await getToken();
   const res = await fetch(`/api/v1/media?organizationId=${encodeURIComponent(organizationId)}&folder=${encodeURIComponent(folder)}`, {
     method: 'POST', body: file,
-    headers: { 'Content-Type': file.type, 'X-Filename': encodeURIComponent(file.name), 'X-Workspace-Id': workspaceId, ...(user ? { Authorization: `Bearer ${user.access_token}` } : {}) },
+    headers: { 'Content-Type': file.type, 'X-Filename': encodeURIComponent(file.name), 'X-Workspace-Id': workspaceId, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, body);
@@ -45,16 +45,16 @@ export async function uploadMedia(file: File, organizationId: string, folder = '
 
 // POST that returns a file (design PDF/MP4): fetch → blob.
 export async function postBlob(path: string, body: BodyInit, contentType = 'application/json'): Promise<Blob> {
-  const user = await getUser();
-  const res = await fetch(`/api/v1${path}`, { method: 'POST', body, headers: { 'Content-Type': contentType, 'X-Workspace-Id': workspaceId, ...(user ? { Authorization: `Bearer ${user.access_token}` } : {}) } });
+  const token = await getToken();
+  const res = await fetch(`/api/v1${path}`, { method: 'POST', body, headers: { 'Content-Type': contentType, 'X-Workspace-Id': workspaceId, ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
   return res.blob();
 }
 
 // Authenticated file download (reports): fetch → blob → object URL.
 export async function download(path: string, filename: string) {
-  const user = await getUser();
-  const res = await fetch(`/api/v1${path}`, { headers: { 'X-Workspace-Id': workspaceId, ...(user ? { Authorization: `Bearer ${user.access_token}` } : {}) } });
+  const token = await getToken();
+  const res = await fetch(`/api/v1${path}`, { headers: { 'X-Workspace-Id': workspaceId, ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   if (!res.ok) throw new ApiError(res.status, null);
   const url = URL.createObjectURL(await res.blob());
   const a = Object.assign(document.createElement('a'), { href: url, download: filename });

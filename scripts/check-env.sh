@@ -12,7 +12,9 @@ while IFS= read -r line || [ -n "$line" ]; do
 done < .env
 fail=0
 need() { for k in "$@"; do if [ -z "${!k:-}" ]; then echo "✗ $k is empty"; fail=1; fi; done; }
-need NODE_ENV MONGO_URI REDIS_URL OIDC_ISSUER OIDC_AUDIENCE OIDC_JWKS_URI VITE_OIDC_AUTHORITY VITE_OIDC_CLIENT_ID VAULT_KEY TRACKING_SECRET PUBLIC_BASE_URL APP_BASE_URL
+need NODE_ENV MONGO_URI REDIS_URL VAULT_KEY TRACKING_SECRET PUBLIC_BASE_URL APP_BASE_URL
+# SampGuard is optional (built-in sign-in works without it) — but if one half is set, both must be.
+if [ -n "${OIDC_ISSUER:-}" ] || [ -n "${VITE_OIDC_AUTHORITY:-}" ]; then need OIDC_ISSUER OIDC_JWKS_URI VITE_OIDC_AUTHORITY VITE_OIDC_CLIENT_ID; else echo "• SampGuard not set — people sign in with built-in accounts (Sign-up & login page)"; fi
 [ "${NODE_ENV:-}" = production ] || { echo "✗ NODE_ENV must be production"; fail=1; }
 if [ -n "${VAULT_KEY:-}" ] && [ "$(printf %s "$VAULT_KEY" | base64 -d 2>/dev/null | wc -c)" -ne 32 ]; then echo "✗ VAULT_KEY must be 32 bytes, base64 (openssl rand -base64 32)"; fail=1; fi
 [ "${#TRACKING_SECRET}" -ge 32 ] || { echo "✗ TRACKING_SECRET must be at least 32 characters (openssl rand -hex 32)"; fail=1; }

@@ -9,6 +9,7 @@ import { mediaRouter } from './routes/media.js';
 import { operationsRouter } from './routes/operations.js';
 import { createMongoRepo } from './repo/mongo.js';
 import { createTokenVerifier } from './auth/oidc.js';
+import { localAuth, combinedVerifier } from './auth/local.js';
 import { createConnection, createQueueApi } from './publishing/queue.js';
 import { createApp } from './app.js';
 import { adsRouters } from './routes/ads.js';
@@ -38,6 +39,10 @@ const paidApprovals = {
 };
 const ads = adsRouters({ config, store: adsStore, storageDir: config.storageDir, mediaPublicBase: config.mediaPublicBase, paid: paidApprovals, vault });
 
+// Built-in sign-up / sign-in / forgot password (Sign-up & login page), alongside SampGuard when configured.
+const auth = localAuth({ store: adsStore, appBaseUrl: config.appBaseUrl, audit: (e) => AuditLog.create(e).catch(() => {}) });
+const verifyToken = combinedVerifier({ local: auth.verify, oidc: config.oidc.issuer && config.oidc.jwksUri ? createTokenVerifier(config.oidc) : null });
+
 // Map SampGuard subject → SampBuzz user (created on first sign-in; memberships granted by admins).
 async function resolveUser(claims) {
   const user = await User.findOneAndUpdate({ sub: claims.sub }, { $set: { email: claims.email, name: claims.name, lastLoginAt: new Date() } }, { upsert: true, new: true }).lean();
@@ -50,14 +55,14 @@ async function resolveUser(claims) {
 }
 
 const app = createApp({
-  config, repo: createMongoRepo(), resolveUser, verifyToken: createTokenVerifier(config.oidc),
+  config, repo: createMongoRepo(), resolveUser, verifyToken,
   enqueue: queueApi.enqueue,
   isPaidApproved: async (ws, platform) => !!(await Workspace.findById(ws, { features: 1 }).lean())?.features?.[`paid:${platform}`],
   staticMediaDir: path.join(config.storageDir, 'media'),
   extra: {
-    public: [oauth.pub, ads.pub, setupPublicRouter({ appKeys, config, store: adsStore })],
-    authed: [consoleRouter(), ads.portal],
-    workspace: [adminRouter({ vault, keyId: config.vault.keyId }), oauth.authed, mediaRouter({ storageDir: config.storageDir, queueApi }), operationsRouter({ config, vault, queueApi, storageDir: config.storageDir }), ads.admin, designsRouter({ store: adsStore }), setupRouter({ appKeys, config, paid: paidApprovals, audit, store: adsStore }), aiRouter({ store: adsStore })],
+    public: [auth.pub, oauth.pub, ads.pub, setupPublicRouter({ appKeys, config, store: adsStore })],
+    authed: [consoleRouter(), ads.portal, auth.authed],
+    workspace: [adminRouter({ vault, keyId: config.vault.keyId }), oauth.authed, mediaRouter({ storageDir: config.storageDir, queueApi }), operationsRouter({ config, vault, queueApi, storageDir: config.storageDir }), ads.admin, designsRouter({ store: adsStore }), setupRouter({ appKeys, config, paid: paidApprovals, audit, store: adsStore }), aiRouter({ store: adsStore }), auth.admin],
   },
 });
 app.listen(config.port, () => console.log(`SampBuzz API listening on :${config.port}`));

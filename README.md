@@ -74,7 +74,7 @@ The full step-by-step guide is **[docs/DEPLOY.md](docs/DEPLOY.md)**. In short:
 ```bash
 cp .env.example .env && chmod 600 .env && nano .env   # then: ./scripts/check-env.sh
 ./scripts/deploy.sh                                   # check → back up → build → start → health check (auto-rollback)
-docker compose exec api node scripts/create-admin.js --sub "<SampGuard sub>" --email you@frequentresearch.com --name "Kunal Sharma"
+docker compose exec api node scripts/create-admin.js --email you@frequentresearch.com --name "Kunal Sharma"   # prints a link to choose your password
 ```
 
 | Script | What it does |
@@ -83,9 +83,41 @@ docker compose exec api node scripts/create-admin.js --sub "<SampGuard sub>" --e
 | `scripts/deploy.sh [ref]` | Backup → pull → build → start → `/healthz`; rolls back by itself if unhealthy. `AI=1` also starts the AI models |
 | `scripts/backup.sh` / `restore.sh` | MongoDB + media backups (keeps 14) and a confirmed restore |
 | `scripts/rollback.sh [ref]` | Code-only rollback to a previous version |
-| `backend/scripts/create-admin.js` | First Console Administrator + workspace, with no mongo shell needed |
+| `backend/scripts/create-admin.js` | First Console Administrator + workspace, with no mongo shell needed. Prints a one-time link to choose the password (or use `--sub` for SampGuard) |
 
 Only the `sampbuzz` gateway joins `publicweb`. Your reverse proxy terminates HTTPS and forwards `buzz.<domain>` and `go.frequentresearch.com` to it. Social, payment, messaging and ad keys are added in the app under **Connect apps**, not in `.env`.
+
+## Sign-up, sign-in and forgot password (built in)
+
+SampBuzz has its own accounts, so no developer is needed to add people. Admins run everything from the **Sign-up & login** page.
+
+**Who can sign up.** Admins pick one of three rules:
+- an admin approves every sign-up
+- advertisers join instantly after confirming their email
+- invite only
+
+**Auto-approval.** Staff with your company email domains can join automatically as Executive or Manager.
+
+**What people do themselves:**
+- confirm their email
+- reset a forgotten password with a link that works once for 30 minutes
+- change their password from the avatar menu
+
+**What admins can do:**
+- approve or reject sign-ups, giving team access or advertiser access
+- send invite links (7 days, one use)
+- create password-reset links to share on WhatsApp when Email isn't set up
+- unlock an account (it locks for 15 minutes after 5 wrong passwords)
+- switch an account off, which ends all its sessions at once
+
+**Security:**
+- Passwords are hashed with scrypt.
+- Sessions are signed tokens; a password reset or switching an account off signs out every device.
+- Only hashes of one-time links are stored.
+- Answers never reveal whether an email has an account.
+- Attempts are rate-limited.
+
+SampGuard single sign-on still works alongside this when configured. Code: `backend/src/auth/local.js`, `frontend/src/pages/Auth.tsx`, `frontend/src/pages/Access.tsx`. Tests: `backend/test/auth.test.js`.
 
 ## Feature guide and (i) help
 

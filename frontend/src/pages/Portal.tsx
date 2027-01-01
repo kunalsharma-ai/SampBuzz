@@ -6,6 +6,8 @@ import { api, download } from '../api';
 import { Logo, SkinPicker, Splash } from '../shell';
 import { useApi } from '../hooks';
 import { Badge, Empty, Err, InfoTip, errText, fmt, when } from '../ui';
+import { ChangePassword } from './Access';
+import { usingLocal } from '../auth';
 import { AudienceBuilder, Chips, Kpis, ZONE_LABEL, inr, micros, type ReportSet } from '../ads/shared';
 
 interface MyAdv { _id: string; name: string; plan: string; status: string; walletRupees: number; freeTrialLeft?: number; role: string }
@@ -16,6 +18,7 @@ const statusText = (s: string) => ({ pending_review: 'In review', pending: 'In r
 const toDataUrl = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(f); });
 
 export default function Portal({ name, onSignOut }: { name?: string; onSignOut: () => void }) {
+  const [pwOpen, setPwOpen] = useState(false);
   const me = useApi<MyAdv[]>('/portal/me');
   const [adv, setAdv] = useState('');
   const [tab, setTab] = useState(() => (new URLSearchParams(location.search).has('social_pick') || new URLSearchParams(location.search).has('social_error') ? 'social' : 'over'));
@@ -24,7 +27,7 @@ export default function Portal({ name, onSignOut }: { name?: string; onSignOut: 
   return (
     <div className="portal">
       <Splash /><header className="ptop"><div className="row"><Logo size={40} /><div><b>{a?.name || 'Advertiser portal'}</b><div className="small" style={{ opacity: 0.85 }}>SampBuzz advertiser portal{name ? ` · ${name}` : ''}</div></div></div>
-        <div className="row">{(me.data?.length || 0) > 1 && <select className="btn" aria-label="Advertiser" value={adv} onChange={(e) => setAdv(e.target.value)}>{me.data!.map((x) => <option key={x._id} value={x._id}>{x.name}</option>)}</select>}<span className="me"><SkinPicker /></span><button className="btn" onClick={onSignOut}>Sign out</button></div></header>
+        <div className="row">{(me.data?.length || 0) > 1 && <select className="btn" aria-label="Advertiser" value={adv} onChange={(e) => setAdv(e.target.value)}>{me.data!.map((x) => <option key={x._id} value={x._id}>{x.name}</option>)}</select>}<span className="me"><SkinPicker /></span>{usingLocal() && <button className="btn" onClick={() => setPwOpen(true)}>Password</button>}<button className="btn" onClick={onSignOut}>Sign out</button></div></header>{pwOpen && <ChangePassword onClose={() => setPwOpen(false)} />}
       <main>
         <Err e={me.error} />
         {!adv ? <Empty>Loading your account…</Empty> : <>
