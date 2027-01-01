@@ -415,7 +415,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     const raw = await store.countAudience(req.workspaceId, q);
     res.status(201).json(await C('audiences').create(W(req, { name, query: q, sensitive: q.sensitive, size: raw.total, reach: { web: raw.web, email: raw.email, wa: raw.wa }, countedAt: new Date(), createdBy: req.user.id })));
   }));
-  // Member profile sync from MADP / SampConnect (opaque ids + profile answers + consent only).
+  // Member profile sync from MADP (opaque ids + profile answers + consent only).
   const memberZ = z.object({ source: z.enum(Object.keys(SOURCES)), memberRef: z.string().min(4).max(80), email: z.string().email().max(200).optional(), phone: z.string().regex(/^\+?[1-9]\d{7,14}$/).optional(), attrs: z.record(z.union([z.string().max(100), z.number(), z.array(z.string().max(100)).max(50)])).default({}), consent: z.object({ offers: z.boolean(), email: z.boolean().optional(), whatsapp: z.boolean().optional(), health: z.boolean().optional() }), reach: z.object({ web: z.boolean().optional(), email: z.boolean().optional(), wa: z.boolean().optional() }).default({}) });
   admin.post('/ads/audiences/members/import', wrap(async (req, res) => {
     if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });

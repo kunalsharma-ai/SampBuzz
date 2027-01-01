@@ -70,7 +70,7 @@ Notes:
   approved there; member profiles must be synced with the same attribute ids (`c.gender`, `t2o.<key>`, …).
 - **MyFrequentRewards adults are incomplete** in the export (33 questions). Download the full bank from
   MADP (Question bank → MFR → Import and export → Download bank) and re-run the script.
-- **SampConnect** has no export yet; it uses 5 provisional B2B filters until its bank is added.
+- **SampConnect** has no question bank of its own: every panel member automatically gets a SampConnect account whose profile is filled from the same T2O / MFR / MHO answers. It is therefore not a separate audience source — targeting the panels covers SampConnect users without counting anyone twice.
 - Sensitive filters (health, tobacco/alcohol, patient and caregiver health answers) and the patient and
   caregiver panels themselves are agency-only, need explicit health consent and a 500-member minimum.
 
@@ -116,15 +116,15 @@ and refuses to run when `NODE_ENV=production`.
 Your site's server signs the logged-in member's opaque id with the site's `memberSecret`
 (`signMemberRef` in `backend/src/ads/security.js` shows the exact format) and puts it on the script
 tag as `data-member="..."`. SampBuzz checks the signature and whether that member is in the
-campaign's audience. Names, emails and phone numbers never go to SampBuzz or the browser.
+campaign's audience. Names never go to SampBuzz; email and phone are imported only for members who opted in to that channel, stored encrypted and never shown in the browser.
 
-### Syncing panel profiles (MADP, SampConnect)
+### Syncing panel profiles (MADP)
 
 `POST /api/v1/ads/audiences/members/import` with up to 5,000 members per call:
 `{ source, memberRef, attrs, consent: { offers, email, whatsapp, health }, reach: { web, email, wa } }`.
 Only attribute ids from the catalog are accepted (`GET /api/v1/ads/audiences/catalog`). Members
 without `consent.offers` are never counted or targeted; health attributes also need `consent.health`.
-**Action needed:** map MADP's and SampConnect's real profile questions to the catalog ids.
+**Action needed:** map MADP's profile questions to the catalog ids (SampConnect needs no separate mapping).
 
 ## Money
 

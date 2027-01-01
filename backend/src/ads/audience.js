@@ -14,22 +14,19 @@ import { fileURLToPath } from 'node:url';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'catalog');
 const RAWCAT = JSON.parse(fs.readFileSync(path.join(DIR, 'catalog.json'), 'utf8'));
-export const SOURCES = { t2o: 'Turn2Opinion', mfr: 'MyFrequentRewards', mhoh: 'MHO · Healthcare professionals', mhop: 'MHO · Patients', mhoc: 'MHO · Caregivers', sc: 'SampConnect' };
-export const CLIENT_SOURCES = ['t2o', 'mfr', 'mhoh', 'sc']; // patient/caregiver panel membership is itself health data
+export const SOURCES = { t2o: 'Turn2Opinion', mfr: 'MyFrequentRewards', mhoh: 'MHO · Healthcare professionals', mhop: 'MHO · Patients', mhoc: 'MHO · Caregivers' };
+// SampConnect has no question bank of its own: every panel member gets a SampConnect account and their
+// SampConnect profile is filled from the same panel answers (T2O / MFR / MHO). So SampConnect is not a
+// separate audience source — targeting a panel already covers those people, with no double counting.
+export const CLIENT_SOURCES = ['t2o', 'mfr', 'mhoh']; // patient/caregiver panel membership is itself health data
 export const MIN_AUDIENCE = 100, MIN_SENSITIVE = 500;
-
-// SampConnect's question bank has not been provided yet; these provisional B2B attributes are
-// used for SampConnect until its export is added to the build script.
-const SC = [['lvl', 'Job level', ['C-suite / Owner', 'VP / Director', 'Manager', 'Senior individual contributor', 'Entry level']], ['fn', 'Job function', ['IT', 'Sales', 'Operations', 'Finance', 'Marketing', 'HR', 'Procurement', 'Customer service', 'R&D', 'Legal']], ['ind', 'Industry', ['IT & software', 'BFSI', 'Manufacturing', 'Retail & e-commerce', 'Healthcare & pharma', 'FMCG', 'Education', 'Telecom', 'Automotive', 'Government']], ['csz', 'Company size', ['1–10', '11–50', '51–200', '201–1,000', '1,001–5,000', '5,000+']], ['dm', 'Buying authority', ['Software / SaaS', 'IT hardware', 'Cloud & security', 'Marketing services', 'HR & payroll tech', 'Travel', 'Office supplies', 'Fleet & vehicles']]]
-  .map(([k, label, o]) => ({ id: `sc.${k}`, key: k, panel: 'sc', section: 'professional (provisional)', label, question: label, type: 'multi', multiple: true, options: o.map((x) => [x, x]), sensitive: false }));
 
 const title = (s) => String(s || 'other').replace(/\b\w/g, (c) => c.toUpperCase());
 const ALL = [
   ...RAWCAT.common.map((c) => ({ ...c, section: 'Common (all panels)' })),
   ...RAWCAT.attributes.map((a) => ({ ...a, panels: [a.panel] })),
-  ...SC.map((a) => ({ ...a, panels: ['sc'] })),
 ];
-for (const c of ALL) if (c.id.startsWith('c.') && ['c.gender', 'c.country', 'c.state', 'c.city', 'c.pin', 'c.age'].includes(c.id)) c.panels = [...new Set([...c.panels, 'sc', 'mfr'])];
+for (const c of ALL) if (c.id.startsWith('c.') && ['c.gender', 'c.country', 'c.state', 'c.city', 'c.pin', 'c.age'].includes(c.id)) c.panels = [...new Set([...c.panels, 'mfr'])];
 export const ATTR = Object.fromEntries(ALL.map((a) => [a.id, a]));
 
 // Catalog for the UI, grouped: Common first, then each panel's sections.

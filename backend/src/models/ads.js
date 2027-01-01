@@ -90,11 +90,11 @@ export const AdInvoice = mk('AdInvoice', new Schema({
   status: { type: String, enum: ['due', 'paid', 'void'], default: 'due' },
 }, opts), 'ad_invoices');
 
-// ── Audiences: consented member profiles synced from MADP and SampConnect ──────────
+// ── Audiences: consented panel member profiles synced from MADP (SampConnect profiles mirror these) ──
 // Only opaque member references are stored here; names, phone numbers and emails stay in the
 // source systems. Advertisers only ever receive counts.
 export const MemberProfile = mk('MemberProfile', new Schema({
-  ...tenant, source: { type: String, enum: ['t2o', 'mfr', 'b2b', 'mhoh', 'mhop', 'sc'], required: true, index: true },
+  ...tenant, source: { type: String, enum: ['t2o', 'mfr', 'mhoh', 'mhop', 'mhoc'], required: true, index: true },
   memberRef: { type: String, required: true }, attrs: { type: Schema.Types.Mixed, default: {} },
   consent: { offers: { type: Boolean, default: false }, email: Boolean, whatsapp: Boolean, health: Boolean },
   reach: { web: Boolean, email: Boolean, wa: Boolean },

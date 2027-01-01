@@ -347,13 +347,13 @@ export function Audiences() {
   const auds = useApi<{ _id: string; name: string; size?: number; reach?: { web: number; email: number; wa: number }; sensitive?: boolean; ownerAdvertiserId?: string; createdAt: string }[]>('/ads/audiences');
   const [toast, show] = useToast();
   return (
-    <Page title="Audience builder" sub="Target consented members of Turn2Opinion, MyFrequentRewards, MyHealthOpinions and SampConnect by their profile answers. Counts only — no member data ever reaches an advertiser.">
+    <Page title="Audience builder" sub="Target consented members of Turn2Opinion, MyFrequentRewards and MyHealthOpinions by their profile answers (their SampConnect profiles use the same answers). Counts only — no member data ever reaches an advertiser.">
       <Toast msg={toast} />
       <AudienceBuilder catalogPath="/ads/audiences/catalog" countPath="/ads/audiences/count" optionsPath="/ads/audiences/options" onSave={async (name, query) => { await api('/ads/audiences', { json: { name, query } }); show('Audience saved'); void auds.reload(); }} />
       <div className="card scroll" style={{ marginTop: 16 }}><h2>Saved audiences</h2>
         <table><thead><tr><th>Audience</th><th className="n">Members</th><th className="n">Website</th><th className="n">Email</th><th className="n">WhatsApp</th><th>Saved</th></tr></thead><tbody>{(auds.data || []).map((a) => <tr key={a._id}><td><b>{a.name}</b>{a.sensitive && <> <span className="badge b-warn">Health</span></>}{a.ownerAdvertiserId && <div className="small muted">Saved by a client</div>}</td><td className="n">{fmt(a.size ?? 0)}</td><td className="n">{fmt(a.reach?.web ?? 0)}</td><td className="n">{fmt(a.reach?.email ?? 0)}</td><td className="n">{fmt(a.reach?.wa ?? 0)}</td><td className="small">{when(a.createdAt)}</td></tr>)}</tbody></table>
         {!auds.data?.length && <Empty>No saved audiences yet.</Empty>}
-        <p className="small muted">Member profiles are synced from MADP and SampConnect (opaque ids, answers and consent only). Teen panels, ethnicity, religion and disability are never used.</p>
+        <p className="small muted">Member profiles are synced from MADP (opaque ids, answers and consent; email/phone only for opted-in channels, stored encrypted). Teen panels, ethnicity, religion and disability are never used.</p>
       </div>
     </Page>
   );
