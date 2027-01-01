@@ -2,9 +2,9 @@
 // resize-for-all, bulk designs from CSV, live data blocks, animation and video, client-editable parts,
 // comments and approval, exports, and "use as ad creative". AI tools are off unless an admin enables them.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api } from '../api';
+import { api, postBlob, uploadMedia } from '../api';
 import { useApi } from '../hooks';
-import { Badge, Empty, Err, Page, errText, when } from '../ui';
+import { Badge, Empty, Err, OrgSelect, Page, errText, when } from '../ui';
 import * as Eng from '../design/engine';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -288,21 +288,30 @@ function Play({ doc, onClose }: { doc: Doc; onClose: () => void }) {
   const raf = useRef(0);
   const [scene, setScene] = useState(1);
   const sc = Math.min(1, 700 / Math.max(doc.W, doc.H));
-  const run = async (cv: HTMLCanvasElement, s: number, done: () => void) => { const bs = doc.pages.map((p: any) => build(doc, p)); await document.fonts?.ready; await Promise.all(bs.flatMap((bb: any) => bb.L.filter((l: Layer) => l.t === 'img' && l.src).map((l: Layer) => E.loadImg(l.src)))); const ctx = cv.getContext('2d')!; const t0 = performance.now(), D = doc.dur; const anim = bs.some((bb: any) => bb.L.some((l: Layer) => l.anim && l.anim !== 'none')); const step = (now: number) => { const t = (now - t0) / 1000, i = Math.floor(t / D); if (i >= bs.length) { done(); return; } setScene(i + 1); ctx.clearRect(0, 0, cv.width, cv.height); E.drawDoc(ctx, bs[i], s, anim ? t - i * D : null, D); raf.current = requestAnimationFrame(step); }; raf.current = requestAnimationFrame(step); };
+  const run = async (cv: HTMLCanvasElement, s: number, done: () => void) => { const bs = doc.pages.map((p: any) => build(doc, p)); await document.fonts?.ready; await Promise.all(bs.flatMap((bb: any) => bb.L.filter((l: Layer) => l.t === 'img' && l.src).map((l: Layer) => E.loadImg(l.src)))); const ctx = cv.getContext('2d')!; const t0 = performance.now(), D = doc.dur; const anim = bs.some((bb: any) => bb.L.some((l: Layer) => l.anim && l.anim !== 'none')); const step = (now: number) => { const t = Math.max(0, (now - t0) / 1000), i = Math.floor(t / D); /* rAF time can be a hair before t0 */ if (i >= bs.length) { done(); return; } setScene(i + 1); ctx.clearRect(0, 0, cv.width, cv.height); E.drawDoc(ctx, bs[i], s, anim ? t - i * D : null, D); raf.current = requestAnimationFrame(step); }; raf.current = requestAnimationFrame(step); };
   useEffect(() => { if (ref.current) void run(ref.current, sc, () => undefined); return () => cancelAnimationFrame(raf.current); }, []);
-  const record = () => { const cv = document.createElement('canvas'); const s = Math.min(1, 1280 / Math.max(doc.W, doc.H)); cv.width = Math.round((doc.W * s) / 2) * 2; cv.height = Math.round((doc.H * s) / 2) * 2; let rec: MediaRecorder; try { rec = new MediaRecorder(cv.captureStream(30), { mimeType: 'video/webm' }); } catch { alert('This browser cannot record video. MP4 export runs on the server.'); return; } const ch: Blob[] = []; rec.ondataavailable = (e) => e.data.size && ch.push(e.data); rec.onstop = () => E.dl(URL.createObjectURL(new Blob(ch, { type: 'video/webm' })), `${E.slug(doc.name)}.webm`); rec.start(); void run(cv, s, () => rec.stop()); };
-  return <Modal title={`Preview · page ${scene} of ${doc.pages.length}`} onClose={onClose}><div style={{ display: 'grid', placeItems: 'center' }}><canvas ref={ref} width={Math.round(doc.W * sc)} height={Math.round(doc.H * sc)} style={{ maxWidth: '100%', borderRadius: 10, boxShadow: '0 12px 30px #0003' }} /></div><div className="row" style={{ marginTop: 12 }}><button className="btn" onClick={() => { cancelAnimationFrame(raf.current); if (ref.current) void run(ref.current, sc, () => undefined); }}>Replay</button><button className="btn p" onClick={record}>Download video (WebM)</button></div></Modal>;
+  const [vbusy, setVbusy] = useState('');
+  const record = (mp4 = false) => { const cv = document.createElement('canvas'); const s = Math.min(1, 1280 / Math.max(doc.W, doc.H)); cv.width = Math.round((doc.W * s) / 2) * 2; cv.height = Math.round((doc.H * s) / 2) * 2; let rec: MediaRecorder; try { rec = new MediaRecorder(cv.captureStream(30), { mimeType: 'video/webm' }); } catch { alert('This browser cannot record video. MP4 export runs on the server.'); return; } const ch: Blob[] = []; rec.ondataavailable = (e) => e.data.size && ch.push(e.data); rec.onstop = async () => { const webm = new Blob(ch, { type: 'video/webm' }); if (!mp4) { E.dl(URL.createObjectURL(webm), `${E.slug(doc.name)}.webm`); setVbusy(''); return; } setVbusy('Converting to MP4…'); try { E.dl(URL.createObjectURL(await postBlob('/designs/mp4', webm, 'video/webm')), `${E.slug(doc.name)}.mp4`); setVbusy(''); } catch (e) { setVbusy(errText(e)); } }; setVbusy('Recording…'); rec.start(); void run(cv, s, () => rec.stop()); };
+  return <Modal title={`Preview · page ${scene} of ${doc.pages.length}`} onClose={onClose}><div style={{ display: 'grid', placeItems: 'center' }}><canvas ref={ref} width={Math.round(doc.W * sc)} height={Math.round(doc.H * sc)} style={{ maxWidth: '100%', borderRadius: 10, boxShadow: '0 12px 30px #0003' }} /></div><div className="row" style={{ marginTop: 12 }}><button className="btn" onClick={() => { cancelAnimationFrame(raf.current); if (ref.current) void run(ref.current, sc, () => undefined); }}>Replay</button><button className="btn p" disabled={!!vbusy && vbusy.endsWith('…')} onClick={() => record(true)}>Download MP4</button><button className="btn" disabled={!!vbusy && vbusy.endsWith('…')} onClick={() => record(false)}>WebM</button>{vbusy && <span className="small muted">{vbusy}</span>}</div></Modal>;
 }
 
 function Export({ doc, onClose }: { doc: Doc; onClose: () => void }) {
   const [fmtSel, setFmt] = useState('png');
   const [all, setAll] = useState(doc.pages.length > 1);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
   const go = async () => {
     const pages = all ? doc.pages.map((_: any, i: number) => i) : [doc.pg];
+    if (fmtSel === 'pdf') {
+      setBusy(true); setErr('');
+      try { const imgs: string[] = []; for (const i of doc.pages.map((_: any, k: number) => k)) { const c = await E.toCanvas(build(doc, doc.pages[i]), 2480); imgs.push(c.toDataURL('image/jpeg', 0.9)); } const blob = await postBlob('/designs/pdf', JSON.stringify({ name: doc.name, W: doc.W, H: doc.H, pages: imgs })); E.dl(URL.createObjectURL(blob), `${E.slug(doc.name)}.pdf`); onClose(); }
+      catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+      return;
+    }
     for (const i of pages) { const bb = build(doc, doc.pages[i]); const nm = E.slug(doc.name) + (pages.length > 1 ? '-' + (i + 1) : ''); if (fmtSel === 'svg') E.dl(URL.createObjectURL(new Blob([svg(bb, bb.W)], { type: 'image/svg+xml' })), nm + '.svg'); else { const c = await E.toCanvas(bb, 4000); E.dl(c.toDataURL(fmtSel === 'jpg' ? 'image/jpeg' : 'image/png', 0.92), `${nm}.${fmtSel}`); } await new Promise((r) => setTimeout(r, 200)); }
     onClose();
   };
-  return <Modal title="Export" onClose={onClose}><div className="row">{[['png', 'PNG'], ['jpg', 'JPG'], ['svg', 'SVG']].map(([k, l]) => <button key={k} className={`chip ${fmtSel === k ? 'on' : ''}`} onClick={() => setFmt(k)}>{l}</button>)}</div><label className="row small" style={{ marginTop: 10 }}><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> All {doc.pages.length} pages</label><p className="small muted">Video: use ▶ Play. Print-ready PDF and MP4 are rendered on the server (coming in the delivery phase).</p><button className="btn p" onClick={() => void go()}>Download</button></Modal>;
+  return <Modal title="Export" onClose={onClose}><div className="row">{[['png', 'PNG'], ['jpg', 'JPG'], ['svg', 'SVG'], ['pdf', 'PDF (print)']].map(([k, l]) => <button key={k} className={`chip ${fmtSel === k ? 'on' : ''}`} onClick={() => setFmt(k)}>{l}</button>)}</div><label className="row small" style={{ marginTop: 10 }}><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> All {doc.pages.length} pages</label><p className="small muted">PDF puts every page in one file at the design's size (A4 designs print as A4). Video: use ▶ Play → MP4.</p><Err e={err} /><button className="btn p" disabled={busy} onClick={() => void go()}>{busy ? 'Making PDF…' : 'Download'}</button></Modal>;
 }
 
 function Use({ doc, id, onClose, say }: { doc: Doc; id?: string; onClose: () => void; say: (m: string) => void }) {
@@ -310,10 +319,13 @@ function Use({ doc, id, onClose, say }: { doc: Doc; id?: string; onClose: () => 
   const [adv, setAdv] = useState('');
   const [err, setErr] = useState('');
   const asCreative = async () => { setErr(''); try { const bb = build(doc, doc.pages[doc.pg]); const c = await E.toCanvas(bb, 1600); const C = doc.pages[doc.pg].C; await api('/ads/creatives', { json: { advertiserId: adv, name: doc.name, type: 'image', dataUrl: c.toDataURL('image/png'), width: c.width, height: c.height, headline: C.headline?.slice(0, 90), cta: C.cta?.slice(0, 30), source: 'design_editor' } }); say('Added to Ad creatives for review'); onClose(); } catch (e) { setErr(errText(e)); } };
+  const [org, setOrg] = useState('');
+  const [sending, setSending] = useState(false);
+  const toStudio = async () => { setErr(''); setSending(true); try { const bb = build(doc, doc.pages[doc.pg]); const c = await E.toCanvas(bb, 2160); const blob: Blob = await new Promise((r) => c.toBlob((b: Blob | null) => r(b!), 'image/png')); const m = await uploadMedia(new File([blob], `${E.slug(doc.name)}.png`, { type: 'image/png' }), org, 'Designs'); window.location.assign(`/studio?org=${encodeURIComponent(org)}&media=${encodeURIComponent(m._id)}&caption=${encodeURIComponent(doc.pages[doc.pg].C?.headline || '')}`); } catch (e) { setErr(errText(e)); setSending(false); } };
   const clientTpl = async () => { if (!id) return setErr('Save the design first'); try { await api(`/designs/${id}`, { method: 'PUT', json: { clientTemplate: true } }); say('Saved as a client template — clients can edit only the unlocked parts'); onClose(); } catch (e) { setErr(errText(e)); } };
   return <Modal title="Use this design" onClose={onClose}><Err e={err} />
     <div className="card" style={{ marginBottom: 10 }}><b>Use as an ad creative</b><p className="small muted">Goes to Ad creatives for review, ready for any campaign.</p><div className="row"><select className="btn" aria-label="Advertiser" value={adv} onChange={(e) => setAdv(e.target.value)}><option value="">Advertiser…</option>{(advs.data || []).map((a) => <option key={a._id} value={a._id}>{a.name}</option>)}</select><button className="btn p" disabled={!adv} onClick={() => void asCreative()}>Add as creative</button></div></div>
-    <div className="card" style={{ marginBottom: 10 }}><b>Publish to social & websites</b><p className="small muted">Download the size you need, then attach it in Content Studio. Direct hand-off to the publisher comes with the delivery phase.</p><a className="btn" href="/studio">Open Content Studio</a></div>
+    <div className="card" style={{ marginBottom: 10 }}><b>Publish to social & websites</b><p className="small muted">Saves this page to the Media Library and opens Content Studio with it attached, ready to schedule to every channel.</p><div className="row"><OrgSelect value={org} onChange={setOrg} /><button className="btn p" disabled={!org || sending} onClick={() => void toStudio()}>{sending ? 'Sending…' : 'Send to Content Studio'}</button></div></div>
     <div className="card"><b>Save as client template</b><p className="small muted">Mark parts as “Client can edit” first (right panel).</p><button className="btn" onClick={() => void clientTpl()}>Save as client template</button></div>
   </Modal>;
 }

@@ -43,6 +43,14 @@ export async function uploadMedia(file: File, organizationId: string, folder = '
   return body;
 }
 
+// POST that returns a file (design PDF/MP4): fetch → blob.
+export async function postBlob(path: string, body: BodyInit, contentType = 'application/json'): Promise<Blob> {
+  const user = await getUser();
+  const res = await fetch(`/api/v1${path}`, { method: 'POST', body, headers: { 'Content-Type': contentType, 'X-Workspace-Id': workspaceId, ...(user ? { Authorization: `Bearer ${user.access_token}` } : {}) } });
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
+  return res.blob();
+}
+
 // Authenticated file download (reports): fetch → blob → object URL.
 export async function download(path: string, filename: string) {
   const user = await getUser();

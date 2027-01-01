@@ -417,3 +417,19 @@ test('http: vendor sites are masked in the client proof unless the vendor allows
   const r2 = (await J(await call(`/api/v1/portal/${ids.adv}/proof`, { as: 'client' }))).body.find((x) => x.day === '2027-01-09');
   assert.equal(r2.website, 'newsnet.example');
 });
+
+test('http: design editor renders a multi-page PDF and converts recorded WebM video to MP4', async () => {
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
+  const pdf = await call('/api/v1/designs/pdf', { as: 'mgr', body: { name: 'A4 flyer', W: 794, H: 1123, pages: [png, png] } });
+  assert.equal(pdf.status, 200);
+  const buf = Buffer.from(await pdf.arrayBuffer());
+  assert.equal(buf.subarray(0, 5).toString(), '%PDF-');
+  assert.equal((buf.toString('latin1').match(/\/Type \/Page\b/g) || []).length, 2);
+  assert.equal((await call('/api/v1/designs/mp4', { as: 'mgr', method: 'POST', headers: { 'content-type': 'video/webm' }, body: undefined })).status, 400);
+  const { execFileSync } = await import('node:child_process');
+  let webm; try { execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=30', '-t', '1', '-c:v', 'libvpx', '-b:v', '200k', path.join(tmp, 't.webm')]); webm = fs.readFileSync(path.join(tmp, 't.webm')); } catch { return; } // no ffmpeg here
+  const r = await fetch(`${base}/api/v1/designs/mp4`, { method: 'POST', headers: { 'content-type': 'video/webm', 'x-workspace-id': 'w1', authorization: `Bearer ${tokens.mgr}` }, body: webm });
+  assert.equal(r.status, 200);
+  const mp4 = Buffer.from(await r.arrayBuffer());
+  assert.equal(mp4.subarray(4, 8).toString(), 'ftyp');
+});

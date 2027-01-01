@@ -4,6 +4,35 @@
 import express from 'express';
 import { z } from 'zod';
 import { hasAtLeast, can } from '../auth/rbac.js';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import PDFDocument from 'pdfkit';
+
+// WebM (recorded in the browser) → MP4 (H.264 + AAC-free, plays everywhere and uploads to every platform).
+function toMp4(webm, { timeoutMs = 180000 } = {}) {
+  return new Promise((resolve, reject) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sbmp4-'));
+    const inF = path.join(dir, 'in.webm'), outF = path.join(dir, 'out.mp4');
+    fs.writeFileSync(inF, webm);
+    const p = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', inF, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', outF]);
+    let err = '';
+    const kill = setTimeout(() => p.kill('SIGKILL'), timeoutMs);
+    p.stderr.on('data', (d) => { err += d; });
+    p.on('error', (e) => { clearTimeout(kill); fs.rmSync(dir, { recursive: true, force: true }); reject(e); });
+    p.on('close', (code) => { clearTimeout(kill); try { if (code !== 0) throw new Error(err.slice(0, 300) || `ffmpeg exited ${code}`); resolve(fs.readFileSync(outF)); } catch (e) { reject(e); } finally { fs.rmSync(dir, { recursive: true, force: true }); } });
+  });
+}
+// Page images (rendered in the browser) → one PDF, each page at the design's size (96 px = 72 pt, so A4 designs print as A4).
+function pagesToPdf(pages, W, H) {
+  return new Promise((resolve, reject) => {
+    const size = [Math.round(W * 0.75), Math.round(H * 0.75)];
+    const doc = new PDFDocument({ size, margin: 0, autoFirstPage: false, info: { Creator: 'SampBuzz Design Editor' } });
+    const parts = []; doc.on('data', (c) => parts.push(c)); doc.on('end', () => resolve(Buffer.concat(parts))); doc.on('error', reject);
+    try { for (const p of pages) { doc.addPage({ size, margin: 0 }); doc.image(Buffer.from(p.split(',')[1], 'base64'), 0, 0, { width: size[0], height: size[1] }); } doc.end(); } catch (e) { reject(e); }
+  });
+}
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const bad = (res, e) => res.status(400).json({ error: 'validation_failed', details: e.issues ?? String(e.message ?? e) });
@@ -26,6 +55,19 @@ export function designsRouter({ store }) {
     const cur = await C('designPrefs').findOne(W(req));
     const patch = { aiEnabled: s.data.aiEnabled, aiApprovedBy: s.data.aiEnabled ? req.user.id : null, aiApprovedAt: s.data.aiEnabled ? new Date() : null };
     res.json(cur ? await C('designPrefs').update({ _id: cur._id }, patch) : await C('designPrefs').create(W(req, patch)));
+  }));
+  // Server-side renders: multi-page PDF and MP4 video.
+  r.post('/designs/pdf', wrap(async (req, res) => {
+    const s = z.object({ name: z.string().max(160).default('design'), W: z.number().int().min(16).max(10000), H: z.number().int().min(16).max(10000), pages: z.array(z.string().regex(/^data:image\/(png|jpeg);base64,/)).min(1).max(40) }).safeParse(req.body);
+    if (!s.success) return bad(res, s.error);
+    const pdf = await pagesToPdf(s.data.pages, s.data.W, s.data.H);
+    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${s.data.name.replace(/[^\w.-]+/g, '-')}.pdf"` }).send(pdf);
+  }));
+  r.post('/designs/mp4', express.raw({ type: ['video/webm', 'application/octet-stream'], limit: '80mb' }), wrap(async (req, res) => {
+    if (!Buffer.isBuffer(req.body) || req.body.length < 100) return res.status(400).json({ error: 'send the WebM video as the request body' });
+    if (req.body.subarray(0, 4).toString('hex') !== '1a45dfa3') return res.status(400).json({ error: 'not_a_webm_file' });
+    try { res.set({ 'Content-Type': 'video/mp4', 'Content-Disposition': 'attachment; filename="design.mp4"' }).send(await toMp4(req.body)); }
+    catch (e) { res.status(e.code === 'ENOENT' ? 501 : 422).json({ error: e.code === 'ENOENT' ? 'ffmpeg_not_installed' : 'convert_failed', message: String(e.message).slice(0, 200) }); }
   }));
   r.get('/designs', wrap(async (req, res) => res.json((await C('designs').find(W(req), { sort: { updatedAt: -1 }, limit: 300 })).map(summary))));
   r.get('/designs/:id', wrap(async (req, res) => { const d = await C('designs').findOne(W(req, { _id: req.params.id })); if (!d) return res.status(404).json({ error: 'not_found' }); const { history, ...rest } = d; res.json({ ...rest, versions: (history || []).map((h, i) => ({ i, at: h.at, by: h.by })) }); }));

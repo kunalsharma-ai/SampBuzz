@@ -27,6 +27,7 @@ partners. This document covers what is built (Phase 1), how to set it up, and wh
 | **SampConnect**: in-app ad positions (feed card, chat-list banner, story, app-open) served server-to-server with an app key; sponsored in-app messages by member id; member sync from client workspaces; every SampConnect user is part of the network (`scnet`) unless they opt out; workspaces can be “Panel network” or “SampConnect client company” (client sees only its own members). API for the SampConnect team: `docs/SAMPCONNECT.md` | ✅ (SampConnect side still to be built by its team) | `backend/src/routes/ads.js`, `backend/src/ads/messaging.js`, `frontend/src/pages/Setup.tsx`, Placement Designer |
 | **Client social pages**: clients connect their own Facebook, Instagram and LinkedIn pages from the portal (official OAuth, page tokens vault-encrypted, only names shown); approved “own_social” ads are posted once per page by the worker, with UTM links; expired tokens mark the page “Connect again”; posts listed in the portal and in the proof PDF | ✅ | `backend/src/ads/clientsocial.js`, portal “My social pages” |
 | **Paid social** (Meta Ads, LinkedIn Ads, Google Search Ads) through official APIs: campaign created paused in the agency ad account (Meta: campaign → ad set → image → creative → ad; LinkedIn: group → campaign → image → dark post → creative; Google: budget → Search campaign → locations → ad group → responsive search ad → keywords), switched on when the SampBuzz campaign is live, paused when paused here, hourly insights into the daily report, client wallet charged for spend + margin once per day's spend, budget end stops it; restricted until keys + spend approval; “Sign in with Google/LinkedIn” stores ad-account tokens from Connect apps | ✅ (verified against mocked API responses only) | `backend/src/ads/paidsocial.js`, Ad Campaigns → Paid social |
+| **Design exports on the server**: multi-page print PDF (page size = design size, A4 prints as A4), WebM recorded in the browser converted to MP4 (H.264) with ffmpeg, and “Send to Content Studio” (saves the page to the Media Library and opens Studio with it attached) | ✅ | `backend/src/routes/designs.js`, Design Editor Export / Play / Use |
 | Audience catalog generated from the real Turn2Opinion, MyFrequentRewards and MyHealthOpinions question banks, with short labels | ✅ | `backend/scripts/build-audience-catalog.js`, `src/ads/catalog/` |
 
 Verified: 15 automated ads tests (engine, billing, audience, security, and the full HTTP flow), plus a
@@ -37,7 +38,7 @@ CPC charges, skip/close/quartile events, mobile layout, Esc ignored while an ad 
 
 | Phase | What |
 |---|---|
-| 5 | Invoice PDFs, Flat-rate daily billing in the worker, screenshot-style proof images, server-side PDF/MP4 renders for designs, direct hand-off from designs to the publisher, installing the self-hosted AI models after approval |
+| Later | Installing the self-hosted AI models for the Design Editor (switch is built; needs your approval and a model choice) |
 
 ## Audience attributes (from the panels' question banks)
 

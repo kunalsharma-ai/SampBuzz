@@ -9,14 +9,14 @@ const today = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
 // One composer → per-account variants → compatibility → draft/approval/schedule.
 export default function Studio() {
   const orgs = useOrgs();
-  const [org, setOrg] = useState('');
+  const [org, setOrg] = useState(() => new URLSearchParams(location.search).get('org') || '');
   const accounts = useApi<SocialAccount[]>('/integrations/accounts');
   const websites = useApi<Website[]>('/websites');
   const media = useApi<{ items: Media[] }>(org ? `/media?organizationId=${org}&limit=60` : null);
   const [title, setTitle] = useState('');
-  const [caption, setCaption] = useState('');
+  const [caption, setCaption] = useState(() => new URLSearchParams(location.search).get('caption') || '');
   const [link, setLink] = useState('');
-  const [picked, setPicked] = useState<string[]>([]); // media ids
+  const [picked, setPicked] = useState<string[]>(() => { const m = new URLSearchParams(location.search).get('media'); return m ? [m] : []; }); // media ids (a design sent from the Design Editor arrives pre-attached)
   const [targets, setTargets] = useState<string[]>([]); // account/website ids
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [checks, setChecks] = useState<Record<string, CheckResult>>({});
