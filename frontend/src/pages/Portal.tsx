@@ -58,7 +58,7 @@ function CreateAd({ adv, viewer, done }: { adv: string; viewer: boolean; done: (
   const sum = useApi<Summary>(`/portal/${adv}/summary`);
   const auds = useApi<{ _id: string; name: string; total: number | null }[]>(`/portal/${adv}/audiences`);
   const [step, setStep] = useState(0);
-  const [f, setF] = useState({ type: 'paid', channels: ['site'] as string[], name: '', crName: '', headline: '', cta: 'Learn more', clickUrl: '', crType: 'image', dataUrl: '', creativeIds: [] as string[], zones: [] as string[], audienceId: '', budget: 5000, days: 14, socialAccountIds: [] as string[], caption: '' });
+  const [f, setF] = useState({ type: 'paid', channels: ['site'] as string[], name: '', crName: '', headline: '', cta: 'Learn more', clickUrl: '', crType: 'image', dataUrl: '', creativeIds: [] as string[], zones: [] as string[], audienceId: '', budget: 5000, days: 14, socialAccountIds: [] as string[], caption: '', psBudget: 1000, psCountry: 'IN', psAgeMin: 18, psAgeMax: 65, psGender: 'all' });
   const social = useApi<SocialAcc[]>(`/portal/${adv}/social`);
   const [err, setErr] = useState('');
   const [res, setRes] = useState<{ status: string; note?: string } | null>(null);
@@ -79,7 +79,7 @@ function CreateAd({ adv, viewer, done }: { adv: string; viewer: boolean; done: (
       const newId = await upload();
       const ids = typeof newId === 'string' ? [...f.creativeIds, newId] : f.creativeIds;
       if (!ids.length) throw new Error('Add a creative');
-      const r = await api<{ status: string; note?: string }>(`/portal/${adv}/campaigns`, { json: { name: f.name, type: f.type, channels: f.channels, creativeIds: ids, zones: f.zones, audienceId: f.audienceId || undefined, budget: f.type === 'paid' ? f.budget : 0, days: f.days, ...(f.channels.includes('own_social') ? { socialAccountIds: f.socialAccountIds, caption: f.caption || undefined } : {}) } });
+      const r = await api<{ status: string; note?: string }>(`/portal/${adv}/campaigns`, { json: { name: f.name, type: f.type, channels: f.channels, creativeIds: ids, zones: f.zones, audienceId: f.audienceId || undefined, budget: f.type === 'paid' ? f.budget : 0, days: f.days, ...(f.channels.includes('own_social') ? { socialAccountIds: f.socialAccountIds, caption: f.caption || undefined } : {}), ...(f.channels.includes('paid_social') ? { paidSocial: { dailyBudget: Number(f.psBudget), countries: [f.psCountry], ageMin: Number(f.psAgeMin), ageMax: Number(f.psAgeMax), genders: f.psGender } } : {}) } });
       setRes(r);
     } catch (e) { setErr(e instanceof Error && !(e as { body?: unknown }).body ? e.message : errText(e)); }
   };
@@ -107,7 +107,11 @@ function CreateAd({ adv, viewer, done }: { adv: string; viewer: boolean; done: (
         {f.channels.includes('own_social') && (social.data?.filter((x) => x.status === 'connected').length ? <div className="field"><label>Post on these pages (none = all)</label><Chips options={social.data!.filter((x) => x.status === 'connected').map((x) => x._id)} labels={Object.fromEntries(social.data!.map((x) => [x._id, `${PLAT[x.platform] || x.platform} · ${x.name}`]))} value={f.socialAccountIds} onChange={(v) => setF({ ...f, socialAccountIds: v })} />
           <label htmlFor="cap" style={{ marginTop: 8 }}>Post text</label><textarea id="cap" rows={3} maxLength={2000} value={f.caption} onChange={(e) => setF({ ...f, caption: e.target.value })} placeholder="Defaults to your ad's headline. The link is added automatically." /></div>
           : <div className="err small">Connect your pages first in “My social pages”.</div>)}
-        {f.channels.includes('paid_social') && <div className="sug">Paid social runs from your own ad account. Our team sets it up with your approval.</div>}
+        {f.channels.includes('paid_social') && <div className="field"><label>Facebook & Instagram ads</label><div className="row"><label className="small" htmlFor="psb2">Daily ₹</label><input id="psb2" className="btn" style={{ width: 110 }} inputMode="numeric" value={f.psBudget} onChange={(e) => setF({ ...f, psBudget: Number(e.target.value) || 0 })} />
+          <select className="btn" aria-label="Country" value={f.psCountry} onChange={(e) => setF({ ...f, psCountry: e.target.value })}>{['IN', 'US', 'GB', 'AE', 'SG', 'CA', 'AU'].map((x) => <option key={x}>{x}</option>)}</select>
+          <label className="small" htmlFor="pag">Age</label><input id="pag" className="btn" style={{ width: 70 }} type="number" min={18} max={65} value={f.psAgeMin} onChange={(e) => setF({ ...f, psAgeMin: Number(e.target.value) })} /><span>–</span><input aria-label="Age to" className="btn" style={{ width: 70 }} type="number" min={18} max={65} value={f.psAgeMax} onChange={(e) => setF({ ...f, psAgeMax: Number(e.target.value) })} />
+          <select className="btn" aria-label="Gender" value={f.psGender} onChange={(e) => setF({ ...f, psGender: e.target.value })}><option value="all">All genders</option><option value="female">Women</option><option value="male">Men</option></select></div>
+          <span className="small muted">Runs from our ad account after approval. Platform spend plus our fee is taken from your wallet daily.</span></div>}
       </>}
       {step === 3 && (f.type === 'free' ? <div className="sug">Free: {f.channels.includes('trial') ? `up to ${fmt(st.data.freeTrialImpressions)} views on unsold space. ` : ''}{f.channels.includes('own_social') ? 'Posting on your own pages costs nothing.' : ''}</div> : <>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}><div className="field"><label htmlFor="pb">Budget (₹)</label><input id="pb" inputMode="numeric" value={f.budget} onChange={(e) => setF({ ...f, budget: Number(e.target.value) })} /></div><div className="field"><label htmlFor="pd">Days</label><input id="pd" type="number" min={1} max={365} value={f.days} onChange={(e) => setF({ ...f, days: Number(e.target.value) })} /></div></div>

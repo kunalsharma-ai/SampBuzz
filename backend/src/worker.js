@@ -27,6 +27,12 @@ const adsStore = await createMongoAdsStore();
 const appKeys = createAppKeys({ store: adsStore, vault });
 await appKeys.load();
 const paidFor = async (ws) => Object.fromEntries(Object.entries((await Workspace.findById(ws, { features: 1 }).lean())?.features || {}).filter(([k]) => k.startsWith('paid:')).map(([k, v]) => [k.slice(5), !!v]));
+import('./ads/paidsocial.js').then(({ runPaidSocial }) => {
+  // Paid social (Meta Ads): launch approved campaigns, mirror pause/resume, sync insights and charge wallets — hourly.
+  let busy = false;
+  const tick = async () => { if (busy) return; busy = true; try { const r = await runPaidSocial({ store: adsStore, env: currentEnv(), paidGet: paidFor, storageDir: config.storageDir }); if (r.created || r.synced || r.errors.length) console.log('paid social', r); } catch (e) { console.error('paid social failed', e.message); } finally { busy = false; } };
+  setTimeout(tick, 60000).unref(); setInterval(tick, 60 * 60000).unref();
+});
 import('./ads/clientsocial.js').then(({ runClientSocial }) => {
   // Clients' own social pages: post approved own_social campaigns (every 5 minutes, once per page).
   let busy = false;

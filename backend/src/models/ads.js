@@ -47,7 +47,8 @@ export const AdCampaign = mk('AdCampaign', new Schema({
     websiteIds: [id], zones: [String], devices: [String], daypart: [String], // daypart entries "dow-hour", e.g. "1-09" (Mon 9am IST)
     audienceId: { type: id }, freqCapPerDay: { type: Number, default: 3 },
   },
-  social: { accountIds: [id], caption: String }, // own_social: which client pages to post to (empty = all) and the caption
+  social: { accountIds: [id], caption: String },
+  paidSocial: Schema.Types.Mixed, // { platform, dailyBudget, countries, cities, ageMin, ageMax, genders, placements, interests, objective, cta, primaryText, marginPct, ext:{platform ids}, state, charged, syncedAt, error } // own_social: which client pages to post to (empty = all) and the caption
   lastFlatDay: String, // Flat-rate campaigns: last IST day already charged
   message: Schema.Types.Mixed, // email subject/text, WhatsApp template name, language and parameters
   channels: [String], // site, email, wa, own_social, paid_social

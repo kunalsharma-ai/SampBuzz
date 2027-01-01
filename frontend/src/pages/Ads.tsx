@@ -124,6 +124,48 @@ export function AdCreatives() {
 
 // ── Campaigns ─────────────────────────────────────────────────────────────────
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+type PsStatus = Record<'meta' | 'linkedin' | 'google', { keys: boolean; approved: boolean }>;
+const PS_NAME = { meta: 'Meta (Facebook & Instagram)', linkedin: 'LinkedIn', google: 'Google Search' } as const;
+const COUNTRIES = ['IN', 'US', 'GB', 'AE', 'SG', 'CA', 'AU', 'DE', 'SA'];
+// Paid social for a campaign: created paused on the platform, switched on after approval, spend + margin charged from insights.
+function PaidSocialEditor({ c, onClose, onSaved }: { c: AdCampaign; onClose: () => void; onSaved: () => void }) {
+  const st = useApi<PsStatus>('/ads/paid-social/status');
+  const cur = c.paidSocial;
+  const [p, setP] = useState({ platform: cur?.platform || 'meta', dailyBudget: cur?.dailyBudget || 1000, countries: cur?.countries || ['IN'], ageMin: cur?.ageMin || 18, ageMax: cur?.ageMax || 65, genders: cur?.genders || 'all', keywords: (cur?.keywords || []).join(', '), objective: cur?.objective || 'OUTCOME_TRAFFIC', cta: cur?.cta || 'LEARN_MORE', primaryText: cur?.primaryText || '', marginPct: cur?.marginPct ?? 20 });
+  const [err, setErr] = useState('');
+  const onPlatform = cur?.ext;
+  const s = st.data?.[p.platform as keyof PsStatus];
+  const save = async () => { setErr(''); try { await api(`/ads/campaigns/${c._id}/paid-social`, { method: 'PUT', json: { ...p, dailyBudget: Number(p.dailyBudget), ageMin: Number(p.ageMin), ageMax: Number(p.ageMax), marginPct: Number(p.marginPct), keywords: p.keywords.split(',').map((x) => x.trim()).filter(Boolean), primaryText: p.primaryText || undefined } }); onSaved(); } catch (e) { setErr(errText(e)); } };
+  return <div className="dmodal" role="dialog" aria-modal="true" aria-label="Paid social" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="dmbox wide">
+      <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Paid social · {c.name}</h2><button className="btn" onClick={onClose}>Close</button></div>
+      <p className="small muted">SampBuzz creates the campaign in your agency ad account as paused, switches it on once this campaign is live, pauses it when you pause here, and charges the client’s wallet for the platform spend plus your margin (synced hourly). Targeting uses the platform’s own demographics — no member data is shared.</p>
+      {onPlatform && <div className="sug"><b>On {PS_NAME[cur!.platform]}</b> · {cur!.state}{cur!.syncedAt ? ` · synced ${when(cur!.syncedAt)}` : ''}<div className="small muted" style={{ overflowWrap: 'anywhere' }}>{Object.entries(cur!.ext!).map(([k, v]) => `${k}: ${v}`).join(' · ')}</div></div>}
+      {cur?.error && <div className="err small">Last error: {cur.error}</div>}
+      <div className="setcols">
+        <div>
+          <div className="field"><label>Platform</label><div className="row">{(['meta', 'linkedin', 'google'] as const).map((k) => <button key={k} disabled={!!onPlatform} className={`chip ${p.platform === k ? 'on' : ''}`} onClick={() => setP({ ...p, platform: k })}>{PS_NAME[k]}</button>)}</div>
+            {s && (!s.keys || !s.approved) && <span className="small" style={{ color: 'var(--bad)' }}>{!s.keys ? 'Not set up — add the keys in ' : 'Spend not approved — approve it in '}<a href="/setup">Connect apps</a>. You can still save the settings.</span>}</div>
+          <div className="field"><label htmlFor="psb">Daily budget (₹)</label><input id="psb" inputMode="numeric" value={p.dailyBudget} disabled={!!onPlatform} onChange={(e) => setP({ ...p, dailyBudget: Number(e.target.value) || 0 })} /></div>
+          <div className="field"><label>Countries</label><Chips options={COUNTRIES} value={p.countries} onChange={(v) => !onPlatform && setP({ ...p, countries: v.length ? v : ['IN'] })} /></div>
+          {p.platform === 'meta' && <><div className="row"><div className="field" style={{ flex: 1 }}><label htmlFor="pa1">Age from</label><input id="pa1" type="number" min={18} max={65} value={p.ageMin} onChange={(e) => setP({ ...p, ageMin: Number(e.target.value) })} /></div><div className="field" style={{ flex: 1 }}><label htmlFor="pa2">to</label><input id="pa2" type="number" min={18} max={65} value={p.ageMax} onChange={(e) => setP({ ...p, ageMax: Number(e.target.value) })} /></div></div>
+            <div className="field"><label>Gender</label><div className="row">{['all', 'female', 'male'].map((g) => <button key={g} className={`chip ${p.genders === g ? 'on' : ''}`} onClick={() => setP({ ...p, genders: g })}>{g}</button>)}</div></div></>}
+          {p.platform === 'google' && <div className="field"><label htmlFor="pkw">Keywords (comma separated)</label><textarea id="pkw" rows={3} value={p.keywords} onChange={(e) => setP({ ...p, keywords: e.target.value })} placeholder="paid surveys, earn money online" /></div>}
+        </div>
+        <div>
+          {p.platform === 'meta' && <div className="field"><label htmlFor="pob">Goal</label><select id="pob" value={p.objective} onChange={(e) => setP({ ...p, objective: e.target.value })}><option value="OUTCOME_TRAFFIC">Website visits</option><option value="OUTCOME_AWARENESS">Reach & awareness</option><option value="OUTCOME_ENGAGEMENT">Engagement</option><option value="OUTCOME_LEADS">Leads</option></select></div>}
+          {p.platform !== 'google' && <div className="field"><label htmlFor="pct">Button</label><select id="pct" value={p.cta} onChange={(e) => setP({ ...p, cta: e.target.value })}>{['LEARN_MORE', 'SIGN_UP', 'SHOP_NOW', 'APPLY_NOW', 'CONTACT_US', 'DOWNLOAD', 'GET_QUOTE'].map((x) => <option key={x} value={x}>{x.replace('_', ' ').toLowerCase()}</option>)}</select></div>}
+          <div className="field"><label htmlFor="ppt">{p.platform === 'google' ? 'Description' : 'Post text'}</label><textarea id="ppt" rows={3} maxLength={500} value={p.primaryText} onChange={(e) => setP({ ...p, primaryText: e.target.value })} placeholder="Defaults to the creative’s text" /></div>
+          <div className="field"><label htmlFor="pmg">Your margin on top of platform spend (%)</label><input id="pmg" type="number" min={0} max={300} value={p.marginPct} onChange={(e) => setP({ ...p, marginPct: Number(e.target.value) })} /></div>
+          <small className="muted">Uses the campaign’s first approved creative{p.platform === 'google' ? ' (headline, text and click URL)' : ' (PNG/JPG image and click URL)'}.</small>
+        </div>
+      </div>
+      <Err e={err || st.error} />
+      {!onPlatform && <div className="row" style={{ marginTop: 12 }}><button className="btn p" onClick={() => void save()}>Save paid social</button></div>}
+    </div>
+  </div>;
+}
+
 type MsgStatus = { sampconnect?: { ready: boolean }; email: { ready: boolean; from: string | null }; whatsapp: { ready: boolean; approved: boolean; error?: string; templates: { name: string; language: string; params: number; header: string | null; body: string }[] } };
 type SendSum = Record<string, { queued: number; sent: number; delivered: number; read: number; failed: number; costRupees: number }>;
 // Email / WhatsApp message for a campaign, plus delivery numbers. WhatsApp can only use Meta-approved marketing templates.
@@ -184,6 +226,7 @@ export function AdCampaigns() {
   const [toast, show] = useToast();
   const [reason, setReason] = useState<{ id: string; text: string } | null>(null);
   const [msgFor, setMsgFor] = useState<AdCampaign | null>(null);
+  const [psFor, setPsFor] = useState<AdCampaign | null>(null);
   const status = async (id: string, to: string, r?: string) => { setErr(''); try { await api(`/ads/campaigns/${id}/status`, { json: { to, reason: r } }); show(`Campaign: ${to.replace('_', ' ')}`); setReason(null); void camps.reload(); } catch (e) { setErr(errText(e)); } };
   const estimate = f.model === 'CPM' && f.rate ? Math.floor((f.budget / f.rate) * 1000) : f.model === 'CPC' && f.rate ? Math.floor(f.budget / f.rate) : 0;
   const create = async () => {
@@ -200,6 +243,7 @@ export function AdCampaigns() {
   return (
     <Page title="Ad campaigns" sub="Orders for each client: pricing, budget, flight dates, pacing, priority, targeting and creatives. Priority decides who wins a slot: sponsorship → standard → house.">
       <Err e={camps.error || err} /><Toast msg={toast} />
+      {psFor && <PaidSocialEditor c={psFor} onClose={() => setPsFor(null)} onSaved={() => { show('Paid social saved'); setPsFor(null); void camps.reload(); }} />}
       {msgFor && <MessageEditor c={msgFor} onClose={() => setMsgFor(null)} onSaved={() => { show('Message saved'); setMsgFor(null); void camps.reload(); }} />}
       <div className="card scroll" style={{ marginBottom: 16 }}>
         <table><thead><tr><th>Campaign</th><th>Advertiser</th><th>Pricing</th><th>Delivery</th><th className="n">Spent</th><th>Status</th><th></th></tr></thead>
@@ -208,6 +252,7 @@ export function AdCampaigns() {
             <td style={{ minWidth: 140 }}><div className="small">{fmt(c.delivered?.impressions || 0)}{c.goalImpressions ? ' / ' + fmt(c.goalImpressions) : ''} impr. · {fmt(c.delivered?.clicks || 0)} clicks</div>{c.goalImpressions > 0 && <div className="bar" style={{ marginTop: 4 }}><i style={{ width: `${Math.min(100, (100 * (c.delivered?.impressions || 0)) / c.goalImpressions)}%` }} /></div>}</td>
             <td className="n">{inr(micros(c.spentMicros))}</td><td><Badge s={tone(c.status)} />{c.pauseReason && <div className="small muted">{c.pauseReason.replace('_', ' ')}</div>}</td>
             <td className="n"><span className="row" style={{ justifyContent: 'flex-end' }}>
+              <button className="btn" onClick={() => setPsFor(c)}>{c.paidSocial ? `Paid · ${c.paidSocial.platform}${c.paidSocial.state ? ` · ${c.paidSocial.state}` : ''}` : 'Paid social'}</button>
               {c.channels.some((x) => ['email', 'wa', 'member', 'sc'].includes(x)) && <button className="btn" onClick={() => setMsgFor(c)}>Message</button>}
               {c.status === 'draft' && <button className="btn" onClick={() => void status(c._id, 'pending_review')}>Submit</button>}
               {c.status === 'pending_review' && <><button className="btn p" onClick={() => void status(c._id, 'live')}>Approve</button><button className="btn" onClick={() => setReason({ id: c._id, text: '' })}>Reject</button></>}

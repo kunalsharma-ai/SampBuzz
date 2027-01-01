@@ -92,21 +92,21 @@ export const PROVIDERS = [
   },
   {
     id: 'meta_ads', name: 'Meta Ads (Facebook & Instagram ads)', group: 'Paid social ads', paid: true, uses: 'Create and track paid campaigns on Facebook and Instagram for clients; ad spend is billed by Meta', console: 'https://business.facebook.com/settings/ad-accounts',
-    fields: [txt('META_ADS_ACCOUNT_ID', 'Ad account ID', 'Numbers only, without "act_"', { pattern: '^\\d{6,20}$' }), sec('META_ADS_TOKEN', 'System user token', 'Token with ads_management and ads_read')],
+    fields: [txt('META_ADS_ACCOUNT_ID', 'Ad account ID', 'Numbers only, without "act_"', { pattern: '^\\d{6,20}$' }), sec('META_ADS_TOKEN', 'System user token', 'Token with ads_management, ads_read and pages_read_engagement'), txt('META_ADS_PAGE_ID', 'Facebook Page ID the ads run from', 'Page settings → About → Page ID', { pattern: '^\\d{6,20}$' }), txt('META_ADS_IG_ID', 'Instagram account ID (optional)', 'To show the ads from your Instagram account')],
     urls: () => [],
     steps: ['In your Meta app add the product "Marketing API".', 'Business settings → System users → your admin system user → Add assets → the ad account (Manage campaigns).', 'Generate a token with ads_management and ads_read, expiry "Never", and copy it here with the ad account ID.', 'Request "Ads Management Standard Access" in App Review when you manage ads for client accounts.', 'Approve spend in Integration Center → Paid APIs.'],
   },
   {
-    id: 'google_ads', name: 'Google Ads', group: 'Paid social ads', paid: true, uses: 'Create and track Google / YouTube ad campaigns; ad spend is billed by Google', console: 'https://ads.google.com/aw/apicenter',
-    fields: [sec('GOOGLE_ADS_DEVELOPER_TOKEN', 'Developer token', 'Google Ads manager account → Tools → API Center'), txt('GOOGLE_ADS_LOGIN_CUSTOMER_ID', 'Manager account ID', '10 digits, no dashes', { pattern: '^\\d{10}$' })],
-    urls: () => [],
-    steps: ['Sign in to your Google Ads manager (MCC) account → Tools → API Center → apply for a developer token ("Basic access" for live accounts).', 'Copy the developer token and the 10-digit manager account ID here.', 'Set up "Google (YouTube)" above with the Google Ads API enabled — the same sign-in is used to connect ad accounts.', 'Approve spend in Integration Center → Paid APIs.'],
+    id: 'google_ads', name: 'Google Ads', group: 'Paid social ads', paid: true, uses: 'Create and track Google Search campaigns for clients; ad spend is billed by Google', console: 'https://ads.google.com/aw/apicenter', oauth: 'google_ads',
+    fields: [sec('GOOGLE_ADS_DEVELOPER_TOKEN', 'Developer token', 'Google Ads manager account → Tools → API Center'), txt('GOOGLE_ADS_LOGIN_CUSTOMER_ID', 'Manager account ID', '10 digits, no dashes', { pattern: '^\\d{10}$' }), txt('GOOGLE_ADS_CUSTOMER_ID', 'Ad account (customer) ID to run ads in', '10 digits, no dashes', { pattern: '^\\d{10}$' }), sec('GOOGLE_ADS_REFRESH_TOKEN', 'Sign-in token', 'Filled in by the “Sign in with Google” button')],
+    urls: (b) => [{ label: 'Authorized redirect URI (add to the Google OAuth client)', value: `${b}/api/v1/setup-oauth/callback/google_ads` }],
+    steps: ['Sign in to your Google Ads manager (MCC) account → Tools → API Center → apply for a developer token (“Basic access” for live accounts).', 'Copy the developer token, the 10-digit manager account ID and the ad account ID to run client ads in.', 'In Google Cloud (same project as “Google (YouTube)”), enable “Google Ads API” and add the redirect URI below to the OAuth client.', 'Press Save, then “Sign in with Google” with a user who can manage the ad account — the sign-in token is saved automatically.', 'Approve spend below, then add “Paid social → Google” to a campaign.'],
   },
   {
-    id: 'linkedin_ads', name: 'LinkedIn Ads', group: 'Paid social ads', paid: true, uses: 'Create and track LinkedIn sponsored content; ad spend is billed by LinkedIn', console: 'https://www.linkedin.com/developers/apps',
-    fields: [txt('LINKEDIN_ADS_ACCOUNT_ID', 'Ad account ID', 'Campaign Manager → account number', { pattern: '^\\d{5,15}$' })],
-    urls: () => [],
-    steps: ['In your LinkedIn app (set up above) → Products → request "Advertising API".', 'Campaign Manager → make sure your LinkedIn profile is an Account manager on the ad account, and copy its number here.', 'Approve spend in Integration Center → Paid APIs, then reconnect LinkedIn so the ads permission is added.'],
+    id: 'linkedin_ads', name: 'LinkedIn Ads', group: 'Paid social ads', paid: true, uses: 'Create and track LinkedIn sponsored content for clients; ad spend is billed by LinkedIn', console: 'https://www.linkedin.com/developers/apps', oauth: 'linkedin_ads',
+    fields: [txt('LINKEDIN_ADS_ACCOUNT_ID', 'Ad account ID', 'Campaign Manager → account number', { pattern: '^\\d{5,15}$' }), txt('LINKEDIN_ADS_ORG_ID', 'Company page ID the ads run from', 'The number in your LinkedIn company admin URL', { pattern: '^\\d{3,15}$' }), sec('LINKEDIN_ADS_TOKEN', 'Sign-in token', 'Filled in by the “Sign in with LinkedIn” button'), sec('LINKEDIN_ADS_REFRESH_TOKEN', 'Refresh token', 'Filled in automatically when LinkedIn provides one')],
+    urls: (b) => [{ label: 'Authorized redirect URL (add in the LinkedIn app → Auth)', value: `${b}/api/v1/setup-oauth/callback/linkedin_ads` }],
+    steps: ['In your LinkedIn app (set up above) → Products → request “Advertising API”.', 'Campaign Manager → make sure your LinkedIn profile is an Account manager on the ad account; copy the account number and your company page ID here.', 'Add the redirect URL below in the LinkedIn app → Auth.', 'Press Save, then “Sign in with LinkedIn” — the token is saved automatically (LinkedIn tokens last 60 days; SampBuzz reminds you to sign in again).', 'Approve spend below, then add “Paid social → LinkedIn” to a campaign.'],
   },
 ];
 export const PROVIDER = Object.fromEntries(PROVIDERS.map((p) => [p.id, p]));
@@ -138,7 +138,7 @@ export async function testProvider(id, env, { fetchImpl = fetch, sendMail } = {}
   const v = (k) => env[k] || '';
   const p = PROVIDER[id];
   if (!p) return fail('Unknown app');
-  const missing = p.fields.filter((f) => !f.when || v(f.when[0]) === f.when[1]).filter((f) => f.k !== 'EMAIL_REPLY_TO' && !(f.k === 'EMAIL_API_KEY' && v('EMAIL_MODE') === 'smtp') && !(f.k === 'SMTP_PASS' && v('EMAIL_MODE') !== 'smtp') && f.k !== 'EMAIL_MODE').filter((f) => !v(f.k));
+  const missing = p.fields.filter((f) => !f.when || v(f.when[0]) === f.when[1]).filter((f) => !['EMAIL_REPLY_TO', 'META_ADS_IG_ID', 'LINKEDIN_ADS_REFRESH_TOKEN'].includes(f.k) && !(f.k === 'EMAIL_API_KEY' && v('EMAIL_MODE') === 'smtp') && !(f.k === 'SMTP_PASS' && v('EMAIL_MODE') !== 'smtp') && f.k !== 'EMAIL_MODE').filter((f) => !v(f.k));
   if (missing.length) return fail(`Fill in: ${missing.map((f) => f.label).join(', ')}`);
   const gv = env.META_GRAPH_VERSION;
   switch (id) {
@@ -172,8 +172,17 @@ export async function testProvider(id, env, { fetchImpl = fetch, sendMail } = {}
       return r.status === 200 && r.j.ok ? ok(`Connected to SampConnect${r.j.name ? ` (${r.j.name})` : ''}.`) : r.status === 401 || r.status === 403 ? fail('SampConnect refused the key. Check the key for SampBuzz → SampConnect.') : fail(`SampConnect answered ${r.status || 'nothing'}: ${errText(r.j, r.t)}`);
     }
     case 'madp': return partial('Saved. MADP calls SampBuzz, so the check is the “last sync” time shown in Audience Builder after MADP sends members.');
-    case 'google_ads': return partial('Saved. Google checks the developer token only on a signed-in request, so it is verified when you connect a Google Ads account.');
-    case 'linkedin_ads': return partial('Saved. LinkedIn checks ad account access when you reconnect LinkedIn with the ads permission.');
+    case 'google_ads': {
+      const t = await hit(fetchImpl, 'https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: v('GOOGLE_ADS_REFRESH_TOKEN'), client_id: v('GOOGLE_CLIENT_ID'), client_secret: v('GOOGLE_CLIENT_SECRET') }).toString() });
+      if (!t.j.access_token) return fail(`Google sign-in failed: ${errText(t.j, t.t)}. Press “Sign in with Google” again.`);
+      const r = await hit(fetchImpl, `https://googleads.googleapis.com/${env.GOOGLE_ADS_API_VERSION || 'v18'}/customers/${v('GOOGLE_ADS_CUSTOMER_ID')}/googleAds:search`, { method: 'POST', headers: { Authorization: `Bearer ${t.j.access_token}`, 'developer-token': v('GOOGLE_ADS_DEVELOPER_TOKEN'), 'login-customer-id': v('GOOGLE_ADS_LOGIN_CUSTOMER_ID'), 'Content-Type': 'application/json' }, body: JSON.stringify({ query: 'SELECT customer.descriptive_name, customer.currency_code FROM customer LIMIT 1' }) });
+      const c = r.j.results?.[0]?.customer;
+      return c ? ok(`Connected to Google Ads account “${c.descriptiveName}” (${c.currencyCode}).`) : fail(`Google Ads says: ${errText(Array.isArray(r.j) ? r.j[0] : r.j, r.t)}`);
+    }
+    case 'linkedin_ads': {
+      const r = await hit(fetchImpl, `https://api.linkedin.com/rest/adAccounts/${v('LINKEDIN_ADS_ACCOUNT_ID')}`, { headers: { Authorization: `Bearer ${v('LINKEDIN_ADS_TOKEN')}`, 'LinkedIn-Version': env.LINKEDIN_API_VERSION || '202411', 'X-Restli-Protocol-Version': '2.0.0' } });
+      return r.j.name ? (r.j.status === 'ACTIVE' ? ok(`Ad account “${r.j.name}” (${r.j.currency}) is active.`) : partial(`Ad account “${r.j.name}” found but it is ${r.j.status}.`)) : fail(`LinkedIn says: ${errText(r.j, r.t)}. Press “Sign in with LinkedIn” again.`);
+    }
     case 'email': {
       if (!sendMail) return partial('Saved. Use "Send test" to check delivery.');
       try { await sendMail(); return ok('Test email sent. Check the inbox (and spam folder) of your sign-in email.'); }
@@ -204,7 +213,7 @@ export function createAppKeys({ store, vault }) {
         return { k, label, hint, type, options, pattern, when, generate, set: !!val, fromEnv: !saved[k] && !!process.env[k], value: type === 'secret' ? mask(val) : val };
       });
       const filled = fields.filter((f) => f.set).length;
-      return { id: p.id, name: p.name, group: p.group, uses: p.uses, paid: !!p.paid, console: p.console, steps: p.steps, urls: p.urls(baseUrl), fields, configured: filled > 0, complete: p.fields.every((f) => f.type === 'select' || f.k === 'EMAIL_REPLY_TO' || f.when || ['EMAIL_API_KEY', 'SMTP_PASS'].includes(f.k) || !!(saved[f.k] ?? env[f.k])), lastTest: docs[p.id]?.lastTest || null, updatedAt: docs[p.id]?.updatedAt || null, updatedBy: docs[p.id]?.updatedBy || null };
+      return { id: p.id, name: p.name, group: p.group, uses: p.uses, paid: !!p.paid, console: p.console, oauth: p.oauth || null, steps: p.steps, urls: p.urls(baseUrl), fields, configured: filled > 0, complete: p.fields.every((f) => f.type === 'select' || ['EMAIL_REPLY_TO', 'META_ADS_IG_ID', 'LINKEDIN_ADS_REFRESH_TOKEN'].includes(f.k) || f.when || ['EMAIL_API_KEY', 'SMTP_PASS'].includes(f.k) || !!(saved[f.k] ?? env[f.k])), lastTest: docs[p.id]?.lastTest || null, updatedAt: docs[p.id]?.updatedAt || null, updatedBy: docs[p.id]?.updatedBy || null };
     });
   }
   // values: { KEY: 'new value' }. Empty string for a secret keeps the old value; null clears it.

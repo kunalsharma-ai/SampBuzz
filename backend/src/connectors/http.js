@@ -28,6 +28,9 @@ export const OAUTH = {
   threads: { authorize: 'https://threads.net/oauth/authorize', token: 'https://graph.threads.net/oauth/access_token', scopes: ['threads_basic', 'threads_content_publish', 'threads_manage_insights'], env: 'THREADS' },
   youtube: { authorize: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', scopes: ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/yt-analytics.readonly'], env: 'GOOGLE', extra: { access_type: 'offline', prompt: 'consent' } },
   pinterest: { authorize: 'https://www.pinterest.com/oauth/', token: 'https://api.pinterest.com/v5/oauth/token', scopes: ['boards:read', 'pins:read', 'pins:write', 'user_accounts:read'], env: 'PINTEREST', basicAuth: true },
+  // Ads accounts, connected once by an admin in Connect apps (tokens stored encrypted in app keys)
+  linkedin_ads: { authorize: 'https://www.linkedin.com/oauth/v2/authorization', token: 'https://www.linkedin.com/oauth/v2/accessToken', scopes: ['rw_ads', 'r_ads', 'r_ads_reporting', 'w_organization_social', 'r_organization_social'], env: 'LINKEDIN' },
+  google_ads: { authorize: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', scopes: ['https://www.googleapis.com/auth/adwords'], env: 'GOOGLE', extra: { access_type: 'offline', prompt: 'consent' } },
   x: { authorize: 'https://x.com/i/oauth2/authorize', token: 'https://api.x.com/2/oauth2/token', scopes: ['tweet.read', 'tweet.write', 'users.read', 'offline.access'], env: 'X', pkce: true, basicAuth: true },
 };
 // Which OAuth provider connects which SampBuzz platform(s).

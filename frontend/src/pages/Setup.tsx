@@ -7,8 +7,9 @@ import { Err, Page, errText, when } from '../ui';
 
 type Field = { k: string; label: string; hint?: string; type: 'text' | 'secret' | 'select'; options?: [string, string][]; pattern?: string; when?: [string, string]; generate?: boolean; set: boolean; fromEnv: boolean; value: string };
 type Test = { ok: boolean | 'partial'; message: string; at: string } | null;
-type App = { id: string; name: string; group: string; uses: string; paid: boolean; approved: boolean; console?: string; steps: string[]; urls: { label: string; value: string }[]; fields: Field[]; configured: boolean; complete: boolean; lastTest: Test; updatedAt?: string };
+type App = { oauth?: string | null; id: string; name: string; group: string; uses: string; paid: boolean; approved: boolean; console?: string; steps: string[]; urls: { label: string; value: string }[]; fields: Field[]; configured: boolean; complete: boolean; lastTest: Test; updatedAt?: string };
 
+const OAUTH_MSG: Record<string, string> = { ok: 'Signed in — the token is saved. Open the card and press Save & test connection.', expired: 'The sign-in took too long. Please try again.', cancelled: 'Sign-in was cancelled.', failed: 'Sign-in failed. Check the redirect URL in the app console and try again.', no_refresh_token: 'Google did not return a long-lived token. Remove SampBuzz from your Google account’s third-party access and sign in again.' };
 const GROUPS = ['Social pages', 'Messaging', 'Payments', 'Paid social ads'];
 function state(a: App): [string, string] {
   if (!a.configured) return ['Not set up', ''];
@@ -47,6 +48,7 @@ export default function Setup() {
     <Page title="Connect apps" sub="Set up Facebook, Instagram, LinkedIn, YouTube, WhatsApp, email, Razorpay and ad accounts yourself. Follow the steps, paste the keys, press Test. Keys are stored encrypted and take effect within a minute — no developer needed.">
       <Err e={error} />
       {data && !data.canEdit && <div className="err small">You can see the setup status. Only a Console Administrator can change keys or approve paid APIs.</div>}
+      {OAUTH_MSG[new URLSearchParams(location.search).get('oauth') || ''] && <div className={new URLSearchParams(location.search).get('oauth') === 'ok' ? 'sug' : 'err'}>{OAUTH_MSG[new URLSearchParams(location.search).get('oauth')!]}</div>}
       {data && <WorkspaceType canEdit={data.canEdit} />}
       {data && <div className="card" style={{ marginBottom: 16, display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
         <div><small className="muted">Working</small><div className="abbig">{done} / {data.apps.length}</div></div>
@@ -90,6 +92,7 @@ function SetupDrawer({ app, canEdit, onClose, onChange }: { app: App; canEdit: b
       await onChange();
     } catch (e) { setErr(errText(e)); } finally { setBusy(''); }
   };
+  const signIn = async () => { setErr(''); try { await save(false); const r = await api<{ url: string }>(`/setup/apps/${app.id}/oauth`, { json: {} }); window.location.assign(r.url); } catch (e) { setErr(errText(e)); } };
   const gen = async (k: string) => { const r = await api<{ value: string }>('/setup/secret'); setV({ ...v, [k]: r.value }); };
   const approve = async (on: boolean) => { setErr(''); try { await api(`/setup/apps/${app.id}/approval`, { method: 'PUT', json: { approved: on } }); await onChange(); } catch (e) { setErr(errText(e)); } };
   const clear = async () => { if (!window.confirm(`Remove the saved keys for ${app.name}? Connected accounts will stop working.`)) return; await api(`/setup/apps/${app.id}`, { method: 'DELETE' }); setTest(null); await onChange(); };
@@ -120,6 +123,7 @@ function SetupDrawer({ app, canEdit, onClose, onChange }: { app: App; canEdit: b
             {canEdit && <div className="row" style={{ marginTop: 12 }}>
               <button className="btn p" disabled={!!busy} onClick={() => void save(true)}>{busy === 'test' ? 'Testing…' : app.id === 'email' ? 'Save & send test email' : 'Save & test connection'}</button>
               <button className="btn" disabled={!!busy} onClick={() => void save(false)}>{busy === 'save' ? 'Saving…' : 'Save only'}</button>
+              {app.oauth && <button className="btn" disabled={!!busy} onClick={() => void signIn()}>Sign in with {app.oauth === 'google_ads' ? 'Google' : 'LinkedIn'}</button>}
               {app.configured && <button className="btn" onClick={() => void clear()}>Remove keys</button>}
             </div>}
             {app.paid && <div className="card" style={{ marginTop: 16, background: 'var(--warnbg)' }}>

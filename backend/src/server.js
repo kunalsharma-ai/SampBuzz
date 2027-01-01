@@ -13,7 +13,7 @@ import { createConnection, createQueueApi } from './publishing/queue.js';
 import { createApp } from './app.js';
 import { adsRouters } from './routes/ads.js';
 import { designsRouter } from './routes/designs.js';
-import { setupRouter } from './routes/setup.js';
+import { setupRouter, setupPublicRouter } from './routes/setup.js';
 import { createAppKeys } from './lib/appkeys.js';
 import { audit } from './routes/util.js';
 import { createMongoAdsStore } from './ads/store.js';
@@ -54,9 +54,9 @@ const app = createApp({
   isPaidApproved: async (ws, platform) => !!(await Workspace.findById(ws, { features: 1 }).lean())?.features?.[`paid:${platform}`],
   staticMediaDir: path.join(config.storageDir, 'media'),
   extra: {
-    public: [oauth.pub, ads.pub],
+    public: [oauth.pub, ads.pub, setupPublicRouter({ appKeys, config, store: adsStore })],
     authed: [consoleRouter(), ads.portal],
-    workspace: [adminRouter({ vault, keyId: config.vault.keyId }), oauth.authed, mediaRouter({ storageDir: config.storageDir, queueApi }), operationsRouter({ config, vault, queueApi, storageDir: config.storageDir }), ads.admin, designsRouter({ store: adsStore }), setupRouter({ appKeys, config, paid: paidApprovals, audit })],
+    workspace: [adminRouter({ vault, keyId: config.vault.keyId }), oauth.authed, mediaRouter({ storageDir: config.storageDir, queueApi }), operationsRouter({ config, vault, queueApi, storageDir: config.storageDir }), ads.admin, designsRouter({ store: adsStore }), setupRouter({ appKeys, config, paid: paidApprovals, audit, store: adsStore })],
   },
 });
 app.listen(config.port, () => console.log(`SampBuzz API listening on :${config.port}`));
