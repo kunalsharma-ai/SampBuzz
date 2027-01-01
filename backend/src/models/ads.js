@@ -11,7 +11,7 @@ const mk = (name, schema, collection) => models[name] || model(name, schema, col
 export const Advertiser = mk('Advertiser', new Schema({
   ...tenant, name: { type: String, required: true }, industry: String, category: String, // category drives brand-safety blocks
   house: { type: Boolean, default: false }, // own brands: free, fills unsold space
-  billingEmail: String, gstin: String, defaultModel: { type: String, enum: ['CPM', 'CPC', 'CPV', 'Flat'], default: 'CPM' },
+  billingEmail: String, gstin: String, billingAddress: String, defaultModel: { type: String, enum: ['CPM', 'CPC', 'CPV', 'Flat'], default: 'CPM' },
   walletMicros: { type: Number, default: 0 }, lifetimeSpendMicros: { type: Number, default: 0 },
   plan: { type: String, enum: ['free', 'basic', 'pro'], default: 'free' }, trusted: { type: Boolean, default: false },
   freeTrialLeft: { type: Number, default: 0 }, status: { type: String, enum: ['onboarding', 'active', 'suspended'], default: 'onboarding' },
@@ -47,6 +47,7 @@ export const AdCampaign = mk('AdCampaign', new Schema({
     websiteIds: [id], zones: [String], devices: [String], daypart: [String], // daypart entries "dow-hour", e.g. "1-09" (Mon 9am IST)
     audienceId: { type: id }, freqCapPerDay: { type: Number, default: 3 },
   },
+  lastFlatDay: String, // Flat-rate campaigns: last IST day already charged
   message: Schema.Types.Mixed, // email subject/text, WhatsApp template name, language and parameters
   channels: [String], // site, email, wa, own_social, paid_social
   creativeIds: [id],
@@ -129,6 +130,8 @@ export const SelfServeSettings = mk('SelfServeSettings', new Schema({
   ...tenant, approvalMode: { type: String, enum: ['manual', 'trusted', 'auto'], default: 'manual' },
   channels: { type: Map, of: Boolean, default: { site: true, trial: true, own_social: true, paid_social: true, member: true, wa: true } },
   zonesOpen: { type: [String], default: ['topbar', 'hbanner', 'hero', 'inline1', 'inline2', 'sideL', 'sideR', 'footer', 'sticky'] },
+  audienceNames: Schema.Types.Mixed, // client-facing names for audience sources (panel brands are never shown to clients)
+  seller: Schema.Types.Mixed, // invoice issuer: name, gstin, address, email, sac
   emailRate: { type: Number, default: 0.3 }, waRate: { type: Number, default: 1.2 }, scRate: { type: Number, default: 0.1 }, // ₹ per message sent
   marginPct: { type: Number, default: 25 }, freeTrialImpressions: { type: Number, default: 10000 }, dailyCapMicros: { type: Number, default: 25_000_000_000 },
   blockedCategories: { type: [String], default: ['alcohol', 'gambling', 'tobacco', 'competitor_panels', 'unapproved_medicine', 'crypto_schemes'] },
@@ -154,3 +157,9 @@ export const MessageSend = mk('MessageSend', messageSendSchema, 'message_sends')
 export const Payment = mk('Payment', new Schema({ ...tenant, advertiserId: { type: id, ref: 'Advertiser', index: true }, provider: { type: String, default: 'razorpay' }, orderId: { type: String, unique: true }, paymentId: String, amountMicros: Number, status: { type: String, enum: ['created', 'paid', 'failed'], default: 'created' }, paidVia: String, createdBy: String }, opts), 'payments');
 // What a workspace is: the panel network (Frequent Research) or a company that bought a SampConnect workspace.
 export const WorkspaceProfile = mk('WorkspaceProfile', new Schema({ ...tenant, kind: { type: String, enum: ['network', 'sc_client'], default: 'network' }, scWorkspaceId: { type: String, index: true, sparse: true }, company: String }, opts), 'workspace_profiles');
+// Clients' own social pages, connected by the client through the official OAuth flow (tokens vault-encrypted).
+export const ClientSocial = mk('ClientSocial', new Schema({ ...tenant, advertiserId: { type: id, index: true }, platform: { type: String, enum: ['facebook', 'instagram', 'linkedin'] }, externalId: String, name: String, url: String, cipher: String, status: { type: String, enum: ['connected', 'disconnected', 'needs_reauth'], default: 'connected' }, tokenExpiresAt: Date, connectedBy: String, lastError: String }, opts), 'client_social_accounts');
+// One row per post made on a client's page for a campaign.
+export const SocialPost = mk('SocialPost', new Schema({ ...tenant, campaignId: { type: id, index: true }, advertiserId: id, accountId: id, platform: String, status: { type: String, enum: ['queued', 'posted', 'failed'], default: 'queued' }, externalId: String, url: String, error: String, postedAt: Date, attempts: { type: Number, default: 0 } }, opts), 'client_social_posts');
+// Short-lived OAuth state for the client portal (expires after 15 minutes).
+export const OAuthState = mk('OAuthState', new Schema({ state: { type: String, unique: true }, workspaceId: id, advertiserId: id, userId: String, provider: String, codeVerifier: String, cipher: String, discovered: Schema.Types.Mixed, expiresAt: { type: Date, expires: 0 } }), 'client_oauth_states');

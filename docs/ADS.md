@@ -69,8 +69,9 @@ are searched instead of listed. Every question left out is listed with its reaso
 Notes:
 - **Common filters use MADP's suggested mapping.** They show "Approve in MADP" until the mapping is
   approved there; member profiles must be synced with the same attribute ids (`c.gender`, `t2o.<key>`, …).
-- **MyFrequentRewards adults are incomplete** in the export (33 questions). Download the full bank from
-  MADP (Question bank → MFR → Import and export → Download bank) and re-run the script.
+- **MyFrequentRewards adults use the Turn2Opinion question bank** (confirmed Jan 2027), so every Turn2Opinion
+  filter also targets MFR members. MADP should sync MFR members' answers under the same `t2o.<key>` ids.
+  MFR's separate export only has its teen bank (never used) and a few added adult questions (`mfr.*`).
 - **SampConnect** has no question bank of its own: every panel member automatically gets a SampConnect account whose profile is filled from the same T2O / MFR / MHO answers, so panel members are targeted through their panel. People who join SampConnect through a client company's workspace become the `scnet` source (basic profile: gender, age, location) unless they opt out of network offers. See `docs/SAMPCONNECT.md`.
 - Sensitive filters (health, tobacco/alcohol, patient and caregiver health answers) and the patient and
   caregiver panels themselves are agency-only, need explicit health consent and a 500-member minimum.

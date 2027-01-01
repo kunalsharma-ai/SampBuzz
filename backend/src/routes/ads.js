@@ -15,6 +15,7 @@ import { ZONES, SITE_ZONES, APP_ZONES, ZONE_FORMATS, SKIP_MODES, OVERLAY, matchP
 import { chargeFor, toMicros, toRupees, clientCpm, buildInvoiceLines } from '../ads/billing.js';
 import { validateQuery, catalogFor, sourcesFor, allowedSources, publicCount, searchOptions, normaliseAttrs, catalogInfo, SOURCES } from '../ads/audience.js';
 import { currentEnv } from '../lib/appkeys.js';
+import { invoicePdf, proofPdf } from '../ads/documents.js';
 import { readUnsubToken, verifyMetaSignature } from '../ads/messaging.js';
 import { signToken, verifyToken, verifyMemberRef, clickVerdict, conversionVerdict, shouldAutoPause, newCode, safeHttpUrl } from '../ads/security.js';
 
@@ -329,7 +330,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   // Advertisers, wallet, portal invites
   admin.get('/ads/advertisers', wrap(async (req, res) => res.json((await C('advertisers').find(W(req), { sort: { name: 1 } })).map(money))));
   admin.post('/ads/advertisers', wrap(async (req, res) => {
-    const s = z.object({ name: z.string().min(1).max(120), industry: z.string().max(60).optional(), category: z.string().max(40).optional(), house: z.boolean().default(false), billingEmail: z.string().email().optional(), gstin: z.string().max(20).optional(), defaultModel: z.enum(['CPM', 'CPC', 'CPV', 'Flat']).default('CPM'), plan: z.enum(['free', 'basic', 'pro']).default('free'), trusted: z.boolean().default(false) }).safeParse(req.body);
+    const s = z.object({ name: z.string().min(1).max(120), industry: z.string().max(60).optional(), category: z.string().max(40).optional(), house: z.boolean().default(false), billingEmail: z.string().email().optional(), gstin: z.string().regex(/^\d{2}[A-Z0-9]{13}$/).optional(), billingAddress: z.string().max(300).optional(), defaultModel: z.enum(['CPM', 'CPC', 'CPV', 'Flat']).default('CPM'), plan: z.enum(['free', 'basic', 'pro']).default('free'), trusted: z.boolean().default(false) }).safeParse(req.body);
     if (!s.success) return bad(res, s.error);
     const settings = await C('settings').findOne(W(req));
     const a = await C('advertisers').create(W(req, { ...s.data, walletMicros: 0, status: s.data.house ? 'active' : 'onboarding', freeTrialLeft: settings?.freeTrialImpressions ?? 10000 }));
@@ -338,7 +339,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   }));
   admin.patch('/ads/advertisers/:id', wrap(async (req, res) => {
     await own('advertisers', req, req.params.id);
-    const s = z.object({ name: z.string().min(1).max(120).optional(), industry: z.string().max(60).optional(), category: z.string().max(40).optional(), billingEmail: z.string().email().optional(), gstin: z.string().max(20).optional(), plan: z.enum(['free', 'basic', 'pro']).optional(), trusted: z.boolean().optional(), status: z.enum(['onboarding', 'active', 'suspended']).optional() }).safeParse(req.body);
+    const s = z.object({ name: z.string().min(1).max(120).optional(), industry: z.string().max(60).optional(), category: z.string().max(40).optional(), billingEmail: z.string().email().optional(), gstin: z.string().regex(/^\d{2}[A-Z0-9]{13}$/).optional(), billingAddress: z.string().max(300).optional(), plan: z.enum(['free', 'basic', 'pro']).optional(), trusted: z.boolean().optional(), status: z.enum(['onboarding', 'active', 'suspended']).optional() }).safeParse(req.body);
     if (!s.success) return bad(res, s.error);
     res.json(money(await C('advertisers').update(W(req, { _id: req.params.id }), s.data)));
   }));
@@ -549,7 +550,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   admin.get('/ads/partners/:id/clicks', wrap(async (req, res) => { await own('partners', req, req.params.id); res.json(await C('clicks').find(W(req, { partnerId: req.params.id }), { sort: { createdAt: -1 }, limit: 500 })); }));
 
   // Self-serve settings and approval queue
-  const settingsZ = z.object({ approvalMode: z.enum(['manual', 'trusted', 'auto']), channels: z.record(z.enum(['site', 'trial', 'own_social', 'paid_social', 'member', 'wa', 'sc']), z.boolean()), zonesOpen: z.array(z.enum(ZONES)), marginPct: z.number().min(0).max(300), freeTrialImpressions: z.number().int().min(0).max(1e7), dailyCap: z.number().min(0).max(1e8), blockedCategories: z.array(z.string().max(40)).max(50), baseCpm: z.number().min(1).max(100000), emailRate: z.number().min(0).max(100), waRate: z.number().min(0).max(100), scRate: z.number().min(0).max(100) }).partial();
+  const settingsZ = z.object({ approvalMode: z.enum(['manual', 'trusted', 'auto']), channels: z.record(z.enum(['site', 'trial', 'own_social', 'paid_social', 'member', 'wa', 'sc']), z.boolean()), zonesOpen: z.array(z.enum(ZONES)), marginPct: z.number().min(0).max(300), freeTrialImpressions: z.number().int().min(0).max(1e7), dailyCap: z.number().min(0).max(1e8), blockedCategories: z.array(z.string().max(40)).max(50), baseCpm: z.number().min(1).max(100000), emailRate: z.number().min(0).max(100), waRate: z.number().min(0).max(100), scRate: z.number().min(0).max(100), audienceNames: z.object({ t2o: z.string().min(2).max(60), mfr: z.string().min(2).max(60), mhoh: z.string().min(2).max(60), scnet: z.string().min(2).max(60) }).partial(), seller: z.object({ name: z.string().max(160).optional(), gstin: z.string().regex(/^\d{2}[A-Z0-9]{13}$/).or(z.literal('')).optional(), address: z.string().max(300).optional(), email: z.string().email().or(z.literal('')).optional(), sac: z.string().max(10).optional() }) }).partial();
   const getSettings = async (ws) => (await C('settings').findOne({ workspaceId: ws })) || (await C('settings').create({ workspaceId: ws, approvalMode: 'manual', channels: { site: true, trial: true, own_social: true, paid_social: true, member: true, wa: true }, zonesOpen: ['topbar', 'hbanner', 'hero', 'inline1', 'inline2', 'sideL', 'sideR', 'footer', 'sticky'], marginPct: 25, freeTrialImpressions: 10000, dailyCapMicros: toMicros(25000), blockedCategories: ['alcohol', 'gambling', 'tobacco', 'competitor_panels', 'unapproved_medicine', 'crypto_schemes'], baseCpm: 180 }));
   // ── Workspace type: panel network or SampConnect client (Console Administrator only) ──
   admin.get('/ads/workspace-profile', wrap(async (req, res) => { const p = await C('wsProfiles').findOne({ workspaceId: req.workspaceId }); res.json({ kind: p?.kind || 'network', scWorkspaceId: p?.scWorkspaceId || null, company: p?.company || null }); }));
@@ -636,6 +637,38 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     res.json(await C('invoices').update(W(req, { _id: req.params.id }), { status: s.data.to }));
   }));
 
+  // ── PDFs: GST invoice and proof of ads ──
+  const sendPdf = (res, buf, name) => res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' }).send(buf);
+  const localFile = (url) => { const m = /^\/m\/([a-f0-9]{64}\.(png|jpe?g))$/.exec(url || ''); const f = m && storageDir ? path.join(storageDir, 'media', m[1]) : null; return f && fs.existsSync(f) ? f : null; };
+  async function proofData(ws, advId, from, to) {
+    const adv = await C('advertisers').findOne({ _id: advId });
+    const camps = await C('campaigns').find({ workspaceId: ws, advertiserId: advId });
+    const rows = await C('daily').find({ workspaceId: ws, advertiserId: advId, day: { $gte: from, $lte: to } }, { limit: 20000 });
+    const sites = await C('websites').find({ workspaceId: ws });
+    const out = [];
+    for (const c of camps) {
+      const mine = rows.filter((r) => S(r.campaignId) === S(c._id) && (r.impressions || r.clicks));
+      const sends = (await C('sends').find({ campaignId: c._id })).filter((s) => ['sent', 'delivered', 'read'].includes(s.status));
+      const posts = (await C('socialPosts').find({ campaignId: c._id, status: 'posted' })).map((p) => ({ platform: p.platform, url: p.url, at: p.postedAt }));
+      if (!mine.length && !sends.length && !posts.length) continue;
+      const cr = c.creativeIds?.length ? await C('creatives').findOne({ _id: c.creativeIds[0] }) : null;
+      const counts = {}; for (const s of sends) counts[s.channel] = (counts[s.channel] || 0) + 1;
+      out.push({ name: c.name, model: c.model, status: c.status, creative: cr && { name: cr.name, headline: cr.headline, file: localFile(cr.assetUrl) }, sends: counts, posts,
+        rows: mine.sort((a, b) => (a.day < b.day ? 1 : -1)).map((r) => { const s = sites.find((x) => S(x._id) === S(r.websiteId)); return { day: r.day, where: s ? `${s.name || s.url}${r.lastPath || ''}` : r.zone === 'flat' ? 'Flat-rate day' : '', zone: r.zone, impressions: r.impressions || 0, clicks: r.clicks || 0 }; }) });
+    }
+    return { advertiser: adv?.name || '', from, to, campaigns: out };
+  }
+  const span = (req) => { const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to || '') ? req.query.to : dayKey(new Date()); const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from || '') ? req.query.from : dayKey(new Date(Date.now() - 30 * 864e5)); return { from, to }; };
+  admin.get('/ads/invoices/:id/pdf', wrap(async (req, res) => {
+    const inv = await own('invoices', req, req.params.id);
+    const adv = await C('advertisers').findOne({ _id: inv.advertiserId });
+    sendPdf(res, await invoicePdf(inv, adv || {}, (await getSettings(req.workspaceId)).seller || {}), `${inv.number}.pdf`);
+  }));
+  admin.get('/ads/advertisers/:id/proof.pdf', wrap(async (req, res) => {
+    const adv = await own('advertisers', req, req.params.id); const { from, to } = span(req);
+    sendPdf(res, await proofPdf(await proofData(req.workspaceId, adv._id, from, to)), `proof-${S(adv._id)}-${from}-${to}.pdf`);
+  }));
+
   // ═══ Client portal (self-serve) ════════════════════════════════════════════
   const portal = express.Router();
   portal.use('/portal', wrap(async (req, res, next) => {
@@ -654,7 +687,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     const advs = await C('advertisers').find({ _id: { $in: req.adv.map((l) => S(l.advertiserId)) } });
     res.json(advs.map((a) => ({ _id: a._id, name: a.name, plan: a.plan, status: a.status, walletRupees: toRupees(a.walletMicros), freeTrialLeft: a.freeTrialLeft, role: req.adv.find((l) => S(l.advertiserId) === S(a._id)).role })));
   }));
-  portal.get('/portal/catalog', wrap(async (req, res) => { const k = await kindOf(req.adv[0].workspaceId); res.json({ sources: sourcesFor(true, k), catalog: catalogFor(true, k) }); }));
+  portal.get('/portal/catalog', wrap(async (req, res) => { const ws = req.adv[0].workspaceId; const k = await kindOf(ws); res.json({ sources: sourcesFor(true, k, (await getSettings(ws)).audienceNames || {}), catalog: catalogFor(true, k) }); }));
   portal.get('/portal/options/:id', (req, res) => { if (!(req.user.advertisers || []).length) return res.status(403).json({ error: 'no_advertiser_access' }); const r = searchOptions(req.params.id, req.query.q, req.query.parent, { client: true }); return r ? res.json(r) : res.status(404).json({ error: 'not_a_list_attribute' }); });
   portal.get('/portal/:advId/settings', wrap(async (req, res) => {
     const l = pick(req); const st = await getSettings(l.workspaceId);
@@ -673,6 +706,13 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     const sites = await C('websites').find({ _id: { $in: [...new Set(rows.map((r) => S(r.websiteId)))] } });
     res.json(rows.map((r) => ({ day: r.day, website: sites.find((s) => S(s._id) === S(r.websiteId))?.url, path: r.lastPath, zone: r.zone, lastServedAt: r.lastAt, impressions: r.impressions })));
   }));
+  portal.get('/portal/:advId/invoices/:id/pdf', wrap(async (req, res) => {
+    const l = pick(req);
+    const inv = await C('invoices').findOne({ _id: req.params.id, advertiserId: l.advertiserId });
+    if (!inv) return res.status(404).json({ error: 'not_found' });
+    sendPdf(res, await invoicePdf(inv, (await C('advertisers').findOne({ _id: l.advertiserId })) || {}, (await getSettings(l.workspaceId)).seller || {}), `${inv.number}.pdf`);
+  }));
+  portal.get('/portal/:advId/proof.pdf', wrap(async (req, res) => { const l = pick(req); const { from, to } = span(req); sendPdf(res, await proofPdf(await proofData(l.workspaceId, l.advertiserId, from, to)), `proof-${from}-${to}.pdf`); }));
   portal.get('/portal/:advId/invoices', wrap(async (req, res) => { const l = pick(req); res.json(await C('invoices').find({ advertiserId: l.advertiserId }, { sort: { createdAt: -1 } })); }));
   portal.get('/portal/:advId/wallet', wrap(async (req, res) => { const l = pick(req); res.json((await C('walletTx').find({ advertiserId: l.advertiserId }, { sort: { createdAt: -1 }, limit: 200 })).map((t) => ({ kind: t.kind, amountRupees: toRupees(t.amountMicros), note: t.note, at: t.createdAt }))); }));
   portal.post('/portal/:advId/audiences/count', wrap(async (req, res) => {

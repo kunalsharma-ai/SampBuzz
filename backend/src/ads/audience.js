@@ -21,13 +21,19 @@ export const SOURCES = { t2o: 'Turn2Opinion', mfr: 'MyFrequentRewards', mhoh: 'M
 // SampConnect has no question bank of its own: every panel member gets a SampConnect account and their
 // SampConnect profile is filled from the same panel answers (T2O / MFR / MHO). So SampConnect is not a
 // separate audience source — targeting a panel already covers those people, with no double counting.
-export const CLIENT_SOURCES = ['t2o', 'mfr', 'mhoh', 'scnet']; // patient/caregiver panel membership is itself health data
+export const CLIENT_SOURCES = ['t2o', 'mfr', 'mhoh', 'scnet'];
+// Clients never see our panel brands. These neutral names are shown in the client portal instead
+// (admins can rename them in Self-serve control → Audience names).
+export const CLIENT_NAMES = { t2o: 'Consumer & Professional Audience', mfr: 'Rewards Audience', mhoh: 'Healthcare Professional Audience', scnet: 'Community Audience', own: 'Own members' };
+const CLIENT_GROUP = { t2o: 'Profile', mfr: 'Profile', mhoh: 'Healthcare professionals', mhop: 'Patients', mhoc: 'Caregivers', scnet: 'Profile' }; // patient/caregiver panel membership is itself health data
 export const MIN_AUDIENCE = 100, MIN_SENSITIVE = 500;
 
 const title = (s) => String(s || 'other').replace(/\b\w/g, (c) => c.toUpperCase());
 const ALL = [
   ...RAWCAT.common.map((c) => ({ ...c, section: 'Common (all panels)' })),
-  ...RAWCAT.attributes.map((a) => ({ ...a, panels: [a.panel] })),
+  // MyFrequentRewards adults answer the same question bank as Turn2Opinion (confirmed Jan 2027), so every
+  // Turn2Opinion attribute also targets MFR members (their answers are synced under the same t2o.* ids).
+  ...RAWCAT.attributes.map((a) => ({ ...a, panels: a.panel === 't2o' ? ['t2o', 'mfr'] : [a.panel] })),
 ];
 for (const c of ALL) if (c.id.startsWith('c.') && ['c.gender', 'c.country', 'c.state', 'c.city', 'c.pin', 'c.age'].includes(c.id)) c.panels = [...new Set([...c.panels, 'mfr', 'scnet', 'own'])];
 export const ATTR = Object.fromEntries(ALL.map((a) => [a.id, a]));
@@ -38,9 +44,9 @@ function grouped(client, only = null) {
   for (const a of ALL) {
     if (client && (a.sensitive || !a.panels.some((p) => CLIENT_SOURCES.includes(p)))) continue;
     if (only && !a.panels.some((p) => only.includes(p))) continue;
-    const g = a.id.startsWith('c.') ? 'Common (all panels)' : `${SOURCES[a.panel]} · ${title(a.section)}`;
+    const g = a.id.startsWith('c.') ? (client ? 'Basics' : 'Common (all panels)') : `${client ? CLIENT_GROUP[a.panel] || 'Profile' : a.panel === 't2o' ? 'Turn2Opinion & MyFrequentRewards' : SOURCES[a.panel]} · ${title(a.section)}`;
     if (!groups.has(g)) groups.set(g, []);
-    groups.get(g).push({ id: a.id, label: a.label, question: a.question || a.label, type: a.type, multiple: !!a.multiple, options: a.type === 'multi' ? a.options : undefined, min: a.min, max: a.max, panels: a.panels, sensitive: !!a.sensitive, lookup: a.type === 'lookup' ? true : undefined, dependsOn: a.dependsOn, mapping: a.mapping });
+    groups.get(g).push({ id: a.id, label: a.label, question: a.question || a.label, type: a.type, multiple: !!a.multiple, options: a.type === 'multi' ? a.options : undefined, min: a.min, max: a.max, panels: a.panels, sensitive: !!a.sensitive, lookup: a.type === 'lookup' ? true : undefined, dependsOn: a.dependsOn, mapping: client ? undefined : a.mapping });
   }
   return [...groups.entries()].map(([category, attributes]) => ({ category, attributes }));
 }
@@ -49,7 +55,7 @@ const NETWORK_SOURCES = Object.keys(SOURCES).filter((k) => k !== 'own');
 // kind: 'network' (the panel network workspace) or 'sc_client' (a company that bought a SampConnect workspace)
 export const allowedSources = (kind = 'network', client = false) => (kind === 'sc_client' ? ['own'] : client ? CLIENT_SOURCES : NETWORK_SOURCES);
 export const catalogFor = (client, kind = 'network') => (kind === 'sc_client' ? CAT_OWN : client ? CAT_CLIENT : CAT_AGENCY);
-export const sourcesFor = (client, kind = 'network') => Object.fromEntries(allowedSources(kind, client).map((k) => [k, SOURCES[k]]));
+export const sourcesFor = (client, kind = 'network', names = {}) => Object.fromEntries(allowedSources(kind, client).map((k) => [k, client ? names[k] || CLIENT_NAMES[k] || 'Audience' : SOURCES[k]]));
 
 // Long option lists (states, job titles, income bands…) are searched on demand.
 const LOOKUP_CACHE = new Map();

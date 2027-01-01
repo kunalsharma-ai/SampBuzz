@@ -2,7 +2,7 @@
 // Only their own data, self-serve ads (free and paid), audience counts (never member data),
 // proof of delivery, reports, wallet and invoices.
 import { useEffect, useState } from 'react';
-import { api } from '../api';
+import { api, download } from '../api';
 import { Logo, SkinPicker, Splash } from '../shell';
 import { useApi } from '../hooks';
 import { Badge, Empty, Err, errText, fmt, when } from '../ui';
@@ -62,7 +62,7 @@ function CreateAd({ adv, viewer, done }: { adv: string; viewer: boolean; done: (
   const [res, setRes] = useState<{ status: string; note?: string } | null>(null);
   if (viewer) return <Empty>Your access is view-only. Ask the account owner to create ads.</Empty>;
   if (!st.data) return <Err e={st.error} />;
-  const ch = st.data.channels, free = [['trial', `Free trial · ${fmt(st.data.freeTrialImpressions)} views on unsold space`], ['own_social', 'Post on my own social pages']], paid = [['site', 'Our websites & tools'], ['member', 'Member audience (website & email)'], ['wa', 'WhatsApp to opted-in members'], ['sc', 'SampConnect app message'], ['paid_social', 'Paid social (my own ad account)']];
+  const ch = st.data.channels, free = [['trial', `Free trial · ${fmt(st.data.freeTrialImpressions)} views on unsold space`], ['own_social', 'Post on my own social pages']], paid = [['site', 'Our websites & tools'], ['member', 'Member audience (website & email)'], ['wa', 'WhatsApp to opted-in members'], ['sc', 'In-app message (community app)'], ['paid_social', 'Paid social (my own ad account)']];
   const opts = (f.type === 'free' ? free : paid).filter(([k]) => ch[k] !== false);
   const est = Math.floor((f.budget / st.data.cpm) * 1000);
   const upload = async () => {
@@ -120,7 +120,7 @@ function CreateAd({ adv, viewer, done }: { adv: string; viewer: boolean; done: (
 
 function Proof({ adv }: { adv: string }) {
   const p = useApi<{ day: string; website?: string; path?: string; zone: string; lastServedAt?: string; impressions: number }[]>(`/portal/${adv}/proof`);
-  return <div className="card scroll"><h2>Proof of ads</h2><p className="small muted">Where your ads were shown: website, page, position and the last time served.</p><table style={{ marginTop: 8 }}><thead><tr><th>Day</th><th>Website</th><th>Page</th><th>Position</th><th className="n">Impressions</th><th>Last shown</th></tr></thead><tbody>{(p.data || []).map((r, i) => <tr key={i}><td>{r.day}</td><td>{r.website}</td><td className="small">{r.path}</td><td>{ZONE_LABEL[r.zone]?.[0] || r.zone}</td><td className="n">{fmt(r.impressions)}</td><td className="small">{when(r.lastServedAt)}</td></tr>)}</tbody></table>{!p.data?.length && <Empty>Your ads have not been shown yet.</Empty>}</div>;
+  return <div className="card scroll"><div className="row" style={{ justifyContent: 'space-between' }}><h2>Proof of ads</h2><button className="btn p" onClick={() => void download(`/portal/${adv}/proof.pdf`, 'proof-of-ads.pdf')}>Download proof PDF (30 days)</button></div><p className="small muted">Where your ads were shown: website, page, position and the last time served. The PDF adds your creative, delivery totals, messages and social posts.</p><table style={{ marginTop: 8 }}><thead><tr><th>Day</th><th>Website</th><th>Page</th><th>Position</th><th className="n">Impressions</th><th>Last shown</th></tr></thead><tbody>{(p.data || []).map((r, i) => <tr key={i}><td>{r.day}</td><td>{r.website}</td><td className="small">{r.path}</td><td>{ZONE_LABEL[r.zone]?.[0] || r.zone}</td><td className="n">{fmt(r.impressions)}</td><td className="small">{when(r.lastServedAt)}</td></tr>)}</tbody></table>{!p.data?.length && <Empty>Your ads have not been shown yet.</Empty>}</div>;
 }
 
 function Reports({ adv }: { adv: string }) {
@@ -170,6 +170,6 @@ function Wallet({ adv }: { adv: string }) {
   return <div className="grid g2">
     <div className="card"><small className="muted">Wallet balance</small><div className="abbig">{inr(s.data?.advertiser.walletRupees)}</div><p className="small muted">Ads pause automatically at ₹0 and resume when money is added.</p><AddMoney adv={adv} onPaid={() => { void s.reload(); void tx.reload(); }} />
       <table className="small"><tbody>{(tx.data || []).map((t, i) => <tr key={i}><td>{when(t.at)}</td><td>{t.kind}</td><td className="n">{inr(t.amountRupees)}</td></tr>)}</tbody></table></div>
-    <div className="card scroll"><h2>Invoices</h2><table style={{ marginTop: 8 }}><thead><tr><th>Invoice</th><th>Period</th><th className="n">GST</th><th className="n">Total</th><th>Status</th></tr></thead><tbody>{(inv.data || []).map((i) => <tr key={i._id}><td><b>{i.number}</b></td><td>{i.period}</td><td className="n">{inr(micros(i.gstMicros))}</td><td className="n">{inr(micros(i.totalMicros))}</td><td><Badge s={i.status === 'paid' ? 'active' : 'approval'} /></td></tr>)}</tbody></table>{!inv.data?.length && <Empty>No invoices yet.</Empty>}</div>
+    <div className="card scroll"><h2>Invoices</h2><table style={{ marginTop: 8 }}><thead><tr><th>Invoice</th><th>Period</th><th className="n">GST</th><th className="n">Total</th><th>Status</th><th></th></tr></thead><tbody>{(inv.data || []).map((i) => <tr key={i._id}><td><b>{i.number}</b></td><td>{i.period}</td><td className="n">{inr(micros(i.gstMicros))}</td><td className="n">{inr(micros(i.totalMicros))}</td><td><Badge s={i.status === 'paid' ? 'active' : 'approval'} /></td><td><button className="btn" onClick={() => void download(`/portal/${adv}/invoices/${i._id}/pdf`, `${i.number}.pdf`)}>PDF</button></td></tr>)}</tbody></table>{!inv.data?.length && <Empty>No invoices yet.</Empty>}</div>
   </div>;
 }

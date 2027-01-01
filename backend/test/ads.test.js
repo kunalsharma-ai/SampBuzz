@@ -96,13 +96,13 @@ test('audience: catalog from the panel exports, validation, compiled filter, mat
   assert.deepEqual(f.source, { $in: ['t2o', 'mfr'] });
   assert.equal(f['consent.offers'], true);
   assert.equal(f.$and[0].$or.length, 2);
-  assert.deepEqual(f.$and[0].$or[1].$and[0], { source: { $in: ['t2o'] } }); // panel question only applies to its panel
+  assert.deepEqual(f.$and[0].$or[1].$and[0], { source: { $in: ['t2o', 'mfr'] } }); // a panel question only applies to panels that ask it (T2O bank is shared with MFR)
   assert.ok(f.$and[1].$nor);
   const m = (attrs, o = {}) => ({ source: 't2o', consent: { offers: true }, attrs: normaliseAttrs(attrs), ...o });
   assert.equal(memberMatches(m({ 'c.age': 30, 'c.state': 'IN-DL' }), q), true);
   assert.equal(memberMatches(m({ 'c.age': 30, 'c.state': 'IN-DL', 't2o.jobseeker': 'Yes' }), q), false); // excluded
   assert.equal(memberMatches(m({ 'c.age': 50, 't2o.industry': 'Service' }), q), true); // OR group
-  assert.equal(memberMatches(m({ 'c.age': 50, 't2o.industry': 'Service' }, { source: 'mfr' }), q), false); // T2O question, MFR member
+  assert.equal(memberMatches(m({ 'c.age': 50, 't2o.industry': 'Service' }, { source: 'mhoh' }), q), false); // T2O question, HCP member
   assert.equal(memberMatches(m({ 'c.age': 30, 'c.state': 'IN-DL' }, { consent: { offers: false } }), q), false); // no consent
   const hq = validateQuery({ sources: ['mhop'], groups: [[{ a: 'mhop.alcohol', v: ['Occasionally'] }]] });
   assert.equal(hq.sensitive, true);
@@ -384,4 +384,22 @@ test('http: design editor — save, versions, comments, approval flow, AI switch
   assert.match(cr.body.assetUrl, /^\/m\/[a-f0-9]{64}\.png$/);
   assert.equal(cr.body.status, 'pending');
   assert.equal(cr.body.source, 'design_editor');
+});
+
+test('audience: MFR adults share the Turn2Opinion question bank, so T2O filters reach MFR members', () => {
+  const q = validateQuery({ sources: ['mfr'], groups: [[{ a: 't2o.industry', v: ['Service'] }]] });
+  const m = (source) => ({ source, consent: { offers: true }, attrs: normaliseAttrs({ 't2o.industry': 'Service' }) });
+  assert.equal(memberMatches(m('mfr'), q), true);
+  assert.deepEqual(ATTR['t2o.industry'].panels, ['t2o', 'mfr']);
+  assert.ok(catalogFor(false).some((g) => g.category.startsWith('Turn2Opinion & MyFrequentRewards')));
+});
+
+test('http: clients never see panel brand names in the audience catalog', async () => {
+  const r = await call('/api/v1/portal/catalog', { as: 'client' });
+  const text = await r.text();
+  assert.equal(r.status, 200);
+  for (const brand of ['Turn2Opinion', 'MyFrequentRewards', 'MyHealthOpinions', 'MHO', 'SampConnect', 'MADP']) assert.ok(!text.includes(brand), `${brand} leaked`);
+  const body = JSON.parse(text);
+  assert.equal(body.sources.t2o, 'Consumer & Professional Audience');
+  assert.ok(body.catalog.some((g) => g.category === 'Basics'));
 });

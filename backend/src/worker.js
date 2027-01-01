@@ -27,6 +27,11 @@ const adsStore = await createMongoAdsStore();
 const appKeys = createAppKeys({ store: adsStore, vault });
 await appKeys.load();
 const paidFor = async (ws) => Object.fromEntries(Object.entries((await Workspace.findById(ws, { features: 1 }).lean())?.features || {}).filter(([k]) => k.startsWith('paid:')).map(([k, v]) => [k.slice(5), !!v]));
+import('./ads/flat.js').then(({ runFlatBilling }) => {
+  // Flat-rate campaigns: charge each day's fee once (checked every 30 minutes; the day is claimed atomically).
+  const tick = () => runFlatBilling({ store: adsStore }).then((r) => r.charged && console.log('flat billing', r)).catch((e) => console.error('flat billing failed', e.message));
+  tick(); setInterval(tick, 30 * 60000).unref();
+});
 import('./ads/messaging.js').then(({ runMemberSends }) => {
   // Email / WhatsApp ads to opted-in members: one pass every 5 minutes (at most 200 per campaign per channel).
   let busy = false;
