@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useApi } from '../hooks';
+import { InfoTip } from '../ui';
 import type { Summary } from '../api';
 
 export default function Dashboard() {
@@ -7,7 +8,7 @@ export default function Dashboard() {
   const k: [string, keyof Summary][] = [['Organizations', 'organizations'], ['Connected social accounts', 'connectedAccounts'], ['Connected websites', 'connectedWebsites'], ['Published posts', 'published'], ['Scheduled posts', 'scheduled'], ['Tracked links', 'trackedLinks'], ['Tracked clicks (humans only)', 'trackedClicks']];
   return (
     <>
-      <div className="ph"><div><h1>Marketing overview</h1><p>Live counts from this workspace. Platform analytics appear once accounts are connected (Phase 10).</p></div><Link className="btn p" to="/studio">+ Create post</Link></div>
+      <div className="ph"><div><h1>Marketing overview<InfoTip k="Marketing overview" label="Dashboard" /></h1><p>Live counts from this workspace. Platform analytics appear once accounts are connected (Phase 10).</p></div><Link className="btn p" to="/studio">+ Create post</Link></div>
       {error && <div className="err">{error}</div>}
       <div className="grid g4">{k.map(([label, key]) => <div className="card kpi" key={key}><small>{label}</small><b>{loading ? '…' : data?.[key] ?? 0}</b></div>)}</div>
       <Highlights />

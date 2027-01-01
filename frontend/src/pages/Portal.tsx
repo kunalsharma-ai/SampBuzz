@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { api, download } from '../api';
 import { Logo, SkinPicker, Splash } from '../shell';
 import { useApi } from '../hooks';
-import { Badge, Empty, Err, errText, fmt, when } from '../ui';
+import { Badge, Empty, Err, InfoTip, errText, fmt, when } from '../ui';
 import { AudienceBuilder, Chips, Kpis, ZONE_LABEL, inr, micros, type ReportSet } from '../ads/shared';
 
 interface MyAdv { _id: string; name: string; plan: string; status: string; walletRupees: number; freeTrialLeft?: number; role: string }
@@ -28,7 +28,7 @@ export default function Portal({ name, onSignOut }: { name?: string; onSignOut: 
       <main>
         <Err e={me.error} />
         {!adv ? <Empty>Loading your account…</Empty> : <>
-          <div className="row" style={{ marginBottom: 16 }}>{[['over', 'Overview'], ['create', 'Create ad'], ['aud', 'Audience check'], ['social', 'My social pages'], ['proof', 'Proof of ads'], ['rep', 'Reports'], ['wallet', 'Wallet & invoices']].map(([k, l]) => <button key={k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
+          <div className="row" style={{ marginBottom: 16 }}>{[['over', 'Overview'], ['create', 'Create ad'], ['aud', 'Audience check'], ['social', 'My social pages'], ['proof', 'Proof of ads'], ['rep', 'Reports'], ['wallet', 'Wallet & invoices']].map(([k, l]) => <button key={k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}</button>)}<InfoTip k={`pt:${tab}`} label="this tab" /></div>
           {tab === 'over' && <Overview adv={adv} />}
           {tab === 'create' && <CreateAd adv={adv} viewer={a?.role === 'viewer'} done={() => setTab('over')} />}
           {tab === 'aud' && <AudienceBuilder client catalogPath="/portal/catalog" countPath={`/portal/${adv}/audiences/count`} optionsPath="/portal/options" onSave={a?.role === 'viewer' ? undefined : async (n, query) => { await api(`/portal/${adv}/audiences`, { json: { name: n, query } }); }} />}

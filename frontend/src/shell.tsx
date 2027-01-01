@@ -38,6 +38,7 @@ export function SkinPicker() {
 }
 
 const IC: Record<string, string> = {
+  book: 'M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zm0 0v14',
   home: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', studio: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', design: 'M12 3a9 9 0 0 0 0 18c1 0 2-1 2-2s-1-2 0-3h3a4 4 0 0 0 4-4c0-5-4-9-9-9M7.5 11h.01M10.5 7h.01M15.5 8h.01',
   cal: 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2', media: 'M4 5h16v14H4zM8 14l3-3 5 6M15 9.5h.01', camp: 'M4 21V4m0 0h12l-2 4 2 4H4',
   plug: 'M9 2v6m6-6v6M6 8h12v4a6 6 0 0 1-12 0zm6 10v4', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', link: 'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1m2 5a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',
@@ -54,5 +55,5 @@ export const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" fill="non
 export const NAV_ICON: Record<string, string> = {
   '/': 'home', '/studio': 'studio', '/design': 'design', '/calendar': 'cal', '/media': 'media', '/campaigns': 'camp', '/accounts': 'plug', '/websites': 'globe', '/links': 'link', '/whatsapp': 'chat',
   '/ads': 'rocket', '/ads/campaigns': 'camp', '/ads/placements': 'layout', '/ads/creatives': 'image', '/ads/advertisers': 'wallet', '/ads/audiences': 'target', '/ads/partners': 'users', '/ads/selfserve': 'sliders', '/ads/reports': 'chart',
-  '/analytics': 'chart', '/creative': 'star', '/reports': 'report', '/automations': 'bolt', '/brand': 'palette', '/team': 'team', '/setup': 'key', '/integrations': 'plug', '/organizations': 'building', '/console': 'shield',
+  '/analytics': 'chart', '/creative': 'star', '/reports': 'report', '/automations': 'bolt', '/brand': 'palette', '/team': 'team', '/setup': 'key', '/integrations': 'plug', '/organizations': 'building', '/console': 'shield', '/guide': 'book',
 };

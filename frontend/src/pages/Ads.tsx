@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, download, uploadMedia } from '../api';
 import { useApi } from '../hooks';
-import { Badge, Empty, Err, OrgSelect, Page, errText, fmt, when } from '../ui';
+import { Badge, Empty, Err, InfoTip, OrgSelect, Page, errText, fmt, when } from '../ui';
 import { AudienceBuilder, Chips, Kpis, SKIP_LABEL, Switch, ZONE_LABEL, inr, micros, type AdCampaign, type AdSite, type Advertiser, type Creative, type Meta, type Placement, type ReportSet, type Row, type Zone } from '../ads/shared';
 
 const Toast = ({ msg }: { msg: string }) => (msg ? <div className="toast" role="status">{msg}</div> : null);
@@ -48,7 +48,7 @@ function GstSettings() {
   const save = async () => { setMsg(''); try { await api('/ads/selfserve/settings', { method: 'PUT', json: { seller: { ...s, gstRate: Number(s.gstRate ?? 18), gstin: (s.gstin || '').toUpperCase() } } }); setV(null); await st.reload(); setMsg('Saved. New invoices use these settings; to change an issued one, void it and generate again.'); } catch (e) { setMsg(errText(e)); } };
   const rate = Number(s.gstRate ?? 18);
   return <div className="card" style={{ marginBottom: 16 }}>
-    <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Invoice & GST settings</h2><span className="small muted">Confirm the SAC code and rate with your CA</span></div>
+    <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Invoice & GST settings<InfoTip k="GST details" /></h2><span className="small muted">Confirm the SAC code and rate with your CA</span></div>
     <div className="grid" style={{ marginTop: 12, gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
       <div className="field"><label htmlFor="g-name">Company name (seller)</label><input id="g-name" value={s.name || ''} onChange={(e) => set('name', e.target.value)} placeholder="Fieldwork Solutions Pvt. Ltd." /></div>
       <div className="field"><label htmlFor="g-gstin">Your GSTIN</label><input id="g-gstin" value={s.gstin || ''} maxLength={15} onChange={(e) => set('gstin', e.target.value.toUpperCase())} placeholder="07AAAAA0000A1Z5" /></div>
@@ -167,7 +167,7 @@ function PaidSocialEditor({ c, onClose, onSaved }: { c: AdCampaign; onClose: () 
   const save = async () => { setErr(''); try { await api(`/ads/campaigns/${c._id}/paid-social`, { method: 'PUT', json: { ...p, dailyBudget: Number(p.dailyBudget), ageMin: Number(p.ageMin), ageMax: Number(p.ageMax), marginPct: Number(p.marginPct), keywords: p.keywords.split(',').map((x) => x.trim()).filter(Boolean), primaryText: p.primaryText || undefined } }); onSaved(); } catch (e) { setErr(errText(e)); } };
   return <div className="dmodal" role="dialog" aria-modal="true" aria-label="Paid social" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="dmbox wide">
-      <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Paid social · {c.name}</h2><button className="btn" onClick={onClose}>Close</button></div>
+      <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Paid social · {c.name}<InfoTip k="Paid social" /></h2><button className="btn" onClick={onClose}>Close</button></div>
       <p className="small muted">SampBuzz creates the campaign in your agency ad account as paused, switches it on once this campaign is live, pauses it when you pause here, and charges the client’s wallet for the platform spend plus your margin (synced hourly). Targeting uses the platform’s own demographics — no member data is shared.</p>
       {onPlatform && <div className="sug"><b>On {PS_NAME[cur!.platform]}</b> · {cur!.state}{cur!.syncedAt ? ` · synced ${when(cur!.syncedAt)}` : ''}<div className="small muted" style={{ overflowWrap: 'anywhere' }}>{Object.entries(cur!.ext!).map(([k, v]) => `${k}: ${v}`).join(' · ')}</div></div>}
       {cur?.error && <div className="err small">Last error: {cur.error}</div>}
@@ -208,7 +208,7 @@ function MessageEditor({ c, onClose, onSaved }: { c: AdCampaign; onClose: () => 
   const save = async () => { setErr(''); try { const body = Object.fromEntries(Object.entries({ ...m, waParams: tpl ? m.waParams.slice(0, tpl.params) : m.waParams }).filter(([, v]) => (Array.isArray(v) ? v.length : v !== ''))); await api(`/ads/campaigns/${c._id}/message`, { method: 'PUT', json: body }); onSaved(); } catch (e) { setErr(errText(e)); } };
   return <div className="dmodal" role="dialog" aria-modal="true" aria-label="Campaign message" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="dmbox wide">
-      <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Message · {c.name}</h2><button className="btn" onClick={onClose}>Close</button></div>
+      <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Message · {c.name}<InfoTip k="Member messages" label="Member messages" /></h2><button className="btn" onClick={onClose}>Close</button></div>
       <p className="small muted">Sent every 5 minutes in batches to opted-in members of the campaign’s audience — once per member, at most one offer per channel per day. Each message is charged to the client’s wallet; failed ones are refunded. Every email has an unsubscribe link.</p>
       {!c.targeting.audienceId && <div className="err small">Pick a saved audience for this campaign first.</div>}
       <div className="setcols">

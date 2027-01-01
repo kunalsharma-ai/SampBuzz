@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { api } from '../api';
 import { useApi } from '../hooks';
-import { Err, Page, errText, when } from '../ui';
+import { Err, InfoTip, Page, errText, when } from '../ui';
 
 type Field = { k: string; label: string; hint?: string; type: 'text' | 'secret' | 'select'; options?: [string, string][]; pattern?: string; when?: [string, string]; generate?: boolean; set: boolean; fromEnv: boolean; value: string };
 type Test = { ok: boolean | 'partial'; message: string; at: string } | null;
@@ -29,7 +29,7 @@ function WorkspaceType({ canEdit }: { canEdit: boolean }) {
   if (!v) return null;
   const save = async () => { setErr(''); try { await api('/ads/workspace-profile', { method: 'PUT', json: { kind: v.kind, ...(v.scWorkspaceId ? { scWorkspaceId: v.scWorkspaceId } : {}), ...(v.company ? { company: v.company } : {}) } }); setF(null); await reload(); } catch (e) { setErr(errText(e)); } };
   return <div className="card" style={{ marginBottom: 16 }}>
-    <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>This workspace</h2><span className={`badge ${v.kind === 'network' ? 'b-ok' : ''}`}>{v.kind === 'network' ? 'Panel network' : `SampConnect client${v.company ? ' · ' + v.company : ''}`}</span></div>
+    <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>This workspace<InfoTip k="Workspace type" /></h2><span className={`badge ${v.kind === 'network' ? 'b-ok' : ''}`}>{v.kind === 'network' ? 'Panel network' : `SampConnect client${v.company ? ' · ' + v.company : ''}`}</span></div>
     <p className="small muted" style={{ margin: '6px 0 10px' }}>{v.kind === 'network' ? 'Targets panel members (T2O, MFR, MHO) and the whole SampConnect network, and sells ad space in your websites and the SampConnect app.' : 'A company that bought a SampConnect workspace: it can only target its own members, synced automatically from SampConnect. Your panel network stays private.'}</p>
     {canEdit && <div className="row">
       <select className="btn" aria-label="Workspace type" value={v.kind} onChange={(e) => setF({ ...v, kind: e.target.value as WsProfile['kind'] })}><option value="network">Panel network (Frequent Research)</option><option value="sc_client">SampConnect client company</option></select>

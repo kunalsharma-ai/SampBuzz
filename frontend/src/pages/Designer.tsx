@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, postBlob, uploadMedia } from '../api';
 import { useApi } from '../hooks';
-import { Badge, Empty, Err, OrgSelect, Page, errText, when } from '../ui';
+import { Badge, Empty, Err, InfoTip, OrgSelect, Page, errText, when } from '../ui';
 import * as Eng from '../design/engine';
 import { PREMIUM_IDS } from '../design/premium';
 
@@ -263,7 +263,7 @@ function Editor({ id: initialId, initial, onClose }: { id?: string; initial: Doc
       {err && <div className="err" style={{ margin: 10 }}>{err}</div>}
       <div className="dwrap">
         <div className="drail">{RAIL.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
-        <div className="dleft">{left}</div>
+        <div className="dleft"><div className="dhelp small muted"><span>{RAIL.find(([k]) => k === tab)?.[1]} — what, why, how</span><InfoTip k={`dz:${tab}`} label={RAIL.find(([k]) => k === tab)?.[1]} /></div>{left}</div>
         <div className="dstage">
           <div className="dqbar" role="toolbar" aria-label="Quick tools">
             {selL ? <>

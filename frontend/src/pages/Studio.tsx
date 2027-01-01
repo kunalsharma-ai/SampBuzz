@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, uploadMedia, type CheckResult, type Media, type SocialAccount, type Website } from '../api';
 import { useApi } from '../hooks';
-import { Empty, OrgSelect, errText, useOrgs } from '../ui';
+import { Empty, OrgSelect, errText, useOrgs, InfoTip } from '../ui';
 
 const badge = { ready: 'b-ok', ready_with_warnings: 'b-warn', blocked: 'b-bad' } as const;
 const today = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
@@ -70,7 +70,7 @@ export default function Studio() {
 
   return (
     <>
-      <div className="ph"><div><h1>Content Studio</h1><p>Create once, check every platform, then save, send for approval or schedule.</p></div><OrgSelect value={org} onChange={(v) => { setOrg(v); setTargets([]); setPicked([]); }} /></div>
+      <div className="ph"><div><h1>Content Studio<InfoTip k="Content Studio" /></h1><p>Create once, check every platform, then save, send for approval or schedule.</p></div><OrgSelect value={org} onChange={(v) => { setOrg(v); setTargets([]); setPicked([]); }} /></div>
       <div className="studio">
         <div className="card">
           <div className="field"><label>Creative</label><div className="thumbs">{(media.data?.items || []).slice(0, 18).map((m) => <button key={m._id} className={`thumb ${picked.includes(m._id) ? 'on' : ''}`} onClick={() => setPicked(picked.includes(m._id) ? picked.filter((x) => x !== m._id) : [...picked, m._id])} aria-pressed={picked.includes(m._id)} title={m.name}>{m.type === 'image' ? <img src={`/m/${m.storageKey}`} alt="" /> : m.format.toUpperCase()}</button>)}

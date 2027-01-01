@@ -87,6 +87,10 @@ docker compose exec api node scripts/create-admin.js --sub "<SampGuard sub>" --e
 
 Only the `sampbuzz` gateway joins `publicweb`. Your reverse proxy terminates HTTPS and forwards `buzz.<domain>` and `go.frequentresearch.com` to it. Social, payment, messaging and ad keys are added in the app under **Connect apps**, not in `.env`.
 
+## Feature guide and (i) help
+
+Every screen title, every Design Editor tool, every client-portal tab and the key billing, message and paid-social panels have an **(i)** button. It opens a popover that explains what the feature is, why to use it, how to use it step by step, and where it's used. **Feature guide** in the sidebar (`/guide`) lists all features with search. The content lives in one file, `frontend/src/help.ts`, so update it when a feature changes.
+
 ## Optional AI tools (self-hosted)
 
 The Design Editor works fully without AI. Three optional open-source models can run on your own server (`docker compose --profile ai up -d`):
