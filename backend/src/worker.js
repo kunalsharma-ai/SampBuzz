@@ -27,6 +27,11 @@ const adsStore = await createMongoAdsStore();
 const appKeys = createAppKeys({ store: adsStore, vault });
 await appKeys.load();
 const paidFor = async (ws) => Object.fromEntries(Object.entries((await Workspace.findById(ws, { features: 1 }).lean())?.features || {}).filter(([k]) => k.startsWith('paid:')).map(([k, v]) => [k.slice(5), !!v]));
+import('./ads/clientsocial.js').then(({ runClientSocial }) => {
+  // Clients' own social pages: post approved own_social campaigns (every 5 minutes, once per page).
+  let busy = false;
+  setInterval(async () => { if (busy) return; busy = true; try { const r = await runClientSocial({ store: adsStore, vault, mediaBase: config.mediaPublicBase || config.publicBaseUrl, storageDir: config.storageDir }); if (r.posted || r.failed) console.log('client social', r); } catch (e) { console.error('client social failed', e.message); } finally { busy = false; } }, 5 * 60000).unref();
+});
 import('./ads/flat.js').then(({ runFlatBilling }) => {
   // Flat-rate campaigns: charge each day's fee once (checked every 30 minutes; the day is claimed atomically).
   const tick = () => runFlatBilling({ store: adsStore }).then((r) => r.charged && console.log('flat billing', r)).catch((e) => console.error('flat billing failed', e.message));

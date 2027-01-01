@@ -16,6 +16,9 @@ import { chargeFor, toMicros, toRupees, clientCpm, buildInvoiceLines } from '../
 import { validateQuery, catalogFor, sourcesFor, allowedSources, publicCount, searchOptions, normaliseAttrs, catalogInfo, SOURCES } from '../ads/audience.js';
 import { currentEnv } from '../lib/appkeys.js';
 import { invoicePdf, proofPdf } from '../ads/documents.js';
+import { authorizeUrl, exchangeCode, pkcePair } from '../connectors/http.js';
+import { discoverMetaAccounts } from '../connectors/meta.js';
+import { LinkedInConnector } from '../connectors/linkedin.js';
 import { readUnsubToken, verifyMetaSignature } from '../ads/messaging.js';
 import { signToken, verifyToken, verifyMemberRef, clickVerdict, conversionVerdict, shouldAutoPause, newCode, safeHttpUrl } from '../ads/security.js';
 
@@ -54,6 +57,7 @@ const campaignZ = z.object({
   priority: z.enum(['sponsorship', 'standard', 'house']).default('standard'), targeting: targetingZ.default({}),
   channels: z.array(z.enum(['site', 'email', 'wa', 'sc', 'own_social', 'paid_social'])).default(['site']), creativeIds: z.array(z.string()).max(20).default([]),
   message: z.lazy(() => messageZ).optional(),
+  social: z.object({ accountIds: z.array(z.string()).max(20).default([]), caption: z.string().max(2000).optional() }).optional(),
 });
 const messageZ = z.object({ subject: z.string().max(150).optional(), preheader: z.string().max(150).optional(), text: z.string().max(1500).optional(), link: z.string().url().optional(), waTemplate: z.string().regex(/^[a-z0-9_]{1,512}$/).optional(), waLang: z.string().regex(/^[a-z]{2,3}(_[A-Z]{2})?$/).optional(), waParams: z.array(z.string().max(1000)).max(10).optional(), waButtonParam: z.string().max(200).optional(), waHeader: z.enum(['media', 'none']).optional(), scTitle: z.string().max(120).optional(), scText: z.string().max(1000).optional() });
 const creativeZ = z.object({
@@ -336,6 +340,22 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     res.sendStatus(200);
   }));
 
+  // ── Client portal: connect the client's own social pages (official OAuth) ──
+  const portalRedirect = (provider) => `${base}/api/v1/portal-oauth/callback/${provider}`;
+  pub.get('/portal-oauth/callback/:provider', wrap(async (req, res) => {
+    const back = (q) => res.redirect(302, `${config.appBaseUrl}/?${new URLSearchParams(q)}`);
+    const st = await C('oauthStates').findOne({ state: String(req.query.state || ''), provider: req.params.provider });
+    if (!st || new Date(st.expiresAt) < new Date()) return back({ social_error: 'expired' });
+    if (req.query.error) { await C('oauthStates').remove({ _id: st._id }); return back({ social_error: String(req.query.error).slice(0, 60) }); }
+    try {
+      const tokens = await exchangeCode(st.provider, { code: String(req.query.code || ''), redirectUri: portalRedirect(st.provider), codeVerifier: st.codeVerifier, fetchImpl });
+      const found = st.provider === 'meta' ? await discoverMetaAccounts(tokens.accessToken, fetchImpl) : (await new LinkedInConnector({ ...tokens, fetchImpl }).getAccounts()).map((a) => ({ ...a, platform: 'linkedin' }));
+      // Page tokens stay encrypted; only names go back to the browser.
+      await C('oauthStates').update({ _id: st._id }, { cipher: vault.encrypt(JSON.stringify({ tokens, found })), discovered: found.map(({ pageToken, ...a }) => a), codeVerifier: null });
+      back({ social_pick: st.state });
+    } catch (e) { back({ social_error: e.code || 'exchange_failed' }); }
+  }));
+
   const admin = express.Router();
   admin.use('/ads', (req, res, next) => (canAds(req) ? next() : res.status(403).json({ error: 'missing_permission_manageAds' })));
   const W = (req, extra = {}) => ({ workspaceId: req.workspaceId, ...extra });
@@ -408,7 +428,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   }));
 
   // Campaigns
-  const toCampaignDoc = (d) => ({ advertiserId: d.advertiserId, name: d.name, goal: d.goal, model: d.model, rate: d.rate, budgetMicros: toMicros(d.budget), dailyCapMicros: toMicros(d.dailyCap), goalImpressions: d.goalImpressions, startAt: d.startAt, endAt: d.endAt, pacing: d.pacing, priority: d.model === 'House' ? 'house' : d.priority, targeting: d.targeting, channels: d.channels, creativeIds: d.creativeIds, ...(d.message ? { message: d.message } : {}) });
+  const toCampaignDoc = (d) => ({ advertiserId: d.advertiserId, name: d.name, goal: d.goal, model: d.model, rate: d.rate, budgetMicros: toMicros(d.budget), dailyCapMicros: toMicros(d.dailyCap), goalImpressions: d.goalImpressions, startAt: d.startAt, endAt: d.endAt, pacing: d.pacing, priority: d.model === 'House' ? 'house' : d.priority, targeting: d.targeting, channels: d.channels, creativeIds: d.creativeIds, ...(d.message ? { message: d.message } : {}), ...(d.social ? { social: d.social } : {}) });
   admin.get('/ads/campaigns', wrap(async (req, res) => res.json(await C('campaigns').find(W(req, { ...(req.query.status ? { status: req.query.status } : {}), ...(req.query.advertiserId ? { advertiserId: req.query.advertiserId } : {}) }), { sort: { createdAt: -1 }, limit: 500 }))));
   admin.post('/ads/campaigns', wrap(async (req, res) => {
     const s = campaignZ.safeParse(req.body);
@@ -754,6 +774,47 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     const labels = await clientSiteLabels(l.workspaceId);
     res.json(rows.map((r) => { const s = labels[S(r.websiteId)]; return { day: r.day, website: s?.name, path: s?.masked ? null : r.lastPath, zone: r.zone, lastServedAt: r.lastAt, impressions: r.impressions }; }));
   }));
+  portal.get('/portal/:advId/social', wrap(async (req, res) => { const l = pick(req); res.json((await C('clientSocial').find({ workspaceId: l.workspaceId, advertiserId: l.advertiserId })).filter((a) => a.status !== 'disconnected').map(({ cipher, ...a }) => a)); }));
+  portal.post('/portal/:advId/social/connect', wrap(async (req, res) => {
+    const l = pick(req); ownerOnly(l);
+    const provider = req.body?.platform === 'linkedin' ? 'linkedin' : 'meta';
+    if (!vault) return res.status(409).json({ error: 'vault_not_configured' });
+    const state = crypto.randomBytes(24).toString('base64url'); const pk = pkcePair();
+    await C('oauthStates').create({ state, provider, workspaceId: l.workspaceId, advertiserId: l.advertiserId, userId: req.user.id, codeVerifier: pk.verifier, expiresAt: new Date(Date.now() + 15 * 60000) });
+    try { res.json({ url: authorizeUrl(provider, { redirectUri: portalRedirect(provider), state, codeChallenge: pk.challenge }) }); }
+    catch (e) { res.status(409).json({ error: 'not_configured', message: 'This platform is not connected yet. Please ask your account manager.' }); }
+  }));
+  portal.get('/portal/:advId/social/pick/:state', wrap(async (req, res) => {
+    const l = pick(req);
+    const st = await C('oauthStates').findOne({ state: req.params.state, advertiserId: l.advertiserId, userId: req.user.id });
+    if (!st?.cipher) return res.status(404).json({ error: 'expired_or_unknown' });
+    res.json({ provider: st.provider, accounts: st.discovered || [] });
+  }));
+  portal.post('/portal/:advId/social/pick/:state', wrap(async (req, res) => {
+    const l = pick(req); ownerOnly(l);
+    const b = z.object({ externalIds: z.array(z.string()).min(1).max(20) }).safeParse(req.body);
+    if (!b.success) return bad(res, b.error);
+    const st = await C('oauthStates').findOne({ state: req.params.state, advertiserId: l.advertiserId, userId: req.user.id });
+    if (!st?.cipher) return res.status(404).json({ error: 'expired_or_unknown' });
+    const { tokens, found } = JSON.parse(vault.decrypt(st.cipher));
+    const made = [];
+    for (const a of found.filter((x) => b.data.externalIds.includes(x.externalId))) {
+      const cipher = vault.encrypt(JSON.stringify({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, expiresAt: tokens.expiresAt, pageToken: a.pageToken }));
+      const cur = await C('clientSocial').findOne({ workspaceId: l.workspaceId, advertiserId: l.advertiserId, platform: a.platform, externalId: a.externalId });
+      const doc = { workspaceId: l.workspaceId, advertiserId: l.advertiserId, platform: a.platform, externalId: a.externalId, name: a.name, url: a.url, cipher, status: 'connected', tokenExpiresAt: tokens.expiresAt || null, connectedBy: req.user.id, lastError: null };
+      const saved = cur ? await C('clientSocial').update({ _id: cur._id }, doc) : await C('clientSocial').create(doc);
+      const { cipher: _c, ...pub } = saved; made.push(pub);
+    }
+    await C('oauthStates').remove({ _id: st._id });
+    await auditLog({ workspaceId: l.workspaceId, user: req.user }, 'ads.client_social.connect', l.advertiserId, { count: made.length });
+    res.status(201).json(made);
+  }));
+  portal.delete('/portal/:advId/social/:id', wrap(async (req, res) => {
+    const l = pick(req); ownerOnly(l);
+    const a = await C('clientSocial').update({ _id: req.params.id, advertiserId: l.advertiserId }, { status: 'disconnected', cipher: null });
+    res.sendStatus(a ? 204 : 404);
+  }));
+  portal.get('/portal/:advId/posts', wrap(async (req, res) => { const l = pick(req); res.json((await C('socialPosts').find({ advertiserId: l.advertiserId }, { sort: { createdAt: -1 }, limit: 100 })).map((p) => ({ campaignId: p.campaignId, platform: p.platform, status: p.status, url: p.url, error: p.status === 'failed' ? p.error : undefined, postedAt: p.postedAt }))); }));
   portal.get('/portal/:advId/invoices/:id/pdf', wrap(async (req, res) => {
     const l = pick(req);
     const inv = await C('invoices').findOne({ _id: req.params.id, advertiserId: l.advertiserId });
@@ -808,7 +869,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   // Self-serve ad: free (own social post / free trial on unsold space) or paid (sites, member audiences, WhatsApp, paid social).
   portal.post('/portal/:advId/campaigns', wrap(async (req, res) => {
     const l = pick(req); ownerOnly(l);
-    const s = z.object({ name: z.string().min(1).max(160), type: z.enum(['free', 'paid']), channels: z.array(z.enum(['site', 'trial', 'member', 'wa', 'sc', 'own_social', 'paid_social'])).min(1), creativeIds: z.array(z.string()).min(1).max(10), websiteIds: z.array(z.string()).max(50).default([]), zones: z.array(z.enum(ZONES)).default([]), audienceId: z.string().optional(), budget: z.number().min(0).max(1e8).default(0), days: z.number().int().min(1).max(365).default(14) }).safeParse(req.body);
+    const s = z.object({ name: z.string().min(1).max(160), type: z.enum(['free', 'paid']), channels: z.array(z.enum(['site', 'trial', 'member', 'wa', 'sc', 'own_social', 'paid_social'])).min(1), creativeIds: z.array(z.string()).min(1).max(10), websiteIds: z.array(z.string()).max(50).default([]), zones: z.array(z.enum(ZONES)).default([]), audienceId: z.string().optional(), budget: z.number().min(0).max(1e8).default(0), days: z.number().int().min(1).max(365).default(14), socialAccountIds: z.array(z.string()).max(20).default([]), caption: z.string().max(2000).optional() }).safeParse(req.body);
     if (!s.success) return bad(res, s.error);
     const d = s.data, st = await getSettings(l.workspaceId), adv = await C('advertisers').findOne({ _id: l.advertiserId });
     const off = d.channels.find((c) => st.channels?.[c] === false || (st.channels instanceof Map && st.channels.get(c) === false));
@@ -820,6 +881,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     const crs = await C('creatives').find({ _id: { $in: d.creativeIds }, advertiserId: l.advertiserId });
     if (crs.length !== d.creativeIds.length) return res.status(404).json({ error: 'creative_not_found' });
     if (d.audienceId && !(await C('audiences').findOne({ _id: d.audienceId, workspaceId: l.workspaceId, ownerAdvertiserId: l.advertiserId }))) return res.status(404).json({ error: 'audience_not_found' });
+    if (d.channels.includes('own_social')) { const mine = (await C('clientSocial').find({ advertiserId: l.advertiserId, status: 'connected' })).map((a) => S(a._id)); if (!mine.length) return bad(res, new Error('Connect your social pages first')); if (d.socialAccountIds.some((x) => !mine.includes(S(x)))) return res.status(404).json({ error: 'social_account_not_found' }); }
     if (adv.category && st.blockedCategories.includes(adv.category)) return res.status(403).json({ error: 'category_not_accepted' });
     const now = new Date(), end = new Date(now.getTime() + d.days * 864e5);
     let doc;
@@ -835,7 +897,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     const auto = st.approvalMode === 'auto' || (st.approvalMode === 'trusted' && adv.trusted);
     const allApproved = crs.every((c) => c.status === 'approved');
     const channels = d.channels.map((c) => ({ trial: 'site', member: 'site' }[c] || c));
-    const campaign = await C('campaigns').create({ workspaceId: l.workspaceId, advertiserId: l.advertiserId, name: d.name, ...doc, startAt: now, endAt: end, pacing: 'even', channels: [...new Set(channels)], creativeIds: d.creativeIds, targeting: { websiteIds: d.websiteIds, zones: d.zones.length ? d.zones : st.zonesOpen, devices: [], daypart: [], audienceId: d.audienceId, freqCapPerDay: 3 }, status: auto && allApproved ? 'live' : 'pending_review', source: 'self_serve', createdBy: req.user.id, delivered: { impressions: 0, clicks: 0, completes: 0 }, spentMicros: 0 });
+    const campaign = await C('campaigns').create({ workspaceId: l.workspaceId, advertiserId: l.advertiserId, name: d.name, ...doc, startAt: now, endAt: end, pacing: 'even', channels: [...new Set(channels)], creativeIds: d.creativeIds, targeting: { websiteIds: d.websiteIds, zones: d.zones.length ? d.zones : st.zonesOpen, devices: [], daypart: [], audienceId: d.audienceId, freqCapPerDay: 3 }, ...(d.channels.includes('own_social') ? { social: { accountIds: d.socialAccountIds, caption: d.caption } } : {}), status: auto && allApproved ? 'live' : 'pending_review', source: 'self_serve', createdBy: req.user.id, delivered: { impressions: 0, clicks: 0, completes: 0 }, spentMicros: 0 });
     if (d.channels.includes('trial')) await C('advertisers').update({ _id: adv._id }, { freeTrialLeft: 0 });
     res.status(201).json({ _id: campaign._id, status: campaign.status, model: campaign.model, rate: campaign.rate, goalImpressions: campaign.goalImpressions, note: d.channels.some((c) => ['wa', 'own_social', 'paid_social'].includes(c)) ? 'Social and WhatsApp delivery starts once those channels are connected and approved by the agency.' : undefined });
   }));

@@ -25,6 +25,7 @@ partners. This document covers what is built (Phase 1), how to set it up, and wh
 | **Phase 4 — Razorpay wallet top-up** in the client portal: server-created orders, signature-verified checkout and `payment.captured` webhook, wallet credited exactly once, paused campaigns resume | ✅ | `backend/src/routes/ads.js` (pay/*) |
 | **Phase 4 — Email & WhatsApp ads to members**: only members who opted in to offers and that channel; contact details imported encrypted and never shown; once per campaign, one offer per channel per day; charged per message (prices in Self-serve control), failed sends refunded; approved WhatsApp marketing templates only and only after spend approval; delivery receipts via signed webhook; one-click unsubscribe (List-Unsubscribe) | ✅ | `backend/src/ads/messaging.js`, worker every 5 min |
 | **SampConnect**: in-app ad positions (feed card, chat-list banner, story, app-open) served server-to-server with an app key; sponsored in-app messages by member id; member sync from client workspaces; every SampConnect user is part of the network (`scnet`) unless they opt out; workspaces can be “Panel network” or “SampConnect client company” (client sees only its own members). API for the SampConnect team: `docs/SAMPCONNECT.md` | ✅ (SampConnect side still to be built by its team) | `backend/src/routes/ads.js`, `backend/src/ads/messaging.js`, `frontend/src/pages/Setup.tsx`, Placement Designer |
+| **Client social pages**: clients connect their own Facebook, Instagram and LinkedIn pages from the portal (official OAuth, page tokens vault-encrypted, only names shown); approved “own_social” ads are posted once per page by the worker, with UTM links; expired tokens mark the page “Connect again”; posts listed in the portal and in the proof PDF | ✅ | `backend/src/ads/clientsocial.js`, portal “My social pages” |
 | Audience catalog generated from the real Turn2Opinion, MyFrequentRewards and MyHealthOpinions question banks, with short labels | ✅ | `backend/scripts/build-audience-catalog.js`, `src/ads/catalog/` |
 
 Verified: 15 automated ads tests (engine, billing, audience, security, and the full HTTP flow), plus a
@@ -35,7 +36,7 @@ CPC charges, skip/close/quartile events, mobile layout, Esc ignored while an ad 
 
 | Phase | What |
 |---|---|
-| 5 | Client social pages (organic posts from the portal) and creating/tracking paid campaigns through the Meta, LinkedIn and Google Ads APIs — keys and spend approval are already in Connect apps |
+| 5 | Creating/tracking paid campaigns through the Meta, LinkedIn and Google Ads APIs — keys and spend approval are already in Connect apps |
 | 5 | Invoice PDFs, Flat-rate daily billing in the worker, screenshot-style proof images, server-side PDF/MP4 renders for designs, direct hand-off from designs to the publisher, installing the self-hosted AI models after approval |
 
 ## Audience attributes (from the panels' question banks)

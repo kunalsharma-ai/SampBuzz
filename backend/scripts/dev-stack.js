@@ -48,6 +48,9 @@ const store = createMemoryAdsStore({
 const config = { trackingSecret: 'dev-only-secret-dev-only-secret-000000', publicBaseUrl: `http://localhost:${PORT}`, appBaseUrl: 'http://localhost:5173' };
 const mediaRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-dev-'));
 const vault = createVault({ keyId: 'dev', key: crypto.randomBytes(32).toString('base64') });
+await store.col('clientSocial').create({ workspaceId: 'w1', advertiserId: 'adv-nova', platform: 'facebook', externalId: 'p1', name: 'Nova Pharma', url: 'https://facebook.com/', status: 'connected', cipher: vault.encrypt('{}') });
+await store.col('clientSocial').create({ workspaceId: 'w1', advertiserId: 'adv-nova', platform: 'linkedin', externalId: 'l1', name: 'Nova Pharma Careers', status: 'needs_reauth', cipher: vault.encrypt('{}') });
+await store.col('socialPosts').create({ workspaceId: 'w1', advertiserId: 'adv-nova', campaignId: 'k-1', platform: 'facebook', status: 'posted', url: 'https://facebook.com/', postedAt: new Date() });
 const approvals = {};
 const paid = { get: async () => approvals, set: async (_w, id, v) => { approvals[id] = v; } };
 const appKeys = createAppKeys({ store, vault });

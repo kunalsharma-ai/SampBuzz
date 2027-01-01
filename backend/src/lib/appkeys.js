@@ -19,7 +19,7 @@ export const PROVIDERS = [
     id: 'meta', name: 'Facebook & Instagram', group: 'Social pages', uses: 'Post to Facebook Pages and Instagram business accounts, read insights',
     console: 'https://developers.facebook.com/apps',
     fields: [txt('META_APP_ID', 'App ID', 'Numbers only, from App settings → Basic', { pattern: '^\\d{6,20}$' }), sec('META_APP_SECRET', 'App secret', 'App settings → Basic → App secret → Show')],
-    urls: (b) => [{ label: 'Valid OAuth redirect URI', value: `${b}/api/v1/oauth/callback/meta` }, { label: 'Privacy policy URL', value: 'https://www.frequentresearch.com/privacy-policy' }],
+    urls: (b) => [{ label: 'Valid OAuth redirect URI', value: `${b}/api/v1/oauth/callback/meta` }, { label: 'Second redirect URI (clients connect their own pages)', value: `${b}/api/v1/portal-oauth/callback/meta` }, { label: 'Privacy policy URL', value: 'https://www.frequentresearch.com/privacy-policy' }],
     steps: [
       'Open developers.facebook.com/apps and sign in with the Facebook account that manages your Business Manager.',
       'Create app → choose "Other" → type "Business" → pick your Business portfolio.',
@@ -39,7 +39,7 @@ export const PROVIDERS = [
   {
     id: 'linkedin', name: 'LinkedIn', group: 'Social pages', uses: 'Post to LinkedIn company pages, read page statistics', console: 'https://www.linkedin.com/developers/apps',
     fields: [txt('LINKEDIN_CLIENT_ID', 'Client ID', 'Auth tab → Client ID'), sec('LINKEDIN_CLIENT_SECRET', 'Primary client secret', 'Auth tab → Primary Client Secret')],
-    urls: (b) => [{ label: 'Authorized redirect URL', value: `${b}/api/v1/oauth/callback/linkedin` }],
+    urls: (b) => [{ label: 'Authorized redirect URL', value: `${b}/api/v1/oauth/callback/linkedin` }, { label: 'Second redirect URL (clients connect their own pages)', value: `${b}/api/v1/portal-oauth/callback/linkedin` }],
     steps: ['Open linkedin.com/developers/apps → Create app. Use your company page (e.g. Frequent Research) and a logo.', 'Settings tab → Verify: send the verification link to a page admin and approve it.', 'Products tab → request "Community Management API" (LinkedIn asks a few questions about your company; approval can take a few days).', 'Auth tab → add the redirect URL shown below under "Authorized redirect URLs for your app".', 'Copy the Client ID and Primary Client Secret into the boxes here, then go to Social Accounts → Connect → LinkedIn.'],
   },
   {

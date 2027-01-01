@@ -18,7 +18,7 @@ const toDataUrl = (f: File) => new Promise<string>((res, rej) => { const r = new
 export default function Portal({ name, onSignOut }: { name?: string; onSignOut: () => void }) {
   const me = useApi<MyAdv[]>('/portal/me');
   const [adv, setAdv] = useState('');
-  const [tab, setTab] = useState('over');
+  const [tab, setTab] = useState(() => (new URLSearchParams(location.search).has('social_pick') || new URLSearchParams(location.search).has('social_error') ? 'social' : 'over'));
   useEffect(() => { if (!adv && me.data?.length) setAdv(me.data[0]._id); }, [me.data, adv]);
   const a = me.data?.find((x) => x._id === adv);
   return (
@@ -28,10 +28,11 @@ export default function Portal({ name, onSignOut }: { name?: string; onSignOut: 
       <main>
         <Err e={me.error} />
         {!adv ? <Empty>Loading your account…</Empty> : <>
-          <div className="row" style={{ marginBottom: 16 }}>{[['over', 'Overview'], ['create', 'Create ad'], ['aud', 'Audience check'], ['proof', 'Proof of ads'], ['rep', 'Reports'], ['wallet', 'Wallet & invoices']].map(([k, l]) => <button key={k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
+          <div className="row" style={{ marginBottom: 16 }}>{[['over', 'Overview'], ['create', 'Create ad'], ['aud', 'Audience check'], ['social', 'My social pages'], ['proof', 'Proof of ads'], ['rep', 'Reports'], ['wallet', 'Wallet & invoices']].map(([k, l]) => <button key={k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
           {tab === 'over' && <Overview adv={adv} />}
           {tab === 'create' && <CreateAd adv={adv} viewer={a?.role === 'viewer'} done={() => setTab('over')} />}
           {tab === 'aud' && <AudienceBuilder client catalogPath="/portal/catalog" countPath={`/portal/${adv}/audiences/count`} optionsPath="/portal/options" onSave={a?.role === 'viewer' ? undefined : async (n, query) => { await api(`/portal/${adv}/audiences`, { json: { name: n, query } }); }} />}
+          {tab === 'social' && <SocialPages adv={adv} viewer={a?.role === 'viewer'} />}
           {tab === 'proof' && <Proof adv={adv} />}
           {tab === 'rep' && <Reports adv={adv} />}
           {tab === 'wallet' && <Wallet adv={adv} />}
@@ -57,7 +58,8 @@ function CreateAd({ adv, viewer, done }: { adv: string; viewer: boolean; done: (
   const sum = useApi<Summary>(`/portal/${adv}/summary`);
   const auds = useApi<{ _id: string; name: string; total: number | null }[]>(`/portal/${adv}/audiences`);
   const [step, setStep] = useState(0);
-  const [f, setF] = useState({ type: 'paid', channels: ['site'] as string[], name: '', crName: '', headline: '', cta: 'Learn more', clickUrl: '', crType: 'image', dataUrl: '', creativeIds: [] as string[], zones: [] as string[], audienceId: '', budget: 5000, days: 14 });
+  const [f, setF] = useState({ type: 'paid', channels: ['site'] as string[], name: '', crName: '', headline: '', cta: 'Learn more', clickUrl: '', crType: 'image', dataUrl: '', creativeIds: [] as string[], zones: [] as string[], audienceId: '', budget: 5000, days: 14, socialAccountIds: [] as string[], caption: '' });
+  const social = useApi<SocialAcc[]>(`/portal/${adv}/social`);
   const [err, setErr] = useState('');
   const [res, setRes] = useState<{ status: string; note?: string } | null>(null);
   if (viewer) return <Empty>Your access is view-only. Ask the account owner to create ads.</Empty>;
@@ -77,7 +79,7 @@ function CreateAd({ adv, viewer, done }: { adv: string; viewer: boolean; done: (
       const newId = await upload();
       const ids = typeof newId === 'string' ? [...f.creativeIds, newId] : f.creativeIds;
       if (!ids.length) throw new Error('Add a creative');
-      const r = await api<{ status: string; note?: string }>(`/portal/${adv}/campaigns`, { json: { name: f.name, type: f.type, channels: f.channels, creativeIds: ids, zones: f.zones, audienceId: f.audienceId || undefined, budget: f.type === 'paid' ? f.budget : 0, days: f.days } });
+      const r = await api<{ status: string; note?: string }>(`/portal/${adv}/campaigns`, { json: { name: f.name, type: f.type, channels: f.channels, creativeIds: ids, zones: f.zones, audienceId: f.audienceId || undefined, budget: f.type === 'paid' ? f.budget : 0, days: f.days, ...(f.channels.includes('own_social') ? { socialAccountIds: f.socialAccountIds, caption: f.caption || undefined } : {}) } });
       setRes(r);
     } catch (e) { setErr(e instanceof Error && !(e as { body?: unknown }).body ? e.message : errText(e)); }
   };
@@ -102,7 +104,10 @@ function CreateAd({ adv, viewer, done }: { adv: string; viewer: boolean; done: (
       {step === 2 && <>
         {(f.channels.includes('site') || f.channels.includes('trial')) && <div className="field"><label>Positions (none = any open position)</label><Chips options={st.data.zonesOpen} labels={Object.fromEntries(Object.entries(ZONE_LABEL).map(([k, v]) => [k, v[0]]))} value={f.zones} onChange={(v) => setF({ ...f, zones: v })} /></div>}
         {(f.channels.includes('member') || f.channels.includes('wa') || f.channels.includes('sc')) && <div className="field"><label htmlFor="pa">Member audience</label><select id="pa" value={f.audienceId} onChange={(e) => setF({ ...f, audienceId: e.target.value })}><option value="">Choose one of your saved audiences…</option>{(auds.data || []).map((x) => <option key={x._id} value={x._id}>{x.name}{x.total != null ? ` · about ${fmt(x.total)} members` : ''}</option>)}</select><span className="small muted">Build one in “Audience check”. You see counts only — never names, numbers or emails.</span></div>}
-        {(f.channels.includes('own_social') || f.channels.includes('paid_social')) && <div className="sug">Social posts and paid social run from your own connected pages and ad accounts. Our team connects them with your approval.</div>}
+        {f.channels.includes('own_social') && (social.data?.filter((x) => x.status === 'connected').length ? <div className="field"><label>Post on these pages (none = all)</label><Chips options={social.data!.filter((x) => x.status === 'connected').map((x) => x._id)} labels={Object.fromEntries(social.data!.map((x) => [x._id, `${PLAT[x.platform] || x.platform} · ${x.name}`]))} value={f.socialAccountIds} onChange={(v) => setF({ ...f, socialAccountIds: v })} />
+          <label htmlFor="cap" style={{ marginTop: 8 }}>Post text</label><textarea id="cap" rows={3} maxLength={2000} value={f.caption} onChange={(e) => setF({ ...f, caption: e.target.value })} placeholder="Defaults to your ad's headline. The link is added automatically." /></div>
+          : <div className="err small">Connect your pages first in “My social pages”.</div>)}
+        {f.channels.includes('paid_social') && <div className="sug">Paid social runs from your own ad account. Our team sets it up with your approval.</div>}
       </>}
       {step === 3 && (f.type === 'free' ? <div className="sug">Free: {f.channels.includes('trial') ? `up to ${fmt(st.data.freeTrialImpressions)} views on unsold space. ` : ''}{f.channels.includes('own_social') ? 'Posting on your own pages costs nothing.' : ''}</div> : <>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}><div className="field"><label htmlFor="pb">Budget (₹)</label><input id="pb" inputMode="numeric" value={f.budget} onChange={(e) => setF({ ...f, budget: Number(e.target.value) })} /></div><div className="field"><label htmlFor="pd">Days</label><input id="pd" type="number" min={1} max={365} value={f.days} onChange={(e) => setF({ ...f, days: Number(e.target.value) })} /></div></div>
@@ -116,6 +121,32 @@ function CreateAd({ adv, viewer, done }: { adv: string; viewer: boolean; done: (
       </div>
     </div>
   );
+}
+
+type SocialAcc = { _id: string; platform: string; name: string; url?: string; status: string; lastError?: string };
+const PLAT: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn' };
+// The client connects their own pages with Facebook/LinkedIn's official sign-in; we only see page names.
+function SocialPages({ adv, viewer }: { adv: string; viewer: boolean }) {
+  const list = useApi<SocialAcc[]>(`/portal/${adv}/social`);
+  const posts = useApi<{ platform: string; status: string; url?: string; error?: string; postedAt?: string }[]>(`/portal/${adv}/posts`);
+  const params = new URLSearchParams(location.search);
+  const [pickState, setPickState] = useState(params.get('social_pick'));
+  const [err, setErr] = useState(params.get('social_error') ? 'The connection was cancelled or expired. Please try again.' : '');
+  const found = useApi<{ provider: string; accounts: { platform: string; externalId: string; name: string }[] }>(pickState ? `/portal/${adv}/social/pick/${pickState}` : null);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const connect = async (platform: string) => { setErr(''); try { const r = await api<{ url: string }>(`/portal/${adv}/social/connect`, { json: { platform } }); window.location.assign(r.url); } catch (e) { setErr(errText(e)); } };
+  const save = async () => { setErr(''); try { await api(`/portal/${adv}/social/pick/${pickState}`, { json: { externalIds: chosen } }); setPickState(null); history.replaceState(null, '', '/'); void list.reload(); } catch (e) { setErr(errText(e)); } };
+  const remove = async (id: string) => { await api(`/portal/${adv}/social/${id}`, { method: 'DELETE' }); void list.reload(); };
+  return <div className="grid g2">
+    <div className="card"><h2>My social pages</h2><p className="small muted">Connect your own Facebook, Instagram or LinkedIn pages. Approved “post on my own pages” ads are published there for free. We never see your password.</p>
+      <Err e={err || list.error} />
+      {pickState && found.data && <div className="sug"><b>Choose the pages to connect</b><Chips options={found.data.accounts.map((x) => x.externalId)} labels={Object.fromEntries(found.data.accounts.map((x) => [x.externalId, `${PLAT[x.platform] || x.platform} · ${x.name}`]))} value={chosen} onChange={setChosen} /><button className="btn p" style={{ marginTop: 8 }} disabled={!chosen.length} onClick={() => void save()}>Connect {chosen.length || ''} page{chosen.length === 1 ? '' : 's'}</button></div>}
+      {!viewer && <div className="row" style={{ margin: '10px 0' }}><button className="btn p" onClick={() => void connect('meta')}>Connect Facebook & Instagram</button><button className="btn" onClick={() => void connect('linkedin')}>Connect LinkedIn</button></div>}
+      <div className="scroll"><table className="small"><tbody>{(list.data || []).map((x) => <tr key={x._id}><td><b>{PLAT[x.platform]}</b></td><td>{x.url ? <a href={x.url} target="_blank" rel="noopener noreferrer">{x.name}</a> : x.name}</td><td><span className={`badge ${x.status === 'connected' ? 'b-ok' : 'b-bad'}`}>{x.status === 'connected' ? 'Connected' : 'Connect again'}</span></td><td className="n">{!viewer && <button className="btn" onClick={() => void remove(x._id)}>Remove</button>}</td></tr>)}</tbody></table></div>
+      {!list.data?.length && !pickState && <Empty>No pages connected yet.</Empty>}
+    </div>
+    <div className="card scroll"><h2>Posts made for you</h2><table className="small" style={{ marginTop: 8 }}><thead><tr><th>When</th><th>Page</th><th>Status</th><th>Link</th></tr></thead><tbody>{(posts.data || []).map((p, i) => <tr key={i}><td>{when(p.postedAt)}</td><td>{PLAT[p.platform] || p.platform}</td><td><span className={`badge ${p.status === 'posted' ? 'b-ok' : p.status === 'failed' ? 'b-bad' : 'b-warn'}`}>{p.status === 'posted' ? 'Posted' : p.status === 'failed' ? 'Failed' : 'Waiting'}</span>{p.error && <div className="muted">{p.error}</div>}</td><td>{p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer">Open</a> : '—'}</td></tr>)}</tbody></table>{!posts.data?.length && <Empty>No posts yet. Create an ad with “Post on my own social pages”.</Empty>}</div>
+  </div>;
 }
 
 function Proof({ adv }: { adv: string }) {
