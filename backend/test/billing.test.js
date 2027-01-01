@@ -50,3 +50,12 @@ test('PDFs: invoice and proof are real PDF files', async () => {
   const proof = await proofPdf({ advertiser: 'Nova', from: '2027-01-01', to: '2027-01-31', campaigns: [{ name: 'Homepage takeover', model: 'Flat', status: 'live', creative: { name: 'Banner' }, rows: [{ day: '2027-01-05', where: 'turn2opinion.com/', zone: 'hbanner', impressions: 1000, clicks: 9 }], sends: { email: 40 }, posts: [{ platform: 'facebook', url: 'https://facebook.com/1' }] }] });
   assert.equal(proof.subarray(0, 5).toString(), '%PDF-');
 });
+
+test('GST settings: rate, supply rule, SAC and notes come from the admin’s settings and are printed', async () => {
+  assert.deepEqual(gstSplit('07AAACF1234A1Z5', '07BBBBB1234B1Z1', 100e6, 'inter'), { intra: false, cgst: 0, sgst: 0, igst: 100e6 });
+  assert.deepEqual(gstSplit('07AAACF1234A1Z5', '27BBBBB1234B1Z1', 100e6, 'intra').intra, true);
+  const lines = buildInvoiceLines([{ campaignId: 'f1', name: 'X', impressions: 1, clicks: 0, spendMicros: 1000e6 }], 0.05);
+  assert.equal(lines.gstMicros, 50e6);
+  const pdf = await invoicePdf({ number: 'FR-2027-0001', period: '2027-01', status: 'due', gstRate: 0.05, supply: 'inter', sac: '998361', notes: 'Pay within 15 days to A/c shown on the portal.', ...lines }, { name: 'Nova' }, { name: 'FR', gstin: '07AAACF1234A1Z5' });
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+});

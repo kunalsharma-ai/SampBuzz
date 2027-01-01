@@ -609,7 +609,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   admin.get('/ads/partners/:id/clicks', wrap(async (req, res) => { await own('partners', req, req.params.id); res.json(await C('clicks').find(W(req, { partnerId: req.params.id }), { sort: { createdAt: -1 }, limit: 500 })); }));
 
   // Self-serve settings and approval queue
-  const settingsZ = z.object({ approvalMode: z.enum(['manual', 'trusted', 'auto']), channels: z.record(z.enum(['site', 'trial', 'own_social', 'paid_social', 'member', 'wa', 'sc']), z.boolean()), zonesOpen: z.array(z.enum(ZONES)), marginPct: z.number().min(0).max(300), freeTrialImpressions: z.number().int().min(0).max(1e7), dailyCap: z.number().min(0).max(1e8), blockedCategories: z.array(z.string().max(40)).max(50), baseCpm: z.number().min(1).max(100000), emailRate: z.number().min(0).max(100), waRate: z.number().min(0).max(100), scRate: z.number().min(0).max(100), audienceNames: z.object({ t2o: z.string().min(2).max(60), mfr: z.string().min(2).max(60), mhoh: z.string().min(2).max(60), scnet: z.string().min(2).max(60) }).partial(), seller: z.object({ name: z.string().max(160).optional(), gstin: z.string().regex(/^\d{2}[A-Z0-9]{13}$/).or(z.literal('')).optional(), address: z.string().max(300).optional(), email: z.string().email().or(z.literal('')).optional(), sac: z.string().max(10).optional() }) }).partial();
+  const settingsZ = z.object({ approvalMode: z.enum(['manual', 'trusted', 'auto']), channels: z.record(z.enum(['site', 'trial', 'own_social', 'paid_social', 'member', 'wa', 'sc']), z.boolean()), zonesOpen: z.array(z.enum(ZONES)), marginPct: z.number().min(0).max(300), freeTrialImpressions: z.number().int().min(0).max(1e7), dailyCap: z.number().min(0).max(1e8), blockedCategories: z.array(z.string().max(40)).max(50), baseCpm: z.number().min(1).max(100000), emailRate: z.number().min(0).max(100), waRate: z.number().min(0).max(100), scRate: z.number().min(0).max(100), audienceNames: z.object({ t2o: z.string().min(2).max(60), mfr: z.string().min(2).max(60), mhoh: z.string().min(2).max(60), scnet: z.string().min(2).max(60) }).partial(), seller: z.object({ name: z.string().max(160).optional(), gstin: z.string().regex(/^\d{2}[A-Z0-9]{13}$/).or(z.literal('')).optional(), address: z.string().max(300).optional(), email: z.string().email().or(z.literal('')).optional(), sac: z.string().regex(/^\d{0,8}$/).optional(), gstRate: z.number().min(0).max(28).optional(), supply: z.enum(['auto', 'intra', 'inter']).optional(), prefix: z.string().regex(/^[A-Z0-9/-]{0,12}$/).optional(), notes: z.string().max(500).optional() }) }).partial();
   const getSettings = async (ws) => (await C('settings').findOne({ workspaceId: ws })) || (await C('settings').create({ workspaceId: ws, approvalMode: 'manual', channels: { site: true, trial: true, own_social: true, paid_social: true, member: true, wa: true }, zonesOpen: ['topbar', 'hbanner', 'hero', 'inline1', 'inline2', 'sideL', 'sideR', 'footer', 'sticky'], marginPct: 25, freeTrialImpressions: 10000, dailyCapMicros: toMicros(25000), blockedCategories: ['alcohol', 'gambling', 'tobacco', 'competitor_panels', 'unapproved_medicine', 'crypto_schemes'], baseCpm: 180 }));
   admin.put('/ads/campaigns/:id/paid-social', wrap(async (req, res) => {
     if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
@@ -695,10 +695,13 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     const rows = await C('daily').find(W(req, { advertiserId: adv._id, day: { $gte: `${s.data.period}-01`, $lte: `${s.data.period}-31` } }), { limit: 50000 });
     const camps = await C('campaigns').find(W(req, { advertiserId: adv._id }));
     const name = (id) => camps.find((c) => S(c._id) === S(id))?.name || 'House';
-    const inv = buildInvoiceLines(rows.map((r) => ({ ...r, name: name(r.campaignId) })));
+    const sel = (await getSettings(req.workspaceId)).seller || {};
+    const inv = buildInvoiceLines(rows.map((r) => ({ ...r, name: name(r.campaignId) })), (sel.gstRate ?? 18) / 100);
     if (!inv.lines.length) return res.status(409).json({ error: 'nothing_to_bill' });
     const n = (await C('invoices').count(W(req))) + 1;
-    const doc = await C('invoices').create(W(req, { advertiserId: adv._id, number: `INV-${s.data.period.slice(0, 4)}-${String(n).padStart(4, '0')}`, period: s.data.period, ...inv, status: 'due' }));
+    const doc = await C('invoices').create(W(req, { advertiserId: adv._id, number: `${sel.prefix || 'INV'}-${s.data.period.slice(0, 4)}-${String(n).padStart(4, '0')}`, period: s.data.period, ...inv, status: 'due',
+      // Snapshot of the GST settings used, so later changes never alter an issued invoice.
+      seller: { name: sel.name, gstin: sel.gstin, address: sel.address, email: sel.email }, sac: sel.sac || '', supply: sel.supply || 'auto', notes: sel.notes || '' }));
     await auditLog(req, 'ads.invoice.generate', doc._id);
     res.status(201).json(doc);
   }));
@@ -746,7 +749,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   admin.get('/ads/invoices/:id/pdf', wrap(async (req, res) => {
     const inv = await own('invoices', req, req.params.id);
     const adv = await C('advertisers').findOne({ _id: inv.advertiserId });
-    sendPdf(res, await invoicePdf(inv, adv || {}, (await getSettings(req.workspaceId)).seller || {}), `${inv.number}.pdf`);
+    sendPdf(res, await invoicePdf(inv, adv || {}, inv.seller?.name ? { ...inv.seller, sac: inv.sac } : (await getSettings(req.workspaceId)).seller || {}), `${inv.number}.pdf`);
   }));
   admin.get('/ads/advertisers/:id/proof.pdf', wrap(async (req, res) => {
     const adv = await own('advertisers', req, req.params.id); const { from, to } = span(req);
@@ -835,7 +838,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     const l = pick(req);
     const inv = await C('invoices').findOne({ _id: req.params.id, advertiserId: l.advertiserId });
     if (!inv) return res.status(404).json({ error: 'not_found' });
-    sendPdf(res, await invoicePdf(inv, (await C('advertisers').findOne({ _id: l.advertiserId })) || {}, (await getSettings(l.workspaceId)).seller || {}), `${inv.number}.pdf`);
+    sendPdf(res, await invoicePdf(inv, (await C('advertisers').findOne({ _id: l.advertiserId })) || {}, inv.seller?.name ? { ...inv.seller, sac: inv.sac } : (await getSettings(l.workspaceId)).seller || {}), `${inv.number}.pdf`);
   }));
   portal.get('/portal/:advId/proof.pdf', wrap(async (req, res) => { const l = pick(req); const { from, to } = span(req); sendPdf(res, await proofPdf(await proofData(l.workspaceId, l.advertiserId, from, to)), `proof-${from}-${to}.pdf`); }));
   portal.get('/portal/:advId/invoices', wrap(async (req, res) => { const l = pick(req); res.json(await C('invoices').find({ advertiserId: l.advertiserId }, { sort: { createdAt: -1 } })); }));

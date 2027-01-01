@@ -37,6 +37,34 @@ export function AdsOverview() {
 }
 
 // ── Advertisers & billing ────────────────────────────────────────────────────
+type Seller = { name?: string; gstin?: string; address?: string; email?: string; sac?: string; gstRate?: number; supply?: 'auto' | 'intra' | 'inter'; prefix?: string; notes?: string };
+// Invoice & GST settings the admin controls. Issued invoices keep the settings they were made with.
+function GstSettings() {
+  const st = useApi<{ seller?: Seller }>('/ads/selfserve/settings');
+  const [v, setV] = useState<Seller | null>(null);
+  const [msg, setMsg] = useState('');
+  const s = v || st.data?.seller || {};
+  const set = (k: keyof Seller, val: string | number) => setV({ ...s, [k]: val });
+  const save = async () => { setMsg(''); try { await api('/ads/selfserve/settings', { method: 'PUT', json: { seller: { ...s, gstRate: Number(s.gstRate ?? 18), gstin: (s.gstin || '').toUpperCase() } } }); setV(null); await st.reload(); setMsg('Saved. New invoices use these settings; to change an issued one, void it and generate again.'); } catch (e) { setMsg(errText(e)); } };
+  const rate = Number(s.gstRate ?? 18);
+  return <div className="card" style={{ marginBottom: 16 }}>
+    <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Invoice & GST settings</h2><span className="small muted">Confirm the SAC code and rate with your CA</span></div>
+    <div className="grid" style={{ marginTop: 12, gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
+      <div className="field"><label htmlFor="g-name">Company name (seller)</label><input id="g-name" value={s.name || ''} onChange={(e) => set('name', e.target.value)} placeholder="Fieldwork Solutions Pvt. Ltd." /></div>
+      <div className="field"><label htmlFor="g-gstin">Your GSTIN</label><input id="g-gstin" value={s.gstin || ''} maxLength={15} onChange={(e) => set('gstin', e.target.value.toUpperCase())} placeholder="07AAAAA0000A1Z5" /></div>
+      <div className="field"><label htmlFor="g-email">Billing email</label><input id="g-email" type="email" value={s.email || ''} onChange={(e) => set('email', e.target.value)} /></div>
+      <div className="field" style={{ gridColumn: '1 / -1' }}><label htmlFor="g-addr">Address</label><input id="g-addr" value={s.address || ''} onChange={(e) => set('address', e.target.value)} /></div>
+      <div className="field"><label htmlFor="g-sac">SAC code</label><input id="g-sac" inputMode="numeric" value={s.sac || ''} maxLength={8} onChange={(e) => set('sac', e.target.value.replace(/\D/g, ''))} placeholder="e.g. 9983xx" /></div>
+      <div className="field"><label htmlFor="g-rate">GST rate (%)</label><input id="g-rate" type="number" min={0} max={28} step={0.5} value={rate} onChange={(e) => set('gstRate', Number(e.target.value))} /></div>
+      <div className="field"><label htmlFor="g-sup">How to split GST</label><select id="g-sup" value={s.supply || 'auto'} onChange={(e) => set('supply', e.target.value)}><option value="auto">Automatic by state (same state → CGST + SGST, other state → IGST)</option><option value="intra">Always CGST + SGST</option><option value="inter">Always IGST</option></select></div>
+      <div className="field"><label htmlFor="g-pre">Invoice number prefix</label><input id="g-pre" value={s.prefix || ''} maxLength={12} onChange={(e) => set('prefix', e.target.value.toUpperCase().replace(/[^A-Z0-9/-]/g, ''))} placeholder="INV" /><span className="small muted">Numbers look like {(s.prefix || 'INV')}-2027-0001</span></div>
+      <div className="field" style={{ gridColumn: '1 / -1' }}><label htmlFor="g-notes">Note printed on every invoice</label><input id="g-notes" value={s.notes || ''} maxLength={500} onChange={(e) => set('notes', e.target.value)} placeholder="Bank details, payment terms…" /></div>
+    </div>
+    <div className="small muted">Example on ₹10,000: {rate === 0 ? 'no GST' : (s.supply === 'inter' ? `IGST ${rate}% = ₹${(100 * rate).toLocaleString('en-IN')}` : `CGST ${rate / 2}% + SGST ${rate / 2}% = ₹${(100 * rate).toLocaleString('en-IN')}`)} · total ₹{(10000 + 100 * rate).toLocaleString('en-IN')}</div>
+    <div className="row" style={{ marginTop: 10 }}><button className="btn p" disabled={!v} onClick={() => void save()}>Save GST settings</button>{msg && <span className="small">{msg}</span>}</div>
+  </div>;
+}
+
 export function Advertisers() {
   const advs = useApi<Advertiser[]>('/ads/advertisers');
   const invs = useApi<{ _id: string; number: string; advertiserId: string; period: string; totalMicros: number; gstMicros: number; status: string }[]>('/ads/invoices');
@@ -49,6 +77,7 @@ export function Advertisers() {
   const name = (id: string) => advs.data?.find((a) => a._id === id)?.name || '—';
   return (
     <Page title="Advertisers & billing" sub="Client accounts, prepaid wallets, portal access and GST invoices. Campaigns pause by themselves when a wallet reaches ₹0 and resume after a top-up.">
+      <GstSettings />
       <Err e={advs.error || err} /><Toast msg={toast} />
       <div className="card scroll" style={{ marginBottom: 16 }}>
         <table><thead><tr><th>Advertiser</th><th>Status</th><th className="n">Wallet</th><th className="n">Lifetime spend</th><th>Plan</th><th></th></tr></thead>
@@ -74,7 +103,7 @@ export function Advertisers() {
         </div>
         <div className="card scroll"><h2>Invoices</h2><p className="small muted">Monthly, from delivered spend, GST 18%.</p>
           <div className="row" style={{ margin: '8px 0' }}><select className="btn" aria-label="Advertiser" onChange={(e) => setF({ ...f, invAdv: e.target.value })}><option value="">Advertiser…</option>{(advs.data || []).filter((a) => !a.house).map((a) => <option key={a._id} value={a._id}>{a.name}</option>)}</select><input className="btn" type="month" aria-label="Month" onChange={(e) => setF({ ...f, period: e.target.value })} /><button className="btn p" disabled={!f.invAdv || !f.period} onClick={() => void run(() => api('/ads/invoices/generate', { json: { advertiserId: f.invAdv, period: f.period } }), 'Invoice created')}>Generate</button></div>
-          <table><thead><tr><th>Invoice</th><th>Client</th><th>Period</th><th className="n">Total</th><th>Status</th><th></th></tr></thead><tbody>{(invs.data || []).map((i) => <tr key={i._id}><td><b>{i.number}</b></td><td>{name(i.advertiserId)}</td><td>{i.period}</td><td className="n">{inr(micros(i.totalMicros))}</td><td><Badge s={i.status === 'paid' ? 'active' : i.status === 'void' ? 'failed' : 'approval'} /></td><td><span className="row" style={{ justifyContent: 'flex-end' }}><button className="btn" onClick={() => void download(`/ads/invoices/${i._id}/pdf`, `${i.number}.pdf`)}>PDF</button>{i.status === 'due' && <button className="btn" onClick={() => void run(() => api(`/ads/invoices/${i._id}/status`, { json: { to: 'paid' } }), 'Marked paid')}>Mark paid</button>}</span></td></tr>)}</tbody></table>
+          <table><thead><tr><th>Invoice</th><th>Client</th><th>Period</th><th className="n">Total</th><th>Status</th><th></th></tr></thead><tbody>{(invs.data || []).map((i) => <tr key={i._id}><td><b>{i.number}</b></td><td>{name(i.advertiserId)}</td><td>{i.period}</td><td className="n">{inr(micros(i.totalMicros))}</td><td><Badge s={i.status === 'paid' ? 'active' : i.status === 'void' ? 'failed' : 'approval'} /></td><td><span className="row" style={{ justifyContent: 'flex-end' }}><button className="btn" onClick={() => void download(`/ads/invoices/${i._id}/pdf`, `${i.number}.pdf`)}>PDF</button>{i.status === 'due' && <button className="btn" onClick={() => void run(() => api(`/ads/invoices/${i._id}/status`, { json: { to: 'paid' } }), 'Marked paid')}>Mark paid</button>}{i.status === 'due' && <button className="btn" title="Cancel this invoice so you can generate it again with new settings" onClick={() => { if (window.confirm(`Void ${i.number}? You can then generate the period again with the current GST settings.`)) void run(() => api(`/ads/invoices/${i._id}/status`, { json: { to: 'void' } }), 'Invoice voided — generate the period again'); }}>Void</button>}</span></td></tr>)}</tbody></table>
         </div>
       </div>
     </Page>
@@ -497,8 +526,6 @@ export function SelfServe() {
             <div className="field"><label htmlFor="erate">Price per email sent (₹)</label><input id="erate" inputMode="decimal" value={s.emailRate ?? 0.3} onChange={(e) => setS({ ...s, emailRate: Number(e.target.value) })} /></div>
             <h3 style={{ marginTop: 14 }}>Audience names clients see</h3><p className="small muted">Clients never see our panel names. Change these neutral names if you like.</p>
             {([['t2o', 'Turn2Opinion + MFR', 'Consumer & Professional Audience'], ['mfr', 'MFR only', 'Rewards Audience'], ['mhoh', 'MHO doctors & HCPs', 'Healthcare Professional Audience'], ['scnet', 'SampConnect network', 'Community Audience']] as const).map(([k, internal, def]) => <div key={k} className="field"><label htmlFor={`an-${k}`}>{internal}</label><input id={`an-${k}`} placeholder={def} value={s.audienceNames?.[k] || ''} onChange={(e) => setS({ ...s, audienceNames: { ...(s.audienceNames || {}), [k]: e.target.value } })} /></div>)}
-            <h3 style={{ marginTop: 14 }}>Invoice details (seller)</h3>
-            {([['name', 'Company name', 'Fieldwork Solutions Pvt. Ltd.'], ['gstin', 'GSTIN', '07XXXXX0000X1Z5'], ['address', 'Address', 'New Delhi'], ['email', 'Billing email', 'accounts@…'], ['sac', 'SAC code', 'Ask your CA']] as const).map(([k, l, ph]) => <div key={k} className="field"><label htmlFor={`sel-${k}`}>{l}</label><input id={`sel-${k}`} placeholder={ph} value={s.seller?.[k] || ''} onChange={(e) => setS({ ...s, seller: { ...(s.seller || {}), [k]: k === 'gstin' ? e.target.value.toUpperCase() : e.target.value } })} /></div>)}
             <div className="field"><label htmlFor="srate">Price per SampConnect message (₹)</label><input id="srate" inputMode="decimal" value={s.scRate ?? 0.1} onChange={(e) => setS({ ...s, scRate: Number(e.target.value) })} /></div>
             <div className="field"><label htmlFor="wrate">Price per WhatsApp message (₹)</label><input id="wrate" inputMode="decimal" value={s.waRate ?? 1.2} onChange={(e) => setS({ ...s, waRate: Number(e.target.value) })} /><span className="small muted">Meta bills each marketing message by country — check Meta’s current India rate and keep a margin.</span></div>
             <div className="field"><label htmlFor="mg">Your margin %</label><input id="mg" inputMode="numeric" value={s.marginPct} onChange={(e) => setS({ ...s, marginPct: Number(e.target.value) })} /></div>
@@ -507,7 +534,7 @@ export function SelfServe() {
           </div>
           <div className="sug">Clients see one price: <b>₹{clientCpm} per 1,000 views</b>.</div>
           <div className="field" style={{ marginTop: 10 }}><label htmlFor="bl">Blocked categories</label><input id="bl" value={s.blockedCategories.join(', ')} onChange={(e) => setS({ ...s, blockedCategories: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></div>
-          <button className="btn p" onClick={() => void act(() => api('/ads/selfserve/settings', { method: 'PUT', json: { approvalMode: s.approvalMode, channels: s.channels, zonesOpen: s.zonesOpen, marginPct: s.marginPct, freeTrialImpressions: s.freeTrialImpressions, dailyCap: micros(s.dailyCapMicros), blockedCategories: s.blockedCategories, baseCpm: s.baseCpm, emailRate: s.emailRate ?? 0.3, waRate: s.waRate ?? 1.2, scRate: s.scRate ?? 0.1, audienceNames: Object.fromEntries(Object.entries(s.audienceNames || {}).filter(([, v]) => v && v.trim().length > 1)), seller: s.seller || {} } }), 'Settings saved')}>Save settings</button>
+          <button className="btn p" onClick={() => void act(() => api('/ads/selfserve/settings', { method: 'PUT', json: { approvalMode: s.approvalMode, channels: s.channels, zonesOpen: s.zonesOpen, marginPct: s.marginPct, freeTrialImpressions: s.freeTrialImpressions, dailyCap: micros(s.dailyCapMicros), blockedCategories: s.blockedCategories, baseCpm: s.baseCpm, emailRate: s.emailRate ?? 0.3, waRate: s.waRate ?? 1.2, scRate: s.scRate ?? 0.1, audienceNames: Object.fromEntries(Object.entries(s.audienceNames || {}).filter(([, v]) => v && v.trim().length > 1)) } }), 'Settings saved')}>Save settings</button>
           <p className="small muted" style={{ marginTop: 8 }}>Online wallet top-ups need a Razorpay account; until then, record payments in Advertisers & billing.</p>
         </div>
       </div>}

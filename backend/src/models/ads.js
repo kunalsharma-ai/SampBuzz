@@ -91,6 +91,7 @@ export const AdInvoice = mk('AdInvoice', new Schema({
   subtotalMicros: Number, gstRate: { type: Number, default: 0.18 }, gstMicros: Number, totalMicros: Number,
   lines: [{ campaignId: id, name: String, impressions: Number, clicks: Number, amountMicros: Number }],
   status: { type: String, enum: ['due', 'paid', 'void'], default: 'due' },
+  seller: Schema.Types.Mixed, sac: String, supply: { type: String, enum: ['auto', 'intra', 'inter'], default: 'auto' }, notes: String, // GST settings as they were when issued
 }, opts), 'ad_invoices');
 
 // ── Audiences: consented panel member profiles synced from MADP (SampConnect profiles mirror these) ──

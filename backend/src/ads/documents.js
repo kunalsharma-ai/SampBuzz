@@ -18,9 +18,10 @@ function fonts(doc) {
 const toBuffer = (doc) => new Promise((ok, bad) => { const parts = []; doc.on('data', (c) => parts.push(c)); doc.on('end', () => ok(Buffer.concat(parts))); doc.on('error', bad); doc.end(); });
 
 // Same state (first two GSTIN digits) → CGST + SGST; different state → IGST. No buyer GSTIN → seller's state.
-export function gstSplit(sellerGstin, buyerGstin, gstMicros) {
+export function gstSplit(sellerGstin, buyerGstin, gstMicros, supply = 'auto') {
   const s = String(sellerGstin || '').slice(0, 2), b = String(buyerGstin || '').slice(0, 2) || s;
-  if (!s || s === b) { const half = Math.round(gstMicros / 2); return { intra: true, cgst: half, sgst: gstMicros - half, igst: 0 }; }
+  if (supply === 'inter') return { intra: false, cgst: 0, sgst: 0, igst: gstMicros };
+  if (supply === 'intra' || !s || s === b) { const half = Math.round(gstMicros / 2); return { intra: true, cgst: half, sgst: gstMicros - half, igst: 0 }; }
   return { intra: false, cgst: 0, sgst: 0, igst: gstMicros };
 }
 
@@ -46,13 +47,13 @@ export async function invoicePdf(inv, adv, seller = {}) {
   for (const [i, l] of (inv.lines || []).entries()) {
     if (y > doc.page.height - 200) { doc.addPage(); y = 48; }
     if (i % 2) doc.rect(48, y, W, 22).fill('#f1f5f9').fillColor('#0f172a');
-    const cells = [`Advertising — ${l.name || 'Campaign'}`, seller.sac || '', num(l.impressions), num(l.clicks), money(l.amountMicros)];
+    const cells = [`Advertising — ${l.name || 'Campaign'}`, inv.sac ?? seller.sac ?? '', num(l.impressions), num(l.clicks), money(l.amountMicros)];
     cols.forEach(([t, x, w], k) => doc.text(cells[k], 54 + x, y + 7, { width: w - 10, align: t === 'Description' ? 'left' : 'right', lineBreak: false, ellipsis: true }));
     y += 22;
   }
-  const g = gstSplit(seller.gstin, adv.gstin, inv.gstMicros || 0);
+  const g = gstSplit(seller.gstin, adv.gstin, inv.gstMicros || 0, inv.supply);
   const pct = Math.round((inv.gstRate ?? 0.18) * 1000) / 10;
-  const totals = [['Taxable value', inv.subtotalMicros], ...(g.intra ? [[`CGST ${pct / 2}%`, g.cgst], [`SGST ${pct / 2}%`, g.sgst]] : [[`IGST ${pct}%`, g.igst]]), ['Total', inv.totalMicros]];
+  const totals = [['Taxable value', inv.subtotalMicros], ...(pct === 0 ? [['GST 0%', 0]] : g.intra ? [[`CGST ${pct / 2}%`, g.cgst], [`SGST ${pct / 2}%`, g.sgst]] : [[`IGST ${pct}%`, g.igst]]), ['Total', inv.totalMicros]];
   y += 10;
   for (const [k, v] of totals) {
     const last = k === 'Total';
@@ -62,6 +63,7 @@ export async function invoicePdf(inv, adv, seller = {}) {
   }
   doc.font('R').fontSize(9).fillColor('#64748b').text(`Status: ${String(inv.status || 'due').toUpperCase()}. Amounts are from SampBuzz delivery records for the period. ${g.intra ? 'Intra-state supply.' : 'Inter-state supply.'}`, 48, y + 20, { width: W })
     .text('This is a computer-generated invoice.', { width: W });
+  if (inv.notes) doc.moveDown(0.6).fontSize(9.5).fillColor('#334155').text(inv.notes, { width: W });
   return toBuffer(doc);
 }
 
