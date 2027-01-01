@@ -179,6 +179,18 @@ function Editor({ id: initialId, initial, onClose }: { id?: string; initial: Doc
     for (let i = 0; i < p.length; i += 4) { const dd = Math.abs(p[i] - bg[0]) + Math.abs(p[i + 1] - bg[1]) + Math.abs(p[i + 2] - bg[2]); if (dd < 60) p[i + 3] = 0; else if (dd < 100) p[i + 3] = Math.round((p[i + 3] * (dd - 60)) / 40); }
     x.putImageData(D, 0, 0); setProp(selL, 'src', c.toDataURL('image/png')); bump(); say('Background removed (colour-based, AI-free)');
   };
+  // Smart focus (AI-free): finds the busiest part of each photo (edge energy) and keeps it in frame in every size.
+  const smartFocus = async (all: boolean) => {
+    const doc = docRef.current; const targets: [any, Layer][] = [];
+    doc.pages.forEach((p: any) => build(doc, p).L.forEach((l: Layer) => { if (l.t === 'img' && l.src && (all || (p === pg && l.lid === selL?.lid))) targets.push([p, l]); }));
+    if (!targets.length) return say(all ? 'Add a photo first' : 'Select a photo first');
+    snap(); const cur = doc.pg;
+    for (const [p, l] of targets) {
+      const f = await focusOf(l.src); if (!f) continue;
+      doc.pg = doc.pages.indexOf(p); setProp(l, 'fx', f[0], true); setProp(l, 'fy', f[1], true);
+    }
+    doc.pg = cur; bump(); say(`Focus set on ${targets.length} photo${targets.length > 1 ? 's' : ''} — they stay in frame in every size`);
+  };
   const addLive = (kind: string) => {
     const W = d.W, H = d.H, g = 'g' + Date.now(), x = W * 0.1, y = H * 0.3, w = W * 0.8, h = H * 0.42; const add = (l: Layer) => { const c = addCustom(l); c.gid = g; return c; };
     if (kind === 'stat') { add(E.R('c', x, y, w, h * 0.6, '#ffffff', { r: u * 3, op: 0.96 })); add(E.T('c', '5,34,600', x, y + h * 0.1, w, u * 11, { font: F.h, weight: F.hw, color: P.bg2, align: 'center', lh: 1 })); add(E.T('c', 'Panel members across all panels', x, y + h * 0.38, w, u * 3, { font: F.b, weight: 600, color: '#475569', align: 'center' })); add(E.T('c', '● LIVE · updates automatically', x, y + h * 0.48, w, u * 2.2, { font: F.b, weight: 700, color: '#16a34a', align: 'center' })); }
@@ -201,9 +213,11 @@ function Editor({ id: initialId, initial, onClose }: { id?: string; initial: Doc
       case 'brand': return <><h3>Colour style</h3>{PAL.map((p: any) => <button key={p.id} className={`dpalb ${d.pal === p.id ? 'on' : ''}`} onClick={() => { snap(); d.pal = p.id; if (p.brand) d.pages.forEach((x: any) => { if (x.C.brand === C0.brand || PAL.some((q: any) => q.brand === x.C.brand)) x.C.brand = p.brand; }); bump(); }}><span>{p.n}{p.brand ? ' · brand' : ''}</span><span className="swr">{['bg1', 'bg2', 'acc', 'soft'].map((c) => <i key={c} style={{ background: p[c] }} />)}</span></button>)}<h3>Font pair</h3>{FP.map((f: any) => <button key={f.id} className={`dpalb ${d.font === f.id ? 'on' : ''}`} onClick={() => { snap(); d.font = f.id; bump(); }}><b style={{ fontFamily: `'${f.h}'`, fontWeight: f.hw }}>{f.n}</b><span className="small">{f.h} + {f.b}</span></button>)}</>;
       case 'data': return <><h3>Live data blocks</h3><p className="small muted">Numbers from your own tools, refreshed automatically.</p>{[['panel', 'Panel members by state', 'MADP · daily'], ['survey', 'Survey result (bar chart)', 'Choose a study · hourly'], ['stat', 'Big number', 'Members, countries, surveys']].map(([k, l, s]) => <button key={k} className="daddt" onClick={() => addLive(k)}><b className="small">{l}</b><br /><span className="small muted">{s}</span></button>)}<p className="small muted">The real numbers connect to MADP, SampConnect and the Rate Cards tool when those APIs are linked.</p></>;
       case 'animate': return <><h3>Animation</h3><button className="btn p" style={{ width: '100%', justifyContent: 'center' }} onClick={() => { snap(); b.L.forEach((l: Layer) => { if (l.t === 'text') setProp(l, 'anim', l.rid === 'headline' ? 'up' : 'fade', true); else if (l.t === 'img') setProp(l, 'anim', 'zoom', true); else if (/cta|badge|price/.test(l.rid || '')) setProp(l, 'anim', 'pop', true); }); bump(); say('Animations added — press Play'); }}>Auto-animate this page</button><button className="btn" style={{ width: '100%', justifyContent: 'center', marginTop: 6 }} onClick={() => { snap(); b.L.forEach((l: Layer) => setProp(l, 'anim', 'none', true)); bump(); }}>Remove animation</button><div className="field" style={{ marginTop: 10 }}><label htmlFor="adur">Seconds per page</label><input id="adur" type="number" min={2} max={20} value={d.dur} onChange={(e) => { d.dur = Math.min(20, Math.max(2, Number(e.target.value) || 4)); bump(); }} /></div><button className="btn" style={{ width: '100%', justifyContent: 'center' }} onClick={() => setModal('play')}>▶ Play / record video</button><p className="small muted">Each page becomes a scene. WebM export runs in the browser; MP4 is rendered on your server.</p></>;
-      case 'ai': return <><h3>AI tools</h3><div className="sug">{settings.data?.aiEnabled ? 'AI tools are switched on for this workspace. They run on models installed on your own server.' : 'AI-free mode. A super-workspace admin can switch AI tools on after approval.'}</div>
-        {settings.data?.aiEnabled ? ['Remove any background', 'Headline ideas', 'Smart crop for every size', 'Translate design'].map((t) => <button key={t} className="daddt" onClick={() => say('The AI model is not installed on the server yet')}><b className="small">{t}</b></button>) : <button className="btn" onClick={() => void api('/designs/settings', { method: 'PUT', json: { aiEnabled: true } }).then(() => { void settings.reload(); say('AI tools switched on'); }).catch((e) => say(errText(e)))}>Switch AI tools on (admin)</button>}
-        <h3>Always available <span className="badge b-ok">AI-free</span></h3><button className="daddt" onClick={() => void removePlainBg()}><b className="small">Remove plain background</b><br /><span className="small muted">From the selected photo</span></button><button className="daddt" onClick={() => setTab('sizes')}><b className="small">Smart resize</b></button><button className="daddt" onClick={() => setTab('text')}><b className="small">Headline formulas</b></button></>;
+      case 'ai': return <AiPanel on={!!settings.data?.aiEnabled} enable={() => void api('/designs/settings', { method: 'PUT', json: { aiEnabled: true } }).then(() => { void settings.reload(); say('AI tools switched on'); }).catch((e) => say(errText(e)))} selL={selL} brand={pg.C?.brand} say={say}
+        texts={() => b.L.filter((l: Layer) => l.t === 'text' && !l.hide && String(l.text || '').trim())}
+        setText={(l: Layer, v: string) => setProp(l, 'text', v, true)} setSrc={(v: string) => { if (selL) { setProp(selL, 'src', v); bump(); } }} snap={snap} bump={bump}
+        addHeadline={(t: string) => { const h = b.L.find((l: Layer) => l.t === 'text' && /head|title/i.test(l.rid || '')); if (h) { setProp(h, 'text', t); bump(); say('Headline replaced'); } else { addCustom(E.T('c', t, d.W * 0.08, d.H * 0.1, d.W * 0.84, u * 7, { font: F.h, weight: F.hw, color: P.dark })); bump(); say('Headline added'); } }}
+        smartFocus={smartFocus} removePlainBg={() => void removePlainBg()} goto={setTab} />;
       case 'bgs': { const setBg = (v: any) => { snap(); (pg.ov as any).__bg = v; bump(); say('Background changed'); };
         return <><h3>Gradients</h3><div className="dbgs">{BGS.map((g, i) => <button key={i} aria-label={`Gradient ${i + 1}`} style={{ background: `linear-gradient(${g.a}deg, ${g.g[0]}, ${g.g[1]})` }} onClick={() => setBg(g)} />)}</div>
           <h3>Solid colours</h3><div className="dbgs">{SOLIDS.map((c) => <button key={c} aria-label={`Colour ${c}`} style={{ background: c }} onClick={() => setBg(c)} />)}<label className="dbgpick" title="Pick any colour"><input type="color" onChange={(e) => setBg(e.target.value)} />+</label></div>
@@ -374,3 +388,48 @@ function Use({ doc, id, onClose, say }: { doc: Doc; id?: string; onClose: () => 
   </Modal>;
 }
 
+
+// Centre of edge energy in a 64px thumbnail → focus point 0..1 (no model needed).
+async function focusOf(src: string): Promise<[number, number] | null> {
+  const im: HTMLImageElement | null = await E.loadImg(src); if (!im) return null;
+  const n = 64, c = document.createElement('canvas'); c.width = n; c.height = n; const x = c.getContext('2d')!; x.drawImage(im, 0, 0, n, n);
+  const p = x.getImageData(0, 0, n, n).data, g = (i: number) => p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11;
+  let sx = 0, sy = 0, st = 0;
+  for (let yy = 1; yy < n - 1; yy++) for (let xx = 1; xx < n - 1; xx++) { const i = (yy * n + xx) * 4; const e = Math.abs(g(i + 4) - g(i - 4)) + Math.abs(g(i + n * 4) - g(i - n * 4)); const w = e * e; sx += w * xx; sy += w * yy; st += w; }
+  return st ? [sx / st / n, sy / st / n] : [0.5, 0.5];
+}
+
+type AiStatus = { rembg: boolean; llm: boolean; translate: boolean; model: string; langs: Record<string, string> };
+function AiPanel(p: { on: boolean; enable: () => void; selL?: Layer; brand?: string; say: (m: string) => void; texts: () => Layer[]; setText: (l: Layer, v: string) => void; setSrc: (v: string) => void; snap: () => void; bump: () => void; addHeadline: (t: string) => void; smartFocus: (all: boolean) => Promise<void>; removePlainBg: () => void; goto: (t: string) => void }) {
+  const st = useApi<AiStatus>(p.on ? '/ai/status' : null);
+  const [busy, setBusy] = useState(''); const [topic, setTopic] = useState(''); const [tone, setTone] = useState('friendly'); const [lang, setLang] = useState('en'); const [to, setTo] = useState('hi'); const [ideas, setIdeas] = useState<string[]>([]);
+  const run = async (k: string, fn: () => Promise<void>) => { setBusy(k); try { await fn(); } catch (e) { p.say(errText(e)); } finally { setBusy(''); } };
+  const dot = (ok?: boolean) => <span className={`badge ${ok ? 'b-ok' : 'b-warn'}`}>{ok ? 'ready' : 'not running'}</span>;
+  const s = st.data, langs = Object.entries(s?.langs || { en: 'English', hi: 'Hindi' });
+  return <>
+    <h3>AI tools <span className="badge">self-hosted</span></h3>
+    {!p.on ? <><div className="sug">AI-free mode. AI tools run on open-source models on your own server (no paid AI). A super-workspace admin can switch them on.</div><button className="btn" onClick={p.enable}>Switch AI tools on (admin)</button></> : <>
+      <div className="sug">Runs on your own server. {s && (!s.rembg || !s.llm || !s.translate) ? 'Some models are not running — see Connect apps → AI tools.' : ''}</div>
+      {st.loading ? <p className="small muted">Checking models…</p> : <div className="small" style={{ display: 'grid', gap: 4, margin: '6px 0 10px' }}><span className="row" style={{ justifyContent: 'space-between' }}>Background removal {dot(s?.rembg)}</span><span className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }} title={s?.model}>Headline ideas {dot(s?.llm)}</span><span className="row" style={{ justifyContent: 'space-between' }}>Translation {dot(s?.translate)}</span></div>}
+
+      <button className="daddt" disabled={!!busy} onClick={() => run('bg', async () => { const l = p.selL; if (!l || l.t !== 'img' || !l.src) throw new Error('Select a photo first'); let src = l.src; if (!src.startsWith('data:')) { const im: HTMLImageElement | null = await E.loadImg(src); if (!im) throw new Error('Could not read that photo'); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d')!.drawImage(im, 0, 0); src = c.toDataURL('image/png'); } const r = await api<{ dataUrl: string }>('/ai/remove-bg', { method: 'POST', json: { dataUrl: src } }); p.setSrc(r.dataUrl); p.say('Background removed'); })}><b className="small">{busy === 'bg' ? 'Removing…' : 'Remove any background'}</b><br /><span className="small muted">Selected photo — people, products, busy scenes</span></button>
+
+      <h3 className="small" style={{ margin: '12px 0 6px' }}>Headline ideas</h3>
+      <div className="field"><label htmlFor="ai_topic">What is the design about?</label><input id="ai_topic" value={topic} maxLength={300} placeholder="e.g. Earn rewards for sharing your opinion" onChange={(e) => setTopic(e.target.value)} /></div>
+      <div className="dpr"><div className="field"><label htmlFor="ai_tone">Tone</label><select id="ai_tone" value={tone} onChange={(e) => setTone(e.target.value)}>{['friendly', 'bold', 'professional', 'playful', 'urgent'].map((t) => <option key={t}>{t}</option>)}</select></div><div className="field"><label htmlFor="ai_lang">Language</label><select id="ai_lang" value={lang} onChange={(e) => setLang(e.target.value)}>{langs.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div></div>
+      <button className="btn" disabled={!!busy || topic.trim().length < 3} onClick={() => run('hl', async () => { const r = await api<{ headlines: string[] }>('/ai/headlines', { method: 'POST', json: { topic, tone, lang, brand: p.brand } }); setIdeas(r.headlines); if (!r.headlines.length) p.say('No usable ideas — try a clearer topic'); })}>{busy === 'hl' ? 'Thinking…' : 'Get ideas'}</button>
+      {ideas.length > 0 && <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>{ideas.map((t) => <button key={t} className="daddt" onClick={() => p.addHeadline(t)}><span className="small">{t}</span></button>)}<span className="small muted">Click one to use it. Check facts and claims before publishing.</span></div>}
+
+      <h3 className="small" style={{ margin: '12px 0 6px' }}>Translate design</h3>
+      <div className="row" style={{ flexWrap: 'nowrap', gap: 6 }}><select aria-label="Translate to" style={{ flex: 1, minWidth: 0 }} value={to} onChange={(e) => setTo(e.target.value)}>{langs.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <button className="btn" disabled={!!busy} onClick={() => run('tr', async () => { const ls = p.texts(); if (!ls.length) throw new Error('No text on this page'); const r = await api<{ texts: string[] }>('/ai/translate', { method: 'POST', json: { texts: ls.map((l) => String(l.text)), target: to } }); p.snap(); ls.forEach((l, i) => p.setText(l, r.texts[i])); p.bump(); p.say(`Translated ${ls.length} text blocks — Ctrl+Z to undo`); })}>{busy === 'tr' ? 'Translating…' : 'Translate this page'}</button></div>
+      <p className="small muted">Tip: duplicate the page first to keep both languages.</p>
+    </>}
+
+    <h3>Always available <span className="badge b-ok">AI-free</span></h3>
+    <button className="daddt" onClick={() => void p.smartFocus(true)}><b className="small">Smart crop for every size</b><br /><span className="small muted">Keeps the main subject of each photo in frame</span></button>
+    <button className="daddt" onClick={p.removePlainBg}><b className="small">Remove plain background</b><br /><span className="small muted">From the selected photo</span></button>
+    <button className="daddt" onClick={() => p.goto('sizes')}><b className="small">Smart resize</b></button>
+    <button className="daddt" onClick={() => p.goto('text')}><b className="small">Headline formulas</b></button>
+  </>;
+}

@@ -19,7 +19,7 @@ services:
     depends_on: [mongo, redis]
     networks: [sampbuzz]
     restart: unless-stopped
-    deploy: { resources: { limits: { memory: 512m } } }
+    deploy: { resources: { limits: { memory: 1g } } }
 
   worker:
     build: { context: ./backend, target: "${BUILD_TARGET:-production}" }
@@ -57,6 +57,34 @@ services:
     networks: [sampbuzz]
     restart: unless-stopped
 
+  # ── Optional AI tools (Design Editor). Not started unless you run: docker compose --profile ai up -d
+  #    Open-source models on this server; no paid AI API. Then: docker compose exec ai-llm ollama pull qwen2.5:3b
+  ai-rembg:            # background removal (rembg / U²-Net)
+    image: danielgatis/rembg:2.0.59
+    profiles: [ai]
+    command: ["s", "--host", "0.0.0.0", "--port", "7000"]
+    volumes: [ai-rembg:/root/.u2net]
+    networks: [sampbuzz]
+    restart: unless-stopped
+    deploy: { resources: { limits: { memory: 1536m } } }
+
+  ai-llm:              # headline ideas (Ollama + a small open model)
+    image: ollama/ollama:0.5.4
+    profiles: [ai]
+    volumes: [ai-ollama:/root/.ollama]
+    networks: [sampbuzz]
+    restart: unless-stopped
+    deploy: { resources: { limits: { memory: 4g } } }
+
+  ai-translate:        # translation (LibreTranslate / Argos)
+    image: libretranslate/libretranslate:v1.6.2
+    profiles: [ai]
+    environment: { LT_LOAD_ONLY: "en,hi,ar,fr,de,es,pt,ja,zh,ru,id", LT_DISABLE_WEB_UI: "true" }
+    volumes: [ai-translate:/home/libretranslate/.local]
+    networks: [sampbuzz]
+    restart: unless-stopped
+    deploy: { resources: { limits: { memory: 2g } } }
+
 networks:
   sampbuzz: {}
   publicweb: { external: true }
@@ -65,3 +93,6 @@ volumes:
   mongo-data: {}
   redis-data: {}
   media-data: {}     # uploaded media, temp uploads, generated reports
+  ai-rembg: {}
+  ai-ollama: {}
+  ai-translate: {}

@@ -67,6 +67,12 @@ export const PROVIDERS = [
     steps: ['In your Meta app add the product "WhatsApp" and connect (or create) the WhatsApp Business Account for your brand number.', 'Business settings → System users → Add an admin system user → Add assets (the app and the WhatsApp account) → Generate token with whatsapp_business_messaging and whatsapp_business_management, expiry "Never". Copy it here.', 'WhatsApp → API Setup: copy the Phone number ID and WhatsApp Business Account ID here.', 'WhatsApp → Configuration → Webhook: paste the callback URL below and the verify token from here, then subscribe to "messages".', 'Create your marketing templates in WhatsApp Manager and wait for Meta to approve them — SampBuzz only sends approved templates.', 'Add a payment method in WhatsApp Manager, then approve spend for WhatsApp in Integration Center → Paid APIs.'],
   },
   {
+    id: 'ai', name: 'AI tools (self-hosted)', group: 'AI (optional)', uses: 'Background removal, headline ideas and translation in the Design Editor — open-source models on your own server, no paid AI',
+    fields: [txt('AI_REMBG_URL', 'Background removal service', 'Leave empty for the built-in one: http://ai-rembg:7000'), txt('AI_LLM_URL', 'Headline model service', 'Leave empty for the built-in one: http://ai-llm:11434'), txt('AI_LLM_MODEL', 'Headline model name', 'Default qwen2.5:3b (about 2 GB RAM)'), txt('AI_TRANSLATE_URL', 'Translation service', 'Leave empty for the built-in one: http://ai-translate:5000')],
+    urls: () => [],
+    steps: ['On the server, start the AI services once: docker compose --profile ai up -d (downloads the open-source models; needs about 6 GB of free RAM in total).', 'Download the headline model once: docker compose exec ai-llm ollama pull qwen2.5:3b', 'Press Test connection here — it shows which of the three models are answering.', 'In the Design Editor → AI, a super-workspace admin switches AI tools on for the workspace. Until then the editor stays AI-free.'],
+  },
+  {
     id: 'madp', name: 'MADP (panel members)', group: 'Messaging', uses: 'Turn2Opinion, MyFrequentRewards and MyHealthOpinions members and their consent arrive automatically from MADP',
     fields: [txt('MADP_INBOUND_KEY', 'Key for MADP → SampBuzz', 'Press Generate and give it to the MADP team', { generate: true })],
     urls: (b) => [{ label: 'Member sync URL (MADP calls this)', value: `${b}/api/v1/madp/members` }],
@@ -138,7 +144,7 @@ export async function testProvider(id, env, { fetchImpl = fetch, sendMail } = {}
   const v = (k) => env[k] || '';
   const p = PROVIDER[id];
   if (!p) return fail('Unknown app');
-  const missing = p.fields.filter((f) => !f.when || v(f.when[0]) === f.when[1]).filter((f) => !['EMAIL_REPLY_TO', 'META_ADS_IG_ID', 'LINKEDIN_ADS_REFRESH_TOKEN'].includes(f.k) && !(f.k === 'EMAIL_API_KEY' && v('EMAIL_MODE') === 'smtp') && !(f.k === 'SMTP_PASS' && v('EMAIL_MODE') !== 'smtp') && f.k !== 'EMAIL_MODE').filter((f) => !v(f.k));
+  const missing = p.fields.filter((f) => !f.when || v(f.when[0]) === f.when[1]).filter((f) => !['EMAIL_REPLY_TO', 'META_ADS_IG_ID', 'LINKEDIN_ADS_REFRESH_TOKEN'].includes(f.k) && !f.k.startsWith('AI_') && !(f.k === 'EMAIL_API_KEY' && v('EMAIL_MODE') === 'smtp') && !(f.k === 'SMTP_PASS' && v('EMAIL_MODE') !== 'smtp') && f.k !== 'EMAIL_MODE').filter((f) => !v(f.k));
   if (missing.length) return fail(`Fill in: ${missing.map((f) => f.label).join(', ')}`);
   const gv = env.META_GRAPH_VERSION;
   switch (id) {
@@ -170,6 +176,14 @@ export async function testProvider(id, env, { fetchImpl = fetch, sendMail } = {}
     case 'sampconnect': {
       const r = await hit(fetchImpl, `${v('SAMPCONNECT_API_URL').replace(/\/$/, '')}/sampbuzz/ping`, { headers: { Authorization: `Bearer ${v('SAMPCONNECT_API_KEY')}` } });
       return r.status === 200 && r.j.ok ? ok(`Connected to SampConnect${r.j.name ? ` (${r.j.name})` : ''}.`) : r.status === 401 || r.status === 403 ? fail('SampConnect refused the key. Check the key for SampBuzz → SampConnect.') : fail(`SampConnect answered ${r.status || 'nothing'}: ${errText(r.j, r.t)}`);
+    }
+    case 'ai': {
+      const u = { rembg: (v('AI_REMBG_URL') || 'http://ai-rembg:7000').replace(/\/$/, ''), llm: (v('AI_LLM_URL') || 'http://ai-llm:11434').replace(/\/$/, ''), tr: (v('AI_TRANSLATE_URL') || 'http://ai-translate:5000').replace(/\/$/, ''), model: v('AI_LLM_MODEL') || 'qwen2.5:3b' };
+      const a = await hit(fetchImpl, `${u.rembg}/api`), b = await hit(fetchImpl, `${u.llm}/api/tags`), c = await hit(fetchImpl, `${u.tr}/languages`);
+      const hasModel = (b.j.models || []).some((m) => m.name === u.model || String(m.name).startsWith(`${u.model}:`));
+      const parts = [`Background removal: ${a.status === 200 ? 'ready' : 'not running'}`, `Headlines: ${b.status === 200 ? (hasModel ? 'ready' : `running, but run “ollama pull ${u.model}”`) : 'not running'}`, `Translation: ${c.status === 200 ? 'ready' : 'not running'}`];
+      const n = [a.status === 200, b.status === 200 && hasModel, c.status === 200].filter(Boolean).length;
+      return n === 3 ? ok(parts.join(' · ')) : n ? partial(parts.join(' · ')) : fail(`${parts.join(' · ')}. Start them with: docker compose --profile ai up -d`);
     }
     case 'madp': return partial('Saved. MADP calls SampBuzz, so the check is the “last sync” time shown in Audience Builder after MADP sends members.');
     case 'google_ads': {
@@ -213,7 +227,7 @@ export function createAppKeys({ store, vault }) {
         return { k, label, hint, type, options, pattern, when, generate, set: !!val, fromEnv: !saved[k] && !!process.env[k], value: type === 'secret' ? mask(val) : val };
       });
       const filled = fields.filter((f) => f.set).length;
-      return { id: p.id, name: p.name, group: p.group, uses: p.uses, paid: !!p.paid, console: p.console, oauth: p.oauth || null, steps: p.steps, urls: p.urls(baseUrl), fields, configured: filled > 0, complete: p.fields.every((f) => f.type === 'select' || ['EMAIL_REPLY_TO', 'META_ADS_IG_ID', 'LINKEDIN_ADS_REFRESH_TOKEN'].includes(f.k) || f.when || ['EMAIL_API_KEY', 'SMTP_PASS'].includes(f.k) || !!(saved[f.k] ?? env[f.k])), lastTest: docs[p.id]?.lastTest || null, updatedAt: docs[p.id]?.updatedAt || null, updatedBy: docs[p.id]?.updatedBy || null };
+      return { id: p.id, name: p.name, group: p.group, uses: p.uses, paid: !!p.paid, console: p.console, oauth: p.oauth || null, steps: p.steps, urls: p.urls(baseUrl), fields, configured: filled > 0, complete: p.id === 'ai' || p.fields.every((f) => f.type === 'select' || ['EMAIL_REPLY_TO', 'META_ADS_IG_ID', 'LINKEDIN_ADS_REFRESH_TOKEN'].includes(f.k) || f.when || ['EMAIL_API_KEY', 'SMTP_PASS'].includes(f.k) || !!(saved[f.k] ?? env[f.k])), lastTest: docs[p.id]?.lastTest || null, updatedAt: docs[p.id]?.updatedAt || null, updatedBy: docs[p.id]?.updatedBy || null };
     });
   }
   // values: { KEY: 'new value' }. Empty string for a secret keeps the old value; null clears it.

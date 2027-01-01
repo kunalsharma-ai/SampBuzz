@@ -14,6 +14,7 @@ import { createMemoryAdsStore } from '../src/ads/store.js';
 import { adsRouters } from '../src/routes/ads.js';
 import { designsRouter } from '../src/routes/designs.js';
 import { setupRouter, setupPublicRouter } from '../src/routes/setup.js';
+import { aiRouter } from '../src/routes/ai.js';
 import { createAppKeys } from '../src/lib/appkeys.js';
 import { createVault } from '../src/lib/vault.js';
 import crypto from 'node:crypto';
@@ -56,5 +57,5 @@ const paid = { get: async () => approvals, set: async (_w, id, v) => { approvals
 const appKeys = createAppKeys({ store, vault });
 await appKeys.load();
 const ads = adsRouters({ config, store, storageDir: mediaRoot, paid, vault });
-const app = createApp({ config, repo: createMemoryRepo(), verifyToken: createTokenVerifier({ issuer: ISS, audience: AUD, keySet: createLocalJWKSet({ keys: [jwk] }) }), resolveUser: async (c) => USERS[c.sub] || null, extra: { public: [ads.pub, setupPublicRouter({ appKeys, config, store })], authed: [ads.portal], workspace: [ads.admin, designsRouter({ store }), setupRouter({ appKeys, config, paid, store })] }, staticMediaDir: path.join(mediaRoot, 'media') });
+const app = createApp({ config, repo: createMemoryRepo(), verifyToken: createTokenVerifier({ issuer: ISS, audience: AUD, keySet: createLocalJWKSet({ keys: [jwk] }) }), resolveUser: async (c) => USERS[c.sub] || null, extra: { public: [ads.pub, setupPublicRouter({ appKeys, config, store })], authed: [ads.portal], workspace: [ads.admin, designsRouter({ store }), setupRouter({ appKeys, config, paid, store }), aiRouter({ store })] }, staticMediaDir: path.join(mediaRoot, 'media') });
 app.listen(PORT, () => console.log(`dev-stack API on :${PORT} — tokens in .dev-tokens.json`));

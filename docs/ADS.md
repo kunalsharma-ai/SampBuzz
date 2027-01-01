@@ -38,7 +38,8 @@ CPC charges, skip/close/quartile events, mobile layout, Esc ignored while an ad 
 
 | Phase | What |
 |---|---|
-| Later | Installing the self-hosted AI models for the Design Editor (switch is built; needs your approval and a model choice) |
+| ✅ built | Self-hosted AI tools for the Design Editor: background removal (rembg), headline ideas (Ollama, qwen2.5:3b), translation (LibreTranslate). Optional `ai` compose profile, off until an admin switches it on, no paid API; AI-free smart crop for every size. You start the models on the VPS (docs/DEPLOY.md) |
+| ✅ built | Deploy kit: docs/DEPLOY.md, check-env, deploy (auto-rollback), backup/restore, rollback, create-admin |
 
 ## Audience attributes (from the panels' question banks)
 

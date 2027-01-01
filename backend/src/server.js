@@ -14,6 +14,7 @@ import { createApp } from './app.js';
 import { adsRouters } from './routes/ads.js';
 import { designsRouter } from './routes/designs.js';
 import { setupRouter, setupPublicRouter } from './routes/setup.js';
+import { aiRouter } from './routes/ai.js';
 import { createAppKeys } from './lib/appkeys.js';
 import { audit } from './routes/util.js';
 import { createMongoAdsStore } from './ads/store.js';
@@ -56,7 +57,7 @@ const app = createApp({
   extra: {
     public: [oauth.pub, ads.pub, setupPublicRouter({ appKeys, config, store: adsStore })],
     authed: [consoleRouter(), ads.portal],
-    workspace: [adminRouter({ vault, keyId: config.vault.keyId }), oauth.authed, mediaRouter({ storageDir: config.storageDir, queueApi }), operationsRouter({ config, vault, queueApi, storageDir: config.storageDir }), ads.admin, designsRouter({ store: adsStore }), setupRouter({ appKeys, config, paid: paidApprovals, audit, store: adsStore })],
+    workspace: [adminRouter({ vault, keyId: config.vault.keyId }), oauth.authed, mediaRouter({ storageDir: config.storageDir, queueApi }), operationsRouter({ config, vault, queueApi, storageDir: config.storageDir }), ads.admin, designsRouter({ store: adsStore }), setupRouter({ appKeys, config, paid: paidApprovals, audit, store: adsStore }), aiRouter({ store: adsStore })],
   },
 });
 app.listen(config.port, () => console.log(`SampBuzz API listening on :${config.port}`));
