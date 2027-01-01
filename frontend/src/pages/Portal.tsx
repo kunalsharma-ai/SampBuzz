@@ -3,6 +3,7 @@
 // proof of delivery, reports, wallet and invoices.
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { Logo, SkinPicker, Splash } from '../shell';
 import { useApi } from '../hooks';
 import { Badge, Empty, Err, errText, fmt, when } from '../ui';
 import { AudienceBuilder, Chips, Kpis, ZONE_LABEL, inr, micros, type ReportSet } from '../ads/shared';
@@ -22,8 +23,8 @@ export default function Portal({ name, onSignOut }: { name?: string; onSignOut: 
   const a = me.data?.find((x) => x._id === adv);
   return (
     <div className="portal">
-      <header className="ptop"><div className="row"><div className="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"><path d="M4 12h3l3-7 4 14 3-7h3" /></svg></div><div><b>{a?.name || 'Advertiser portal'}</b><div className="small" style={{ opacity: 0.85 }}>SampBuzz advertiser portal{name ? ` · ${name}` : ''}</div></div></div>
-        <div className="row">{(me.data?.length || 0) > 1 && <select className="btn" aria-label="Advertiser" value={adv} onChange={(e) => setAdv(e.target.value)}>{me.data!.map((x) => <option key={x._id} value={x._id}>{x.name}</option>)}</select>}<button className="btn" onClick={onSignOut}>Sign out</button></div></header>
+      <Splash /><header className="ptop"><div className="row"><Logo size={40} /><div><b>{a?.name || 'Advertiser portal'}</b><div className="small" style={{ opacity: 0.85 }}>SampBuzz advertiser portal{name ? ` · ${name}` : ''}</div></div></div>
+        <div className="row">{(me.data?.length || 0) > 1 && <select className="btn" aria-label="Advertiser" value={adv} onChange={(e) => setAdv(e.target.value)}>{me.data!.map((x) => <option key={x._id} value={x._id}>{x.name}</option>)}</select>}<span className="me"><SkinPicker /></span><button className="btn" onClick={onSignOut}>Sign out</button></div></header>
       <main>
         <Err e={me.error} />
         {!adv ? <Empty>Loading your account…</Empty> : <>

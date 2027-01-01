@@ -20,6 +20,7 @@ import { AdsOverview, AdCampaigns, Placements, AdCreatives, Advertisers, AdRepor
 import Portal from './pages/Portal';
 import Designer from './pages/Designer';
 import Setup from './pages/Setup';
+import { Icon, Logo, NAV_ICON, SkinPicker, Splash } from './shell';
 
 // Navigation. `phase` marks modules whose backend is not built yet — they say so instead of showing fake data.
 const NAV: (string | { to: string; label: string; el: JSX.Element })[] = [
@@ -40,7 +41,7 @@ function SearchBox() {
 function Bell() {
   const { data } = useApi<Notice[]>('/notifications');
   const n = (data || []).filter((x) => !x.readAt).length;
-  return <NavLink to="/notifications" className="btn" aria-label={`Notifications (${n} unread)`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" /></svg>{n > 0 && <span className="badge b-bad">{n}</span>}</NavLink>;
+  return <NavLink to="/notifications" className="ib" aria-label={`Notifications (${n} unread)`}><Icon n="bell" />{n > 0 && <span className="ibn">{n > 99 ? '99+' : n}</span>}</NavLink>;
 }
 
 function Callback() {
@@ -53,6 +54,7 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [state, setState] = useState<'loading' | 'signed_out' | 'no_access' | 'ready' | 'unconfigured' | 'portal'>('loading');
   const [ws, setWs] = useState(getWorkspace());
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => {
     if (window.location.pathname === '/auth/callback') return;
@@ -79,19 +81,22 @@ export default function App() {
   const initials = (me?.name || me?.email || '?').split(/\s+/).map((s) => s[0]).join('').slice(0, 2).toUpperCase();
   return (
     <div className="app">
-      <aside className="side">
-        <div className="brand"><div className="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"><path d="M4 12h3l3-7 4 14 3-7h3" /></svg></div><div><b>SampBuzz</b><small>by Sampledge</small></div></div>
-        <nav>{NAV.map((n) => typeof n === 'string' ? <div key={n} className="navg">{n}</div> : <NavLink key={n.to} to={n.to} end={n.to === '/' || n.to === '/ads'}>{n.label}</NavLink>)}</nav>
+      <Splash />
+      <div className={`scrim ${menu ? 'open' : ''}`} onClick={() => setMenu(false)} />
+      <aside className={`side ${menu ? 'open' : ''}`}>
+        <div className="brand"><Logo /><div><span className="word">SampBuzz</span><small>Marketing OS · by Sampledge</small></div></div>
+        <nav>{NAV.map((n) => typeof n === 'string' ? <div key={n} className="navg">{n}</div> : <NavLink key={n.to} to={n.to} end={n.to === '/' || n.to === '/ads'} onClick={() => setMenu(false)}><span className="ni"><Icon n={NAV_ICON[n.to] || 'star'} /></span>{n.label}</NavLink>)}</nav>
       </aside>
       <div>
         <header className="top">
+          <button className="ib hamb" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon n="menu" /></button>
           <label className="row"><span className="small muted">Workspace</span>
             <select value={ws} onChange={(e) => { setWorkspace(e.target.value); setWs(e.target.value); window.location.reload(); }}>
               {me?.memberships.map((m) => <option key={m.workspaceId} value={m.workspaceId}>{m.workspaceId} · {m.level.replace('_', ' ')}</option>)}
             </select>
           </label>
           <SearchBox />
-          <div className="me"><Bell /><span className="av">{initials}</span><button className="btn" onClick={() => void signOut()}>Sign out</button></div>
+          <div className="me"><SkinPicker /><Bell /><span className="av" title={me?.name || me?.email}>{initials}</span><button className="btn" onClick={() => void signOut()}>Sign out</button></div>
         </header>
         <main>
           <Routes>

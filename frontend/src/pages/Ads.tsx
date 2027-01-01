@@ -152,7 +152,7 @@ function MessageEditor({ c, onClose, onSaved }: { c: AdCampaign; onClose: () => 
           <label className="setfield"><span>Approved template</span><select className="btn" value={`${m.waTemplate}|${m.waLang}`} onChange={(e) => { const [n, l] = e.target.value.split('|'); setM({ ...m, waTemplate: n, waLang: l || 'en', waParams: [] }); }}>
             <option value="|en">Choose…</option>{(st.data?.whatsapp.templates || []).map((t) => <option key={t.name + t.language} value={`${t.name}|${t.language}`}>{t.name} ({t.language})</option>)}</select>
             {st.data?.whatsapp.ready && !st.data.whatsapp.templates.length && <small className="muted">No approved marketing templates yet — create one in WhatsApp Manager.</small>}</label>
-          {tpl && <><div className="small" style={{ background: '#f1f5f9', padding: 10, borderRadius: 8, whiteSpace: 'pre-wrap' }}>{tpl.body}</div>
+          {tpl && <><div className="small" style={{ background: 'var(--soft)', padding: 10, borderRadius: 8, whiteSpace: 'pre-wrap' }}>{tpl.body}</div>
             {Array.from({ length: tpl.params }, (_, i) => <label key={i} className="setfield"><span>{`{{${i + 1}}}`}</span><input className="btn" value={m.waParams[i] || ''} onChange={(e) => { const p = [...m.waParams]; p[i] = e.target.value; setM({ ...m, waParams: p }); }} /></label>)}
             {tpl.header === 'IMAGE' || tpl.header === 'VIDEO' ? <small className="muted">Header: the campaign’s creative.</small> : null}</>}
           <label className="setfield"><span>Button link ending (optional)</span><input className="btn" value={m.waButtonParam} onChange={(e) => setM({ ...m, waButtonParam: e.target.value })} placeholder="e.g. offer-jan" /></label>
