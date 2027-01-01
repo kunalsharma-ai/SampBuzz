@@ -18,10 +18,11 @@ import { Console, Search, WhatsApp } from './pages/Extras';
 import type { Notice } from './api';
 import { AdsOverview, AdCampaigns, Placements, AdCreatives, Advertisers, AdReports, Audiences, Partners, SelfServe } from './pages/Ads';
 import Portal from './pages/Portal';
+import Designer from './pages/Designer';
 
 // Navigation. `phase` marks modules whose backend is not built yet — they say so instead of showing fake data.
 const NAV: (string | { to: string; label: string; el: JSX.Element })[] = [
-  'Workspace', { to: '/', label: 'Dashboard', el: <Dashboard /> }, { to: '/studio', label: 'Content Studio', el: <Studio /> }, { to: '/calendar', label: 'Publishing Calendar', el: <Calendar /> },
+  'Workspace', { to: '/', label: 'Dashboard', el: <Dashboard /> }, { to: '/studio', label: 'Content Studio', el: <Studio /> }, { to: '/design', label: 'Design Editor', el: <Designer /> }, { to: '/calendar', label: 'Publishing Calendar', el: <Calendar /> },
   { to: '/media', label: 'Media Library', el: <MediaLibrary /> }, { to: '/campaigns', label: 'Campaigns', el: <Campaigns /> },
   'Channels', { to: '/accounts', label: 'Social Accounts', el: <Accounts /> }, { to: '/websites', label: 'Websites', el: <Websites /> }, { to: '/links', label: 'Link Tracking', el: <Links /> }, { to: '/whatsapp', label: 'WhatsApp Audience', el: <WhatsApp /> },
   'Ads Manager', { to: '/ads', label: 'Ads Overview', el: <AdsOverview /> }, { to: '/ads/campaigns', label: 'Ad Campaigns', el: <AdCampaigns /> }, { to: '/ads/placements', label: 'Placement Designer', el: <Placements /> }, { to: '/ads/creatives', label: 'Ad Creatives', el: <AdCreatives /> },

@@ -34,7 +34,7 @@ Legend:
 | Publish now (respects each organization's approval policy) | ✅ Tested |
 | WhatsApp Business: number connection (encrypted), opted-in contact list with consent source, template broadcasts (spend-gated, opt-in only) | ✅ Connector tested; 🔶 routes built |
 | Global search; employee activity and performance; organization edit/archive; Console Admin page | ✅ Performance rules tested; 🔶 routes built |
-| Ads Phase 1: ad decision engine, site ad script (banner, native, video with skip rules, sticky, corner, popup, full-screen), signed events, wallets and billing, GST invoices, placements, audience engine (consent, counts only), client portal API (self-serve free/paid), partners and fraud checks | ✅ 15 ads tests + browser run of the demo; ✅ Phase 2 React screens (9 agency screens + client portal) built, type-checked and clicked through in a browser against the real API; 🔶 social/WhatsApp/email delivery and the Design Editor are next (see `docs/ADS.md`) |
+| Ads Phase 1: ad decision engine, site ad script (banner, native, video with skip rules, sticky, corner, popup, full-screen), signed events, wallets and billing, GST invoices, placements, audience engine (consent, counts only), client portal API (self-serve free/paid), partners and fraud checks | ✅ 15 ads tests + browser run of the demo; ✅ Phase 2 React screens (9 agency screens + client portal) built, type-checked and clicked through in a browser against the real API; ✅ Phase 3 Design Editor built and clicked through against the real API; 🔶 social/WhatsApp/email delivery, payments and server-side renders are next (see `docs/ADS.md`) |
 | Frontend: all 20 screens wired to the API | ✅ Type-checked, built, rendered in a browser with mocked API (no errors) |
 
 ## Stack

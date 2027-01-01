@@ -12,6 +12,7 @@ import { createTokenVerifier } from '../src/auth/oidc.js';
 import { createMemoryRepo } from '../src/repo/memory.js';
 import { createMemoryAdsStore } from '../src/ads/store.js';
 import { adsRouters } from '../src/routes/ads.js';
+import { designsRouter } from '../src/routes/designs.js';
 import { decide, matchPlacement, pacing, istSlot } from '../src/ads/engine.js';
 import { chargeFor, buildInvoiceLines, clientCpm, toMicros } from '../src/ads/billing.js';
 import { validateQuery, compileQuery, memberMatches, publicCount, ATTR, searchOptions, catalogFor, normaliseAttrs } from '../src/ads/audience.js';
@@ -145,7 +146,7 @@ before(async () => {
   store = createMemoryAdsStore({ websites: [{ _id: 'S1', workspaceId: 'w1', organizationId: 'ORG', url: 'https://turn2opinion.com', trackingKey: 'trk_t2o_0001' }] });
   const config = { trackingSecret: 's'.repeat(32), publicBaseUrl: 'https://buzz.test', appBaseUrl: 'https://buzz.test' };
   const ads = adsRouters({ config, store, storageDir: tmp });
-  const app = createApp({ config, repo: createMemoryRepo(), verifyToken: verifyToken2, resolveUser: async (c) => USERS[c.sub], extra: { public: [ads.pub], authed: [ads.portal], workspace: [ads.admin] } });
+  const app = createApp({ config, repo: createMemoryRepo(), verifyToken: verifyToken2, resolveUser: async (c) => USERS[c.sub], extra: { public: [ads.pub], authed: [ads.portal], workspace: [ads.admin, designsRouter({ store })] } });
   await new Promise((r) => { server = app.listen(0, r); });
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -352,4 +353,35 @@ test('http: site script is served', async () => {
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('cross-origin-resource-policy'), 'cross-origin'); // other sites can load it
   assert.match(await r.text(), /data-sampbuzz-zone/);
+});
+
+test('http: design editor — save, versions, comments, approval flow, AI switch and design-to-creative', async () => {
+  const doc = { name: 'Survey week', sz: 'ig-sq', W: 1080, H: 1080, pal: 'b-t2o', font: 'jak', pg: 0, dur: 4, pages: [{ tpl: 'survey', C: { headline: 'Earn ₹50' }, ov: {}, custom: [], bw: 1080, bh: 1080 }] };
+  assert.equal((await call('/api/v1/designs', { as: 'exec', body: { name: 'x', W: 100, H: 100, doc } })).status, 403); // executives need a design/publish permission
+  const d = await J(await call('/api/v1/designs', { as: 'mgr', body: { name: doc.name, sz: doc.sz, W: 1080, H: 1080, doc } }));
+  assert.equal(d.status, 201);
+  assert.equal((await call('/api/v1/designs', { as: 'mgr', body: { name: 'x', W: 5, H: 100, doc } })).status, 400);
+  for (const h of ['Earn ₹75', 'Earn ₹100']) await call(`/api/v1/designs/${d.body._id}`, { as: 'mgr', method: 'PUT', body: { doc: { ...doc, pages: [{ ...doc.pages[0], C: { headline: h } }] } } });
+  const full = await J(await call(`/api/v1/designs/${d.body._id}`, { as: 'mgr' }));
+  assert.equal(full.body.version, 3);
+  assert.equal(full.body.versions.length, 2);
+  assert.equal(full.body.doc.pages[0].C.headline, 'Earn ₹100');
+  const restored = await J(await call(`/api/v1/designs/${d.body._id}/restore/1`, { as: 'mgr', body: {} }));
+  assert.equal(restored.body.doc.pages[0].C.headline, 'Earn ₹50');
+  assert.equal((await J(await call(`/api/v1/designs/${d.body._id}/comments`, { as: 'mgr', body: { text: 'Make the button yellow' } }))).body.length, 1);
+  assert.equal((await call(`/api/v1/designs/${d.body._id}/status`, { as: 'mgr', body: { to: 'approved' } })).status, 409); // draft → approved skips review
+  await call(`/api/v1/designs/${d.body._id}/status`, { as: 'mgr', body: { to: 'in_review' } });
+  assert.equal((await J(await call(`/api/v1/designs/${d.body._id}/status`, { as: 'mgr', body: { to: 'approved' } }))).body.status, 'approved');
+  assert.equal((await J(await call('/api/v1/designs', { as: 'mgr' }))).body.length, 1);
+  // AI tools are off by default; only a super-workspace admin can switch them on
+  assert.equal((await J(await call('/api/v1/designs/settings', { as: 'mgr' }))).body.aiEnabled, false);
+  assert.equal((await call('/api/v1/designs/settings', { as: 'exec', method: 'PUT', body: { aiEnabled: true } })).status, 403);
+  assert.equal((await J(await call('/api/v1/designs/settings', { as: 'mgr', method: 'PUT', body: { aiEnabled: true } }))).body.aiEnabled, true);
+  // A design exported as PNG becomes an ad creative waiting for review
+  const png = 'data:image/png;base64,' + Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex').toString('base64');
+  const cr = await J(await call('/api/v1/ads/creatives', { as: 'mgr', body: { advertiserId: ids.adv, name: 'Survey week', type: 'image', dataUrl: png, source: 'design_editor' } }));
+  assert.equal(cr.status, 201);
+  assert.match(cr.body.assetUrl, /^\/m\/[a-f0-9]{64}\.png$/);
+  assert.equal(cr.body.status, 'pending');
+  assert.equal(cr.body.source, 'design_editor');
 });

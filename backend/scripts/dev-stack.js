@@ -12,6 +12,7 @@ import { createTokenVerifier } from '../src/auth/oidc.js';
 import { createMemoryRepo } from '../src/repo/memory.js';
 import { createMemoryAdsStore } from '../src/ads/store.js';
 import { adsRouters } from '../src/routes/ads.js';
+import { designsRouter } from '../src/routes/designs.js';
 import { normaliseAttrs } from '../src/ads/audience.js';
 
 if (process.env.NODE_ENV === 'production') { console.error('dev-stack is for local testing only'); process.exit(1); }
@@ -40,6 +41,7 @@ const store = createMemoryAdsStore({
   members,
 });
 const config = { trackingSecret: 'dev-only-secret-dev-only-secret-000000', publicBaseUrl: `http://localhost:${PORT}`, appBaseUrl: 'http://localhost:5173' };
-const ads = adsRouters({ config, store, storageDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sb-dev-')) });
-const app = createApp({ config, repo: createMemoryRepo(), verifyToken: createTokenVerifier({ issuer: ISS, audience: AUD, keySet: createLocalJWKSet({ keys: [jwk] }) }), resolveUser: async (c) => USERS[c.sub] || null, extra: { public: [ads.pub], authed: [ads.portal], workspace: [ads.admin] } });
+const mediaRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-dev-'));
+const ads = adsRouters({ config, store, storageDir: mediaRoot });
+const app = createApp({ config, repo: createMemoryRepo(), verifyToken: createTokenVerifier({ issuer: ISS, audience: AUD, keySet: createLocalJWKSet({ keys: [jwk] }) }), resolveUser: async (c) => USERS[c.sub] || null, extra: { public: [ads.pub], authed: [ads.portal], workspace: [ads.admin, designsRouter({ store })] }, staticMediaDir: path.join(mediaRoot, 'media') });
 app.listen(PORT, () => console.log(`dev-stack API on :${PORT} — tokens in .dev-tokens.json`));

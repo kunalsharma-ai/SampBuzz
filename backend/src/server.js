@@ -12,6 +12,7 @@ import { createTokenVerifier } from './auth/oidc.js';
 import { createConnection, createQueueApi } from './publishing/queue.js';
 import { createApp } from './app.js';
 import { adsRouters } from './routes/ads.js';
+import { designsRouter } from './routes/designs.js';
 import { createMongoAdsStore } from './ads/store.js';
 import { AdvertiserUser } from './models/ads.js';
 import { AuditLog } from './models/index.js';
@@ -45,7 +46,7 @@ const app = createApp({
   extra: {
     public: [oauth.pub, ads.pub],
     authed: [consoleRouter(), ads.portal],
-    workspace: [adminRouter({ vault, keyId: config.vault.keyId }), oauth.authed, mediaRouter({ storageDir: config.storageDir, queueApi }), operationsRouter({ config, vault, queueApi, storageDir: config.storageDir }), ads.admin],
+    workspace: [adminRouter({ vault, keyId: config.vault.keyId }), oauth.authed, mediaRouter({ storageDir: config.storageDir, queueApi }), operationsRouter({ config, vault, queueApi, storageDir: config.storageDir }), ads.admin, designsRouter({ store: adsStore })],
   },
 });
 app.listen(config.port, () => console.log(`SampBuzz API listening on :${config.port}`));

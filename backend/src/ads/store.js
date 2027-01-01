@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { memberMatches, compileQuery } from './audience.js';
 
-export const COLLECTIONS = ['websites', 'advertisers', 'advUsers', 'walletTx', 'creatives', 'campaigns', 'placements', 'daily', 'invoices', 'members', 'audiences', 'partners', 'links', 'clicks', 'settings'];
+export const COLLECTIONS = ['websites', 'advertisers', 'advUsers', 'walletTx', 'creatives', 'campaigns', 'placements', 'daily', 'invoices', 'members', 'audiences', 'partners', 'links', 'clicks', 'settings', 'designs', 'designPrefs'];
 
 // ── Memory ────────────────────────────────────────────────────────────────────
 const get = (o, k) => k.split('.').reduce((x, p) => (x == null ? x : x[p]), o);
@@ -70,7 +70,7 @@ export function createMemoryAdsStore(seed = {}) {
 export async function createMongoAdsStore() {
   const M = await import('../models/ads.js');
   const { Website } = await import('../models/index.js');
-  const MAP = { websites: Website, advertisers: M.Advertiser, advUsers: M.AdvertiserUser, walletTx: M.WalletTx, creatives: M.AdCreative, campaigns: M.AdCampaign, placements: M.AdPlacement, daily: M.AdDaily, invoices: M.AdInvoice, members: M.MemberProfile, audiences: M.Audience, partners: M.Partner, links: M.PartnerLink, clicks: M.PartnerClick, settings: M.SelfServeSettings };
+  const MAP = { websites: Website, advertisers: M.Advertiser, advUsers: M.AdvertiserUser, walletTx: M.WalletTx, creatives: M.AdCreative, campaigns: M.AdCampaign, placements: M.AdPlacement, daily: M.AdDaily, invoices: M.AdInvoice, members: M.MemberProfile, audiences: M.Audience, partners: M.Partner, links: M.PartnerLink, clicks: M.PartnerClick, settings: M.SelfServeSettings, designs: M.Design, designPrefs: M.DesignPref };
   const col = (name) => { const Md = MAP[name]; return {
     find: (f, { sort, limit } = {}) => { let q = Md.find(f); if (sort) q = q.sort(sort); if (limit) q = q.limit(limit); return q.lean(); },
     findOne: (f) => Md.findOne(f).lean(),

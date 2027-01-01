@@ -24,7 +24,7 @@ export function createApp({ config, repo, verifyToken, resolveUser, enqueue = as
   app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 2)); // outer publicweb proxy + sampbuzz gateway
   app.use(helmet());
   const jsonSmall = express.json({ limit: '1mb' }), jsonUpload = express.json({ limit: '12mb' });
-  app.use((req, res, next) => (/^\/api\/v1\/portal\/[^/]+\/creatives$/.test(req.path) ? jsonUpload : jsonSmall)(req, res, next)); // client creative uploads may be larger
+  app.use((req, res, next) => (/^\/api\/v1\/(portal\/[^/]+\/creatives|ads\/creatives|designs(\/[^/]+)?)$/.test(req.path) ? jsonUpload : jsonSmall)(req, res, next)); // client creative uploads may be larger
 
   app.get('/healthz', (_req, res) => res.json({ ok: true }));
   // Published media must be publicly fetchable by Instagram/Threads/Pinterest/Facebook.

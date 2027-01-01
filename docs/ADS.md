@@ -20,6 +20,7 @@ partners. This document covers what is built (Phase 1), how to set it up, and wh
 | Partners: affiliate/vendor tracking links, repeat-click filter, conversion pixel, CPA/CPL payouts, revenue share for publisher sites, postbacks, auto-pause at 40% invalid traffic | ✅ | `routes/ads.js` (`pub`, `admin`) |
 | Local demo with no database (`npm run ads:demo`) | ✅ | `backend/scripts/ads-demo.js` |
 | **Phase 2 — React screens:** Ads Overview, Ad Campaigns (pricing, budget, pacing, priority, websites, positions, devices, day/hour grid, member audience, channels, creatives, approval flow), Placement Designer (page layout, desktop/mobile, max ads per page, per-position formats, devices, skip rule, delay, frequency, label, house fallback, embed code), Ad Creatives (upload, review with reasons), Advertisers & Billing (wallet credits, history, portal invites, trusted clients, GST invoices), Audience Builder, Partners & Affiliates, Self-serve Control, Ad Reports, and the Client Portal (overview, 5-step self-serve ad creation free/paid, audience check, proof, reports, wallet & invoices) | ✅ | `frontend/src/pages/Ads.tsx`, `Portal.tsx`, `ads/shared.tsx` |
+| **Phase 3 — Design Editor** (`/design`): 17 original layouts × 12 colour styles × 7 font pairs, 58 sizes (social, ads, video, logos, email, print), drag/resize with centre snapping, layers, text/shape/photo/icon properties, undo/redo and shortcuts, brand kits, resize-for-all with PNG downloads, bulk designs from CSV, live data blocks, animation and WebM video, client-editable parts and client view, comments, approval and the last 10 versions, autosave, PNG/JPG/SVG export, use as ad creative, AI tools off unless a super-workspace admin switches them on, AI-free background removal and headline formulas | ✅ | `frontend/src/pages/Designer.tsx`, `frontend/src/design/engine.ts`, `backend/src/routes/designs.js` |
 | Audience catalog generated from the real Turn2Opinion, MyFrequentRewards and MyHealthOpinions question banks, with short labels | ✅ | `backend/scripts/build-audience-catalog.js`, `src/ads/catalog/` |
 
 Verified: 15 automated ads tests (engine, billing, audience, security, and the full HTTP flow), plus a
@@ -30,9 +31,8 @@ CPC charges, skip/close/quartile events, mobile layout, Esc ignored while an ad 
 
 | Phase | What |
 |---|---|
-| 3 | Design Editor in the React app (templates, all sizes, resize-for-all, bulk CSV, live data, animation/video, client lock, exports) and "use design as ad creative" |
 | 4 | Delivery to channels beyond websites: email and WhatsApp to opted-in members; client social pages (organic posts) and paid social campaigns through Meta, LinkedIn and Google Ads APIs — restricted until platform app review and admin approval |
-| 4 | Online wallet top-ups (Razorpay account needed), invoice PDFs, Flat-rate daily billing in the worker, screenshot-style proof images |
+| 4 | Online wallet top-ups (Razorpay account needed), invoice PDFs, Flat-rate daily billing in the worker, screenshot-style proof images, server-side PDF/MP4 renders for designs, direct hand-off from designs to the publisher, installing the self-hosted AI models after approval |
 
 ## Audience attributes (from the panels' question banks)
 

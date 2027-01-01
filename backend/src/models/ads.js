@@ -131,3 +131,12 @@ export const SelfServeSettings = mk('SelfServeSettings', new Schema({
   blockedCategories: { type: [String], default: ['alcohol', 'gambling', 'tobacco', 'competitor_panels', 'unapproved_medicine', 'crypto_schemes'] },
   baseCpm: { type: Number, default: 180 },
 }, opts), 'ad_selfserve_settings');
+
+// ── Design Editor ────────────────────────────────────────────────────────────
+export const Design = mk('Design', new Schema({
+  ...tenant, name: { type: String, required: true }, sz: String, W: Number, H: Number, doc: { type: Schema.Types.Mixed, required: true },
+  status: { type: String, enum: ['draft', 'in_review', 'approved', 'published'], default: 'draft' }, version: { type: Number, default: 1 },
+  history: [{ at: Date, by: String, doc: Schema.Types.Mixed }], comments: [{ by: String, name: String, text: String, at: Date }],
+  clientTemplate: { type: Boolean, default: false }, createdBy: String, updatedBy: String,
+}, opts), 'designs');
+export const DesignPref = mk('DesignPref', new Schema({ ...tenant, aiEnabled: { type: Boolean, default: false }, aiApprovedBy: String, aiApprovedAt: Date }, opts), 'design_prefs');

@@ -259,10 +259,13 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
   // Creatives & review
   admin.get('/ads/creatives', wrap(async (req, res) => res.json(await C('creatives').find(W(req, req.query.status ? { status: req.query.status } : {}), { sort: { createdAt: -1 }, limit: 500 }))));
   admin.post('/ads/creatives', wrap(async (req, res) => {
-    const s = creativeZ.safeParse(req.body);
+    const s = creativeZ.extend({ dataUrl: z.string().max(12_000_000).optional(), source: z.enum(['agency', 'design_editor']).default('agency') }).safeParse(req.body);
     if (!s.success) return bad(res, s.error);
     await own('advertisers', req, s.data.advertiserId);
-    res.status(201).json(await C('creatives').create(W(req, { ...s.data, status: 'pending', source: 'agency' })));
+    let assetUrl = s.data.assetUrl;
+    if (s.data.dataUrl) { try { assetUrl = await saveDataUrl(s.data.dataUrl); } catch (e) { return bad(res, e); } }
+    const { dataUrl, ...rest } = s.data;
+    res.status(201).json(await C('creatives').create(W(req, { ...rest, assetUrl, status: 'pending' })));
   }));
   admin.post('/ads/creatives/:id/review', wrap(async (req, res) => {
     const s = z.object({ decision: z.enum(['approved', 'rejected']), reason: z.string().max(300).optional() }).safeParse(req.body);
@@ -517,24 +520,26 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase }) {
     const a = await C('audiences').create({ workspaceId: l.workspaceId, name: String(req.body?.name || 'My audience').slice(0, 120), query: q, sensitive: false, ownerAdvertiserId: l.advertiserId, size: raw.total, reach: { web: raw.web, email: raw.email, wa: raw.wa }, countedAt: new Date(), createdBy: req.user.id });
     res.status(201).json({ _id: a._id, name: a.name, ...pc });
   }));
+  // Store an uploaded image/video (data URL ≤ 8 MB) in the media folder; returns its /m/ path.
+  async function saveDataUrl(dataUrl) {
+    const m = /^data:(image\/(png|jpeg|webp|gif)|video\/(mp4|webm));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    if (!m) throw new Error('Only PNG, JPG, WebP, GIF, MP4 or WebM files are accepted');
+    const buf = Buffer.from(m[4], 'base64');
+    if (buf.length > 8 * 1024 * 1024) throw new Error('File is larger than 8 MB');
+    const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm' }[m[1]];
+    const name = crypto.createHash('sha256').update(buf).digest('hex') + '.' + ext;
+    const dir = path.join(storageDir, 'media');
+    await fs.promises.mkdir(dir, { recursive: true });
+    await fs.promises.writeFile(path.join(dir, name), buf);
+    return `/m/${name}`;
+  }
   // Creative upload: image or video as a data URL (≤ 8 MB) or an https URL.
   portal.post('/portal/:advId/creatives', express.json({ limit: '12mb' }), wrap(async (req, res) => {
     const l = pick(req); ownerOnly(l);
     const s = creativeZ.omit({ advertiserId: true, assetUrl: true }).extend({ assetUrl: z.string().url().optional(), dataUrl: z.string().max(12_000_000).optional() }).safeParse(req.body);
     if (!s.success) return bad(res, s.error);
     let assetUrl = s.data.assetUrl;
-    if (s.data.dataUrl) {
-      const m = /^data:(image\/(png|jpeg|webp|gif)|video\/mp4);base64,([A-Za-z0-9+/=]+)$/.exec(s.data.dataUrl);
-      if (!m) return bad(res, new Error('Only PNG, JPG, WebP, GIF or MP4 files are accepted'));
-      const buf = Buffer.from(m[3], 'base64');
-      if (buf.length > 8 * 1024 * 1024) return bad(res, new Error('File is larger than 8 MB'));
-      const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4' }[m[1]];
-      const name = crypto.createHash('sha256').update(buf).digest('hex') + '.' + ext;
-      const dir = path.join(storageDir, 'media');
-      await fs.promises.mkdir(dir, { recursive: true });
-      await fs.promises.writeFile(path.join(dir, name), buf);
-      assetUrl = `/m/${name}`;
-    }
+    if (s.data.dataUrl) { try { assetUrl = await saveDataUrl(s.data.dataUrl); } catch (e) { return bad(res, e); } }
     if (!assetUrl && s.data.type !== 'native') return bad(res, new Error('Upload a file or give an https URL'));
     const st = await getSettings(l.workspaceId);
     const adv = await C('advertisers').findOne({ _id: l.advertiserId });
