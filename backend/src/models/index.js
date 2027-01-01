@@ -56,11 +56,12 @@ export const EncryptedCredential = mk('EncryptedCredential', new Schema({
 
 export const Website = mk('Website', new Schema({
   ...tenant, organizationId: { type: id, ref: 'Organization', required: true, index: true },
-  name: String, url: String, technology: { type: String, enum: ['wordpress', 'custom_site', 'static'] },
+  name: String, url: String, technology: { type: String, enum: ['wordpress', 'custom_site', 'static', 'app'] },
   apiBase: String, credentialId: { type: id, ref: 'EncryptedCredential' }, modules: [String],
   trackingKey: { type: String, unique: true, sparse: true }, status: String, lastCheckedAt: Date, lastError: String,
   // Ads: serve ads on this site; adsSecret signs logged-in member references (never sent to browsers); partnerId marks a publisher partner's site
   adsEnabled: { type: Boolean, default: false }, adsSecret: String, partnerId: { type: id }, category: String,
+  kind: { type: String, enum: ['site', 'app'], default: 'site' }, // 'app' = an in-app ad property such as SampConnect
 }, opts), 'websites');
 
 // ── Content & publishing ────────────────────────────────────────────────────

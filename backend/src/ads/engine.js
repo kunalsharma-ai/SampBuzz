@@ -8,15 +8,19 @@
 //  3. One ad per paying advertiser per page (advertiser separation); only one modal overlay per page.
 //  4. Priority tiers: sponsorship → standard → house. Within a tier, campaigns that are behind
 //     their delivery goal are weighted up. If no campaign fits, the zone's fallback (house) creatives run.
-export const ZONES = ['topbar', 'hbanner', 'hero', 'inline1', 'inline2', 'sideL', 'sideR', 'footer', 'sticky', 'corner', 'popup', 'inter'];
-export const OVERLAY = ['sticky', 'corner', 'popup', 'inter'];
-export const MODAL = ['popup', 'inter'];
+export const SITE_ZONES = ['topbar', 'hbanner', 'hero', 'inline1', 'inline2', 'sideL', 'sideR', 'footer', 'sticky', 'corner', 'popup', 'inter'];
+// In-app positions for SampConnect (and other apps): feed card, chat-list banner, story and app-open screens.
+export const APP_ZONES = ['app_feed', 'app_chat', 'app_story', 'app_open'];
+export const ZONES = [...SITE_ZONES, ...APP_ZONES];
+export const OVERLAY = ['sticky', 'corner', 'popup', 'inter', 'app_story', 'app_open'];
+export const MODAL = ['popup', 'inter', 'app_story', 'app_open'];
 export const DESKTOP_ONLY = ['sideL', 'sideR'];
 export const ZONE_FORMATS = {
   topbar: ['banner', 'image'], hbanner: ['banner', 'image', 'video', 'html5'], hero: ['banner', 'image', 'video', 'native', 'html5'],
   inline1: ['native', 'image', 'video', 'banner', 'html5'], inline2: ['native', 'image', 'video', 'banner', 'html5'],
   sideL: ['image', 'banner', 'html5'], sideR: ['image', 'banner', 'video', 'html5'], footer: ['banner', 'image'],
   sticky: ['banner', 'image'], corner: ['video', 'image'], popup: ['video', 'image'], inter: ['video', 'image'],
+  app_feed: ['native', 'image', 'video'], app_chat: ['banner', 'image'], app_story: ['video', 'image'], app_open: ['image', 'video'],
 };
 export const SKIP_MODES = ['none', 'after', 'full', 'any'];
 const TIER = { sponsorship: 3, standard: 2, house: 1 };

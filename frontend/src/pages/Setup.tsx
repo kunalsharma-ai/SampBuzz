@@ -18,6 +18,26 @@ function state(a: App): [string, string] {
   return a.complete ? ['Saved · not tested', 'b-warn'] : ['Incomplete', 'b-warn'];
 }
 
+type WsProfile = { kind: 'network' | 'sc_client'; scWorkspaceId: string | null; company: string | null };
+// What this workspace is: the panel network, or a company that bought a SampConnect workspace.
+function WorkspaceType({ canEdit }: { canEdit: boolean }) {
+  const { data, reload } = useApi<WsProfile>('/ads/workspace-profile');
+  const [f, setF] = useState<WsProfile | null>(null);
+  const [err, setErr] = useState('');
+  const v = f || data;
+  if (!v) return null;
+  const save = async () => { setErr(''); try { await api('/ads/workspace-profile', { method: 'PUT', json: { kind: v.kind, ...(v.scWorkspaceId ? { scWorkspaceId: v.scWorkspaceId } : {}), ...(v.company ? { company: v.company } : {}) } }); setF(null); await reload(); } catch (e) { setErr(errText(e)); } };
+  return <div className="card" style={{ marginBottom: 16 }}>
+    <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>This workspace</h2><span className={`badge ${v.kind === 'network' ? 'b-ok' : ''}`}>{v.kind === 'network' ? 'Panel network' : `SampConnect client${v.company ? ' · ' + v.company : ''}`}</span></div>
+    <p className="small muted" style={{ margin: '6px 0 10px' }}>{v.kind === 'network' ? 'Targets panel members (T2O, MFR, MHO) and the whole SampConnect network, and sells ad space in your websites and the SampConnect app.' : 'A company that bought a SampConnect workspace: it can only target its own members, synced automatically from SampConnect. Your panel network stays private.'}</p>
+    {canEdit && <div className="row">
+      <select className="btn" aria-label="Workspace type" value={v.kind} onChange={(e) => setF({ ...v, kind: e.target.value as WsProfile['kind'] })}><option value="network">Panel network (Frequent Research)</option><option value="sc_client">SampConnect client company</option></select>
+      {v.kind === 'sc_client' && <><input className="btn" placeholder="SampConnect workspace id" aria-label="SampConnect workspace id" value={v.scWorkspaceId || ''} onChange={(e) => setF({ ...v, scWorkspaceId: e.target.value })} /><input className="btn" placeholder="Company name" aria-label="Company name" value={v.company || ''} onChange={(e) => setF({ ...v, company: e.target.value })} /></>}
+      <button className="btn p" disabled={!f} onClick={() => void save()}>Save</button></div>}
+    <Err e={err} />
+  </div>;
+}
+
 export default function Setup() {
   const { data, error, reload } = useApi<{ canEdit: boolean; apps: App[] }>('/setup/apps');
   const [open, setOpen] = useState<string | null>(null);
@@ -27,6 +47,7 @@ export default function Setup() {
     <Page title="Connect apps" sub="Set up Facebook, Instagram, LinkedIn, YouTube, WhatsApp, email, Razorpay and ad accounts yourself. Follow the steps, paste the keys, press Test. Keys are stored encrypted and take effect within a minute — no developer needed.">
       <Err e={error} />
       {data && !data.canEdit && <div className="err small">You can see the setup status. Only a Console Administrator can change keys or approve paid APIs.</div>}
+      {data && <WorkspaceType canEdit={data.canEdit} />}
       {data && <div className="card" style={{ marginBottom: 16, display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
         <div><small className="muted">Working</small><div className="abbig">{done} / {data.apps.length}</div></div>
         <p className="small muted" style={{ flex: 1, minWidth: 240, margin: 0 }}>Start with <b>Facebook & Instagram</b>, <b>LinkedIn</b> and <b>Email</b>. Apps marked <b>Paid</b> stay switched off until you approve spend — nothing is charged before that.</p>

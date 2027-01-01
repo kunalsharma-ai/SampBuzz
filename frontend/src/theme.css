@@ -114,3 +114,8 @@ tbody tr{transition:background .15s}tbody tr:hover{background:color-mix(in srgb,
 .ptop{background:linear-gradient(135deg,var(--side1),var(--side2) 55%,color-mix(in srgb,var(--a2) 60%,var(--side2)));position:relative}
 .ptop .word{font-size:18px}
 .ptop .ib{color:var(--ink)}
+/* SampConnect app preview in Placement Designer */
+.pphone{width:300px;max-width:100%;margin:12px auto 0;border:10px solid #0f172a;border-radius:34px;background:var(--panel);padding:10px;display:grid;gap:8px;box-shadow:var(--shadow2)}
+.pbar{font-size:12px;font-weight:700;color:#fff;background:linear-gradient(135deg,#16a34a,#059669);border-radius:12px;padding:10px}
+.pchat{height:38px;border-radius:12px;background:var(--bg);position:relative}.pchat::before{content:"";position:absolute;left:8px;top:7px;width:24px;height:24px;border-radius:50%;background:var(--line)}
+.ptabs{font-size:11px;color:var(--mute);text-align:center;border-top:1px solid var(--line);padding-top:8px}

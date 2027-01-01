@@ -14,11 +14,14 @@ import { fileURLToPath } from 'node:url';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'catalog');
 const RAWCAT = JSON.parse(fs.readFileSync(path.join(DIR, 'catalog.json'), 'utf8'));
-export const SOURCES = { t2o: 'Turn2Opinion', mfr: 'MyFrequentRewards', mhoh: 'MHO · Healthcare professionals', mhop: 'MHO · Patients', mhoc: 'MHO · Caregivers' };
+export const SOURCES = { t2o: 'Turn2Opinion', mfr: 'MyFrequentRewards', mhoh: 'MHO · Healthcare professionals', mhop: 'MHO · Patients', mhoc: 'MHO · Caregivers', scnet: 'SampConnect network', own: 'Own members' };
+// scnet = people who joined SampConnect through a client company's workspace; they are part of the
+//         SampConnect network unless they opt out (only the basic profile: gender, age, location). own = a SampConnect client's own members — only that
+//         client's workspace can target them.
 // SampConnect has no question bank of its own: every panel member gets a SampConnect account and their
 // SampConnect profile is filled from the same panel answers (T2O / MFR / MHO). So SampConnect is not a
 // separate audience source — targeting a panel already covers those people, with no double counting.
-export const CLIENT_SOURCES = ['t2o', 'mfr', 'mhoh']; // patient/caregiver panel membership is itself health data
+export const CLIENT_SOURCES = ['t2o', 'mfr', 'mhoh', 'scnet']; // patient/caregiver panel membership is itself health data
 export const MIN_AUDIENCE = 100, MIN_SENSITIVE = 500;
 
 const title = (s) => String(s || 'other').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -26,23 +29,27 @@ const ALL = [
   ...RAWCAT.common.map((c) => ({ ...c, section: 'Common (all panels)' })),
   ...RAWCAT.attributes.map((a) => ({ ...a, panels: [a.panel] })),
 ];
-for (const c of ALL) if (c.id.startsWith('c.') && ['c.gender', 'c.country', 'c.state', 'c.city', 'c.pin', 'c.age'].includes(c.id)) c.panels = [...new Set([...c.panels, 'mfr'])];
+for (const c of ALL) if (c.id.startsWith('c.') && ['c.gender', 'c.country', 'c.state', 'c.city', 'c.pin', 'c.age'].includes(c.id)) c.panels = [...new Set([...c.panels, 'mfr', 'scnet', 'own'])];
 export const ATTR = Object.fromEntries(ALL.map((a) => [a.id, a]));
 
 // Catalog for the UI, grouped: Common first, then each panel's sections.
-function grouped(client) {
+function grouped(client, only = null) {
   const groups = new Map();
   for (const a of ALL) {
     if (client && (a.sensitive || !a.panels.some((p) => CLIENT_SOURCES.includes(p)))) continue;
+    if (only && !a.panels.some((p) => only.includes(p))) continue;
     const g = a.id.startsWith('c.') ? 'Common (all panels)' : `${SOURCES[a.panel]} · ${title(a.section)}`;
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push({ id: a.id, label: a.label, question: a.question || a.label, type: a.type, multiple: !!a.multiple, options: a.type === 'multi' ? a.options : undefined, min: a.min, max: a.max, panels: a.panels, sensitive: !!a.sensitive, lookup: a.type === 'lookup' ? true : undefined, dependsOn: a.dependsOn, mapping: a.mapping });
   }
   return [...groups.entries()].map(([category, attributes]) => ({ category, attributes }));
 }
-const CAT_AGENCY = grouped(false), CAT_CLIENT = grouped(true);
-export const catalogFor = (client) => (client ? CAT_CLIENT : CAT_AGENCY);
-export const sourcesFor = (client) => (client ? Object.fromEntries(CLIENT_SOURCES.map((k) => [k, SOURCES[k]])) : SOURCES);
+const CAT_AGENCY = grouped(false), CAT_CLIENT = grouped(true), CAT_OWN = grouped(false, ['own']);
+const NETWORK_SOURCES = Object.keys(SOURCES).filter((k) => k !== 'own');
+// kind: 'network' (the panel network workspace) or 'sc_client' (a company that bought a SampConnect workspace)
+export const allowedSources = (kind = 'network', client = false) => (kind === 'sc_client' ? ['own'] : client ? CLIENT_SOURCES : NETWORK_SOURCES);
+export const catalogFor = (client, kind = 'network') => (kind === 'sc_client' ? CAT_OWN : client ? CAT_CLIENT : CAT_AGENCY);
+export const sourcesFor = (client, kind = 'network') => Object.fromEntries(allowedSources(kind, client).map((k) => [k, SOURCES[k]]));
 
 // Long option lists (states, job titles, income bands…) are searched on demand.
 const LOOKUP_CACHE = new Map();
@@ -67,12 +74,13 @@ export function searchOptions(id, q = '', parent = '', { client = false, limit =
 const splitTxt = (t) => String(t || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean).slice(0, 500);
 
 // Throws a 400-style error for anything outside the catalog (prevents query injection).
-export function validateQuery(q, { client = false } = {}) {
+export function validateQuery(q, { client = false, allowed = null } = {}) {
   const err = (m) => { const e = new Error(m); e.status = 400; throw e; };
   if (!q || typeof q !== 'object') err('query required');
   const sources = [...new Set(q.sources || [])];
   if (!sources.length || sources.some((s) => !SOURCES[s])) err('invalid sources');
-  if (client && sources.some((s) => !CLIENT_SOURCES.includes(s))) err('patient and caregiver panels are agency-only');
+  if (allowed && sources.some((s) => !allowed.includes(s))) err('this audience source is not available in this workspace');
+  if (!allowed && client && sources.some((s) => !CLIENT_SOURCES.includes(s))) err('patient and caregiver panels are agency-only');
   const rule = (r) => {
     const a = ATTR[r?.a];
     if (!a) err(`unknown attribute ${r?.a}`);

@@ -94,10 +94,10 @@ export const AdInvoice = mk('AdInvoice', new Schema({
 // Only opaque member references are stored here; names, phone numbers and emails stay in the
 // source systems. Advertisers only ever receive counts.
 export const MemberProfile = mk('MemberProfile', new Schema({
-  ...tenant, source: { type: String, enum: ['t2o', 'mfr', 'mhoh', 'mhop', 'mhoc'], required: true, index: true },
+  ...tenant, source: { type: String, enum: ['t2o', 'mfr', 'mhoh', 'mhop', 'mhoc', 'scnet', 'own'], required: true, index: true },
   memberRef: { type: String, required: true }, attrs: { type: Schema.Types.Mixed, default: {} },
-  consent: { offers: { type: Boolean, default: false }, email: Boolean, whatsapp: Boolean, health: Boolean },
-  reach: { web: Boolean, email: Boolean, wa: Boolean },
+  consent: { offers: { type: Boolean, default: false }, email: Boolean, whatsapp: Boolean, health: Boolean, sc: Boolean }, // sc = sponsored messages inside SampConnect
+  reach: { web: Boolean, email: Boolean, wa: Boolean, sc: Boolean },
   contact: { email: String, phone: String }, // vault-encrypted; decrypted only by the sender, never returned by the API
 }, opts).index({ workspaceId: 1, source: 1, memberRef: 1 }, { unique: true }), 'ad_member_profiles');
 
@@ -129,7 +129,7 @@ export const SelfServeSettings = mk('SelfServeSettings', new Schema({
   ...tenant, approvalMode: { type: String, enum: ['manual', 'trusted', 'auto'], default: 'manual' },
   channels: { type: Map, of: Boolean, default: { site: true, trial: true, own_social: true, paid_social: true, member: true, wa: true } },
   zonesOpen: { type: [String], default: ['topbar', 'hbanner', 'hero', 'inline1', 'inline2', 'sideL', 'sideR', 'footer', 'sticky'] },
-  emailRate: { type: Number, default: 0.3 }, waRate: { type: Number, default: 1.2 }, // ₹ per message sent
+  emailRate: { type: Number, default: 0.3 }, waRate: { type: Number, default: 1.2 }, scRate: { type: Number, default: 0.1 }, // ₹ per message sent
   marginPct: { type: Number, default: 25 }, freeTrialImpressions: { type: Number, default: 10000 }, dailyCapMicros: { type: Number, default: 25_000_000_000 },
   blockedCategories: { type: [String], default: ['alcohol', 'gambling', 'tobacco', 'competitor_panels', 'unapproved_medicine', 'crypto_schemes'] },
   baseCpm: { type: Number, default: 180 },
@@ -147,8 +147,10 @@ export const DesignPref = mk('DesignPref', new Schema({ ...tenant, aiEnabled: { 
 // App keys entered in Setup → Connect apps (instance-wide, encrypted with the vault; never returned in clear).
 export const AppKey = mk('AppKey', new Schema({ provider: { type: String, required: true, unique: true }, cipher: String, updatedBy: String, lastTest: Schema.Types.Mixed }, opts), 'app_keys');
 // One row per email / WhatsApp message sent for an ad campaign (dedupe, delivery status, billing).
-const messageSendSchema = new Schema({ ...tenant, campaignId: { type: Schema.Types.ObjectId, index: true }, advertiserId: Schema.Types.ObjectId, memberRef: String, channel: { type: String, enum: ['email', 'wa'] }, status: { type: String, enum: ['queued', 'sent', 'delivered', 'read', 'failed', 'skipped'], default: 'queued' }, providerId: { type: String, index: true }, error: String, costMicros: { type: Number, default: 0 }, day: String }, opts);
+const messageSendSchema = new Schema({ ...tenant, campaignId: { type: Schema.Types.ObjectId, index: true }, advertiserId: Schema.Types.ObjectId, memberRef: String, channel: { type: String, enum: ['email', 'wa', 'sc'] }, status: { type: String, enum: ['queued', 'sent', 'delivered', 'read', 'failed', 'skipped'], default: 'queued' }, providerId: { type: String, index: true }, error: String, costMicros: { type: Number, default: 0 }, day: String }, opts);
 messageSendSchema.index({ campaignId: 1, memberRef: 1, channel: 1 }, { unique: true });
 export const MessageSend = mk('MessageSend', messageSendSchema, 'message_sends');
 // Online wallet top-ups (Razorpay). status moves created → paid exactly once; the wallet is credited on that move.
 export const Payment = mk('Payment', new Schema({ ...tenant, advertiserId: { type: id, ref: 'Advertiser', index: true }, provider: { type: String, default: 'razorpay' }, orderId: { type: String, unique: true }, paymentId: String, amountMicros: Number, status: { type: String, enum: ['created', 'paid', 'failed'], default: 'created' }, paidVia: String, createdBy: String }, opts), 'payments');
+// What a workspace is: the panel network (Frequent Research) or a company that bought a SampConnect workspace.
+export const WorkspaceProfile = mk('WorkspaceProfile', new Schema({ ...tenant, kind: { type: String, enum: ['network', 'sc_client'], default: 'network' }, scWorkspaceId: { type: String, index: true, sparse: true }, company: String }, opts), 'workspace_profiles');

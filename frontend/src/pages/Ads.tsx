@@ -123,15 +123,15 @@ export function AdCreatives() {
 
 // ── Campaigns ─────────────────────────────────────────────────────────────────
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-type MsgStatus = { email: { ready: boolean; from: string | null }; whatsapp: { ready: boolean; approved: boolean; error?: string; templates: { name: string; language: string; params: number; header: string | null; body: string }[] } };
+type MsgStatus = { sampconnect?: { ready: boolean }; email: { ready: boolean; from: string | null }; whatsapp: { ready: boolean; approved: boolean; error?: string; templates: { name: string; language: string; params: number; header: string | null; body: string }[] } };
 type SendSum = Record<string, { queued: number; sent: number; delivered: number; read: number; failed: number; costRupees: number }>;
 // Email / WhatsApp message for a campaign, plus delivery numbers. WhatsApp can only use Meta-approved marketing templates.
 function MessageEditor({ c, onClose, onSaved }: { c: AdCampaign; onClose: () => void; onSaved: () => void }) {
   const st = useApi<MsgStatus>('/ads/messaging/status');
   const sum = useApi<SendSum>(`/ads/campaigns/${c._id}/sends`);
-  const [m, setM] = useState({ subject: '', preheader: '', text: '', waTemplate: '', waLang: 'en', waParams: [] as string[], waButtonParam: '', ...(c.message || {}) });
+  const [m, setM] = useState({ subject: '', preheader: '', text: '', waTemplate: '', waLang: 'en', waParams: [] as string[], waButtonParam: '', scTitle: '', scText: '', ...(c.message || {}) });
   const [err, setErr] = useState('');
-  const wantsEmail = c.channels.includes('email') || c.channels.includes('member'), wantsWa = c.channels.includes('wa');
+  const wantsEmail = c.channels.includes('email') || c.channels.includes('member'), wantsWa = c.channels.includes('wa'), wantsSc = c.channels.includes('sc');
   const tpl = st.data?.whatsapp.templates.find((t) => t.name === m.waTemplate && t.language === m.waLang);
   const save = async () => { setErr(''); try { const body = Object.fromEntries(Object.entries({ ...m, waParams: tpl ? m.waParams.slice(0, tpl.params) : m.waParams }).filter(([, v]) => (Array.isArray(v) ? v.length : v !== ''))); await api(`/ads/campaigns/${c._id}/message`, { method: 'PUT', json: body }); onSaved(); } catch (e) { setErr(errText(e)); } };
   return <div className="dmodal" role="dialog" aria-modal="true" aria-label="Campaign message" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -147,6 +147,12 @@ function MessageEditor({ c, onClose, onSaved }: { c: AdCampaign; onClose: () => 
           <label className="setfield"><span>Text under the image</span><textarea className="btn" rows={4} value={m.text} maxLength={1500} onChange={(e) => setM({ ...m, text: e.target.value })} /></label>
           <small className="muted">The email uses the campaign’s first approved creative as the image and its click URL as the button.</small>
         </div>}
+        {wantsSc && <div className="card"><h3>SampConnect message {st.data && <span className={`badge ${st.data.sampconnect?.ready ? 'b-ok' : 'b-bad'}`}>{st.data.sampconnect?.ready ? 'ready' : 'not set up'}</span>}</h3>
+          {st.data && !st.data.sampconnect?.ready && <p className="small">Set up SampConnect in <a href="/setup">Connect apps</a>.</p>}
+          <label className="setfield"><span>Title</span><input className="btn" value={m.scTitle} maxLength={120} onChange={(e) => setM({ ...m, scTitle: e.target.value })} placeholder="Defaults to the creative’s headline" /></label>
+          <label className="setfield"><span>Message</span><textarea className="btn" rows={3} value={m.scText} maxLength={1000} onChange={(e) => setM({ ...m, scText: e.target.value })} /></label>
+          <small className="muted">Shown in SampConnect as a “Sponsored” card with the creative’s image and button. Sent by member id — no phone or email needed.</small>
+        </div>}
         {wantsWa && <div className="card"><h3>WhatsApp {st.data && <span className={`badge ${st.data.whatsapp.ready && st.data.whatsapp.approved ? 'b-ok' : 'b-bad'}`}>{!st.data.whatsapp.ready ? 'not set up' : !st.data.whatsapp.approved ? 'spend not approved' : 'ready'}</span>}</h3>
           {st.data && (!st.data.whatsapp.ready || !st.data.whatsapp.approved) && <p className="small">Finish WhatsApp in <a href="/setup">Connect apps</a> (keys + spend approval).</p>}
           <label className="setfield"><span>Approved template</span><select className="btn" value={`${m.waTemplate}|${m.waLang}`} onChange={(e) => { const [n, l] = e.target.value.split('|'); setM({ ...m, waTemplate: n, waLang: l || 'en', waParams: [] }); }}>
@@ -158,7 +164,7 @@ function MessageEditor({ c, onClose, onSaved }: { c: AdCampaign; onClose: () => 
           <label className="setfield"><span>Button link ending (optional)</span><input className="btn" value={m.waButtonParam} onChange={(e) => setM({ ...m, waButtonParam: e.target.value })} placeholder="e.g. offer-jan" /></label>
         </div>}
       </div>
-      {sum.data && Object.keys(sum.data).length > 0 && <div className="card" style={{ marginTop: 12 }}><h3>Delivery so far</h3><table className="small"><thead><tr><th>Channel</th><th className="n">Sent</th><th className="n">Delivered</th><th className="n">Read</th><th className="n">Failed</th><th className="n">Cost</th></tr></thead><tbody>{Object.entries(sum.data).map(([k, s]) => <tr key={k}><td>{k === 'wa' ? 'WhatsApp' : 'Email'}</td><td className="n">{fmt(s.sent + s.delivered + s.read)}</td><td className="n">{k === 'wa' ? fmt(s.delivered + s.read) : '—'}</td><td className="n">{k === 'wa' ? fmt(s.read) : '—'}</td><td className="n">{fmt(s.failed)}</td><td className="n">{inr(s.costRupees)}</td></tr>)}</tbody></table></div>}
+      {sum.data && Object.keys(sum.data).length > 0 && <div className="card" style={{ marginTop: 12 }}><h3>Delivery so far</h3><table className="small"><thead><tr><th>Channel</th><th className="n">Sent</th><th className="n">Delivered</th><th className="n">Read</th><th className="n">Failed</th><th className="n">Cost</th></tr></thead><tbody>{Object.entries(sum.data).map(([k, s]) => <tr key={k}><td>{k === 'wa' ? 'WhatsApp' : k === 'sc' ? 'SampConnect' : 'Email'}</td><td className="n">{fmt(s.sent + s.delivered + s.read)}</td><td className="n">{k === 'wa' ? fmt(s.delivered + s.read) : '—'}</td><td className="n">{k === 'wa' ? fmt(s.read) : '—'}</td><td className="n">{fmt(s.failed)}</td><td className="n">{inr(s.costRupees)}</td></tr>)}</tbody></table></div>}
       <Err e={err || st.error} />
       <div className="row" style={{ marginTop: 12 }}><button className="btn p" onClick={() => void save()}>Save message</button></div>
     </div>
@@ -201,7 +207,7 @@ export function AdCampaigns() {
             <td style={{ minWidth: 140 }}><div className="small">{fmt(c.delivered?.impressions || 0)}{c.goalImpressions ? ' / ' + fmt(c.goalImpressions) : ''} impr. · {fmt(c.delivered?.clicks || 0)} clicks</div>{c.goalImpressions > 0 && <div className="bar" style={{ marginTop: 4 }}><i style={{ width: `${Math.min(100, (100 * (c.delivered?.impressions || 0)) / c.goalImpressions)}%` }} /></div>}</td>
             <td className="n">{inr(micros(c.spentMicros))}</td><td><Badge s={tone(c.status)} />{c.pauseReason && <div className="small muted">{c.pauseReason.replace('_', ' ')}</div>}</td>
             <td className="n"><span className="row" style={{ justifyContent: 'flex-end' }}>
-              {c.channels.some((x) => ['email', 'wa', 'member'].includes(x)) && <button className="btn" onClick={() => setMsgFor(c)}>Message</button>}
+              {c.channels.some((x) => ['email', 'wa', 'member', 'sc'].includes(x)) && <button className="btn" onClick={() => setMsgFor(c)}>Message</button>}
               {c.status === 'draft' && <button className="btn" onClick={() => void status(c._id, 'pending_review')}>Submit</button>}
               {c.status === 'pending_review' && <><button className="btn p" onClick={() => void status(c._id, 'live')}>Approve</button><button className="btn" onClick={() => setReason({ id: c._id, text: '' })}>Reject</button></>}
               {c.status === 'live' && <button className="btn" onClick={() => void status(c._id, 'paused')}>Pause</button>}
@@ -235,7 +241,7 @@ export function AdCampaigns() {
         </div>
         <div className="field"><label>Days & hours (IST) — click to limit; none = always</label>
           <div className="dpg" role="grid">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, di) => <div key={d} className="row" style={{ gap: 2, flexWrap: 'nowrap' }} role="row"><span className="small" style={{ width: 34 }}>{d}</span>{HOURS.map((h) => { const k = `${di}-${h}`; return <button type="button" key={k} role="gridcell" aria-label={`${d} ${h}:00`} aria-pressed={f.daypart.includes(k)} className={`dpc ${f.daypart.includes(k) ? 'on' : ''}`} onClick={() => toggleSlot(k)} />; })}</div>)}</div></div>
-        <div className="field"><label>Channels</label><Chips options={['site', 'email', 'wa', 'own_social', 'paid_social']} labels={{ site: 'Websites & tools', email: 'Email', wa: 'WhatsApp (opted-in)', own_social: 'Client’s social pages', paid_social: 'Paid social' }} value={f.channels} onChange={(v) => setF({ ...f, channels: v })} /><span className="small muted">Email and WhatsApp go only to members who opted in to that channel and need a saved audience. Write the message with the “Message” button after creating the campaign. Social delivery is in the next step.</span></div>
+        <div className="field"><label>Channels</label><Chips options={['site', 'email', 'wa', 'sc', 'own_social', 'paid_social']} labels={{ site: 'Websites, tools & SampConnect app', email: 'Email', wa: 'WhatsApp (opted-in)', sc: 'SampConnect message', own_social: 'Client’s social pages', paid_social: 'Paid social' }} value={f.channels} onChange={(v) => setF({ ...f, channels: v })} /><span className="small muted">Email and WhatsApp go only to members who opted in to that channel and need a saved audience. Write the message with the “Message” button after creating the campaign. Social delivery is in the next step.</span></div>
         <h3 className="small" style={{ margin: '14px 0 8px' }}>3 · Creatives</h3>
         {f.advertiserId ? (myCrs.length ? <Chips options={myCrs.map((c) => c._id)} labels={Object.fromEntries(myCrs.map((c) => [c._id, `${c.name} · ${c.type} · ${c.status}`]))} value={f.creativeIds} onChange={(v) => setF({ ...f, creativeIds: v })} /> : <Empty>This advertiser has no creatives yet. Add one in Ad creatives.</Empty>) : <p className="small muted">Pick an advertiser first.</p>}
         <p className="small muted">Two or more creatives rotate automatically (A/B).</p>
@@ -257,11 +263,17 @@ export function Placements() {
   const [zone, setZone] = useState('hbanner');
   const [dev, setDev] = useState<'desk' | 'mob'>('desk');
   const [embed, setEmbed] = useState<{ embed: string; slot: string; memberSecret?: string } | null>(null);
+  const [addApp, setAddApp] = useState(false);
+  const [appForm, setAppForm] = useState({ name: 'SampConnect', url: 'https://sampconnect.com', organizationId: '' });
+  const [appKey, setAppKey] = useState<{ appKey: string; trackingKey: string; serveUrl: string; eventsUrl: string } | null>(null);
   const [err, setErr] = useState('');
   const [toast, show] = useToast();
   useEffect(() => { if (!site && sites.data?.length) setSite(sites.data[0]._id); }, [sites.data, site]);
   useEffect(() => { setP(null); }, [site]);
-  useEffect(() => { if (!p && pls.data?.length) setP(pls.data[0]); }, [pls.data, p]);
+  const isApp = !!site && (sites.data || []).find((s) => s._id === site)?.kind === 'app';
+  useEffect(() => { setZone(isApp ? 'app_feed' : 'hbanner'); }, [isApp]);
+  const createApp = async () => { setErr(''); try { const r = await api<{ websiteId: string; appKey: string; trackingKey: string; serveUrl: string; eventsUrl: string }>('/ads/apps', { json: appForm }); setAppKey(r); setAddApp(false); await sites.reload(); setSite(r.websiteId); } catch (e) { setErr(errText(e)); } };
+  useEffect(() => { const first = pls.data?.find((x) => x.websiteId === site); if (!p && first) setP(first); }, [pls.data, p, site]); // ignore the previous site's list while the new one loads
   const cur = site && (sites.data || []).find((s) => s._id === site);
   const used = p ? Object.values(p.zones).filter((z) => z.enabled).length : 0;
   const openPage = (page: string) => setP(pls.data?.find((x) => x.page === page) || { websiteId: site, page, maxAds: 3, zones: {}, blockedCategories: [], active: true });
@@ -276,26 +288,31 @@ export function Placements() {
     <Page title="Placement designer" sub="Choose the website, the page and the exact positions for ads. Set how many ads a page may show and when an ad can be skipped.">
       <Err e={err || sites.error} /><Toast msg={toast} />
       <div className="card" style={{ marginBottom: 14 }}>
-        <div className="row"><label className="small" htmlFor="ps">Website</label><select id="ps" className="btn" value={site} onChange={(e) => setSite(e.target.value)}>{(sites.data || []).map((s) => <option key={s._id} value={s._id}>{s.name || s.url}{s.adsEnabled ? '' : ' (ads off)'}</option>)}</select>
-          {cur && !cur.adsEnabled && <button className="btn p" onClick={() => void enable()}>Enable ads on this site</button>}
-          {cur && cur.adsEnabled && <button className="btn" onClick={() => void enable()}>Show embed code</button>}
+        <div className="row"><label className="small" htmlFor="ps">Website</label><select id="ps" className="btn" value={site} onChange={(e) => setSite(e.target.value)}>{(sites.data || []).map((s) => <option key={s._id} value={s._id}>{s.kind === 'app' ? '📱 ' : ''}{s.name || s.url}{s.adsEnabled ? '' : ' (ads off)'}</option>)}</select>
+          <button className="btn" onClick={() => setAddApp(!addApp)}>+ Add app</button>
+          {cur && !isApp && !cur.adsEnabled && <button className="btn p" onClick={() => void enable()}>Enable ads on this site</button>}
+          {cur && !isApp && cur.adsEnabled && <button className="btn" onClick={() => void enable()}>Show embed code</button>}
           <span className="small muted">Pages:</span>{(pls.data || []).map((x) => <button key={x.page} className={`chip ${p?.page === x.page ? 'on' : ''}`} onClick={() => openPage(x.page)}>{x.page}</button>)}
-          <input className="btn" placeholder="New page: / , /blog/* or *" aria-label="New page path" onKeyDown={(e) => { if (e.key === 'Enter') openPage((e.target as HTMLInputElement).value.trim() || '/'); }} />
+          <input className="btn" placeholder={isApp ? 'New screen: /feed, /chats or *' : 'New page: / , /blog/* or *'} aria-label="New page path" onKeyDown={(e) => { if (e.key === 'Enter') openPage((e.target as HTMLInputElement).value.trim() || '/'); }} />
         </div>
+        {addApp && <div className="sug"><b>Add an app as an ad property</b> — e.g. SampConnect. Ads are requested by the app’s server, not by the phone.
+          <div className="row" style={{ marginTop: 8 }}><input className="btn" aria-label="App name" value={appForm.name} onChange={(e) => setAppForm({ ...appForm, name: e.target.value })} /><input className="btn" aria-label="App website" value={appForm.url} onChange={(e) => setAppForm({ ...appForm, url: e.target.value })} /><OrgSelect value={appForm.organizationId} onChange={(v) => setAppForm({ ...appForm, organizationId: v })} /><button className="btn p" disabled={!appForm.organizationId} onClick={() => void createApp()}>Add app</button></div></div>}
+        {appKey && <div className="sug"><b>App added. Copy the app key now — it is shown only once.</b> It goes on the app’s server only (never inside the phone app).<pre className="small" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{`App id (k): ${appKey.trackingKey}\nApp key:    ${appKey.appKey}\nAds:        POST ${appKey.serveUrl}\nEvents:     POST ${appKey.eventsUrl}`}</pre><span className="small">The full API for the app team is in <code>docs/SAMPCONNECT.md</code>.</span> <button className="btn" onClick={() => setAppKey(null)}>Done</button></div>}
         {embed && <div className="sug"><b>Add once to the site’s layout:</b><pre className="small" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{embed.embed}</pre><b>Put a slot where an in-page ad may show:</b><pre className="small">{embed.slot}</pre>{embed.memberSecret && <p className="small"><b>Member secret (shown once — store it on the website’s server only):</b> <code style={{ overflowWrap: 'anywhere' }}>{embed.memberSecret}</code></p>}</div>}
       </div>
       {!site ? <Empty>Add a website in Websites first.</Empty> : !p ? <Empty>Pick a page above, or type a new page path and press Enter.</Empty> : (
         <div className="pdz">
           <div className="card"><div className="row" style={{ justifyContent: 'space-between' }}><b>{cur && (cur.name || cur.url)} · {p.page}</b>
             <span className="row"><span className="small">Max ads on this page</span><button className="btn" aria-label="Fewer ads" onClick={() => setP({ ...p, maxAds: Math.max(1, p.maxAds - 1) })}>−</button><b>{p.maxAds}</b><button className="btn" aria-label="More ads" onClick={() => setP({ ...p, maxAds: Math.min(8, p.maxAds + 1) })}>+</button>
-              <button className={`chip ${dev === 'desk' ? 'on' : ''}`} onClick={() => setDev('desk')}>Desktop</button><button className={`chip ${dev === 'mob' ? 'on' : ''}`} onClick={() => setDev('mob')}>Mobile</button></span></div>
+              {!isApp && <><button className={`chip ${dev === 'desk' ? 'on' : ''}`} onClick={() => setDev('desk')}>Desktop</button><button className={`chip ${dev === 'mob' ? 'on' : ''}`} onClick={() => setDev('mob')}>Mobile</button></>}</span></div>
             {used > p.maxAds && <div className="err small">{used} positions are on but the page allows {p.maxAds}. Only the first {p.maxAds} will fill.</div>}
+            {isApp ? <div className="pphone"><div className="pbar">SampConnect · {p.page}</div><Z k="app_chat" /><div className="pchat" /><div className="pchat" /><div className="plines" /><Z k="app_feed" /><div className="plines" /><div className="pchat" /><div className="ptabs">Chats · Feed · Stories · Profile</div></div> :
             <div className={`ppage ${dev}`}>
               <Z k="topbar" /><div className="pnav">Site navigation</div><Z k="hbanner" /><div className="phero">Hero section</div><Z k="hero" />
               <div className="pbody"><div className="pside"><Z k="sideL" tall /></div><div><div className="plines" /><Z k="inline1" /><div className="plines" /><Z k="inline2" /><div className="plines" /></div><div className="pside"><Z k="sideR" tall /></div></div>
               <Z k="footer" /><div className="pfoot">Footer</div>
-            </div>
-            <div className="row" style={{ marginTop: 10 }}><span className="small muted">On top of the page:</span>{['sticky', 'corner', 'popup', 'inter'].map((k) => <button key={k} className={`chip ${p.zones[k] ? 'on' : ''} ${zone === k ? 'sel' : ''}`} onClick={() => { setZone(k); if (!p.zones[k]) toggleZone(k); }}>{ZONE_LABEL[k][0]}</button>)}</div>
+            </div>}
+            <div className="row" style={{ marginTop: 10 }}><span className="small muted">{isApp ? 'Full-screen:' : 'On top of the page:'}</span>{(isApp ? ['app_story', 'app_open'] : ['sticky', 'corner', 'popup', 'inter']).map((k) => <button key={k} className={`chip ${p.zones[k] ? 'on' : ''} ${zone === k ? 'sel' : ''}`} onClick={() => { setZone(k); if (!p.zones[k]) toggleZone(k); }}>{ZONE_LABEL[k][0]}</button>)}</div>
           </div>
           <div className="card"><h2>{ZONE_LABEL[zone][0]}</h2><p className="small muted">{ZONE_LABEL[zone][1]}</p>
             {!z ? <button className="btn p" onClick={() => toggleZone(zone)}>Use this position</button> : <>
@@ -304,7 +321,7 @@ export function Placements() {
               <div className="field"><label>Devices</label><Chips options={['all', 'desktop', 'mobile', 'tablet']} value={z.devices} onChange={(v) => setZ({ devices: v.length ? v : ['all'] })} /></div>
               <div className="field"><label htmlFor="sk">Skip rule</label><select id="sk" value={z.skip.mode} onChange={(e) => setZ({ skip: { ...z.skip, mode: e.target.value } })}>{Object.entries(SKIP_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
               {z.skip.mode === 'after' && <div className="field"><label htmlFor="sks">Skip after (seconds): {z.skip.sec}</label><input id="sks" type="range" min={2} max={30} value={z.skip.sec} onChange={(e) => setZ({ skip: { ...z.skip, sec: Number(e.target.value) } })} /></div>}
-              {['popup', 'inter', 'corner', 'sticky'].includes(zone) && <div className="field"><label htmlFor="dl">Show after (seconds): {z.delaySec}</label><input id="dl" type="range" min={0} max={60} value={z.delaySec} onChange={(e) => setZ({ delaySec: Number(e.target.value) })} /></div>}
+              {['popup', 'inter', 'corner', 'sticky', 'app_open'].includes(zone) && <div className="field"><label htmlFor="dl">Show after (seconds): {z.delaySec}</label><input id="dl" type="range" min={0} max={60} value={z.delaySec} onChange={(e) => setZ({ delaySec: Number(e.target.value) })} /></div>}
               {(z.skip.mode === 'none' || z.skip.mode === 'full') && <div className="field"><label htmlFor="du">Image ads stay for (seconds): {z.durationSec}</label><input id="du" type="range" min={3} max={60} value={z.durationSec} onChange={(e) => setZ({ durationSec: Number(e.target.value) })} /></div>}
               <div className="field"><label htmlFor="fq">Times per visitor per day (0 = no limit)</label><input id="fq" type="number" min={0} max={20} value={z.freqPerDay} onChange={(e) => setZ({ freqPerDay: Number(e.target.value) })} /></div>
               <div className="row" style={{ justifyContent: 'space-between', margin: '6px 0 12px' }}><span className="small">Show “Ad · Advertiser” label</span><Switch on={z.label} onClick={() => setZ({ label: !z.label })} label="Ad label" /></div>
@@ -395,7 +412,7 @@ export function Partners() {
 }
 
 // ── Self-serve control ───────────────────────────────────────────────────────
-interface SSettings { _id: string; approvalMode: string; channels: Record<string, boolean>; zonesOpen: string[]; marginPct: number; freeTrialImpressions: number; dailyCapMicros: number; blockedCategories: string[]; baseCpm: number; emailRate?: number; waRate?: number }
+interface SSettings { _id: string; approvalMode: string; channels: Record<string, boolean>; zonesOpen: string[]; marginPct: number; freeTrialImpressions: number; dailyCapMicros: number; blockedCategories: string[]; baseCpm: number; emailRate?: number; waRate?: number; scRate?: number }
 export function SelfServe() {
   const st = useApi<SSettings>('/ads/selfserve/settings');
   const q = useApi<{ campaigns: AdCampaign[]; creatives: Creative[] }>('/ads/selfserve/queue');
@@ -419,13 +436,14 @@ export function SelfServe() {
       {s && <div className="grid g2">
         <div className="card"><h2>Approvals & channels</h2>
           <div className="field" style={{ marginTop: 12 }}><label htmlFor="am">Approval rule</label><select id="am" value={s.approvalMode} onChange={(e) => setS({ ...s, approvalMode: e.target.value })}><option value="manual">Review every ad</option><option value="trusted">Auto-approve trusted clients</option><option value="auto">Auto-approve everyone</option></select><span className="small muted">Brand-safety blocks and the ad label always apply.</span></div>
-          {Object.entries({ site: 'Our websites & tools', trial: 'Free trial on unsold space', member: 'Member audiences', wa: 'WhatsApp to opted-in members', own_social: 'Client’s own social pages', paid_social: 'Paid social (client’s ad account)' }).map(([k, l]) => <div key={k} className="row" style={{ justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--line)' }}><span className="small">{l}</span><Switch on={s.channels?.[k] !== false} onClick={() => setS({ ...s, channels: { ...s.channels, [k]: !(s.channels?.[k] !== false) } })} label={l} /></div>)}
+          {Object.entries({ site: 'Our websites & tools', trial: 'Free trial on unsold space', member: 'Member audiences', wa: 'WhatsApp to opted-in members', sc: 'SampConnect sponsored messages', own_social: 'Client’s own social pages', paid_social: 'Paid social (client’s ad account)' }).map(([k, l]) => <div key={k} className="row" style={{ justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--line)' }}><span className="small">{l}</span><Switch on={s.channels?.[k] !== false} onClick={() => setS({ ...s, channels: { ...s.channels, [k]: !(s.channels?.[k] !== false) } })} label={l} /></div>)}
         </div>
         <div className="card"><h2>Positions, prices & limits</h2>
           <div className="field" style={{ marginTop: 12 }}><label>Positions clients can buy</label><Chips options={meta.data?.zones || []} labels={Object.fromEntries(Object.entries(ZONE_LABEL).map(([k, v]) => [k, v[0]]))} value={s.zonesOpen} onChange={(v) => setS({ ...s, zonesOpen: v })} /></div>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
             <div className="field"><label htmlFor="bcpm">Base CPM (₹)</label><input id="bcpm" inputMode="decimal" value={s.baseCpm} onChange={(e) => setS({ ...s, baseCpm: Number(e.target.value) })} /></div>
             <div className="field"><label htmlFor="erate">Price per email sent (₹)</label><input id="erate" inputMode="decimal" value={s.emailRate ?? 0.3} onChange={(e) => setS({ ...s, emailRate: Number(e.target.value) })} /></div>
+            <div className="field"><label htmlFor="srate">Price per SampConnect message (₹)</label><input id="srate" inputMode="decimal" value={s.scRate ?? 0.1} onChange={(e) => setS({ ...s, scRate: Number(e.target.value) })} /></div>
             <div className="field"><label htmlFor="wrate">Price per WhatsApp message (₹)</label><input id="wrate" inputMode="decimal" value={s.waRate ?? 1.2} onChange={(e) => setS({ ...s, waRate: Number(e.target.value) })} /><span className="small muted">Meta bills each marketing message by country — check Meta’s current India rate and keep a margin.</span></div>
             <div className="field"><label htmlFor="mg">Your margin %</label><input id="mg" inputMode="numeric" value={s.marginPct} onChange={(e) => setS({ ...s, marginPct: Number(e.target.value) })} /></div>
             <div className="field"><label htmlFor="ft">Free trial impressions</label><input id="ft" inputMode="numeric" value={s.freeTrialImpressions} onChange={(e) => setS({ ...s, freeTrialImpressions: Number(e.target.value) })} /></div>
@@ -433,7 +451,7 @@ export function SelfServe() {
           </div>
           <div className="sug">Clients see one price: <b>₹{clientCpm} per 1,000 views</b>.</div>
           <div className="field" style={{ marginTop: 10 }}><label htmlFor="bl">Blocked categories</label><input id="bl" value={s.blockedCategories.join(', ')} onChange={(e) => setS({ ...s, blockedCategories: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></div>
-          <button className="btn p" onClick={() => void act(() => api('/ads/selfserve/settings', { method: 'PUT', json: { approvalMode: s.approvalMode, channels: s.channels, zonesOpen: s.zonesOpen, marginPct: s.marginPct, freeTrialImpressions: s.freeTrialImpressions, dailyCap: micros(s.dailyCapMicros), blockedCategories: s.blockedCategories, baseCpm: s.baseCpm, emailRate: s.emailRate ?? 0.3, waRate: s.waRate ?? 1.2 } }), 'Settings saved')}>Save settings</button>
+          <button className="btn p" onClick={() => void act(() => api('/ads/selfserve/settings', { method: 'PUT', json: { approvalMode: s.approvalMode, channels: s.channels, zonesOpen: s.zonesOpen, marginPct: s.marginPct, freeTrialImpressions: s.freeTrialImpressions, dailyCap: micros(s.dailyCapMicros), blockedCategories: s.blockedCategories, baseCpm: s.baseCpm, emailRate: s.emailRate ?? 0.3, waRate: s.waRate ?? 1.2, scRate: s.scRate ?? 0.1 } }), 'Settings saved')}>Save settings</button>
           <p className="small muted" style={{ marginTop: 8 }}>Online wallet top-ups need a Razorpay account; until then, record payments in Advertisers & billing.</p>
         </div>
       </div>}

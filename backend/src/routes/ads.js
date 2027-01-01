@@ -11,9 +11,9 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { hasAtLeast, can } from '../auth/rbac.js';
 import { classifyRequest, deviceCategory, visitorHash } from '../lib/tracking.js';
-import { ZONES, ZONE_FORMATS, SKIP_MODES, OVERLAY, matchPlacement, decide, dayKey } from '../ads/engine.js';
+import { ZONES, SITE_ZONES, APP_ZONES, ZONE_FORMATS, SKIP_MODES, OVERLAY, matchPlacement, decide, dayKey } from '../ads/engine.js';
 import { chargeFor, toMicros, toRupees, clientCpm, buildInvoiceLines } from '../ads/billing.js';
-import { validateQuery, catalogFor, sourcesFor, publicCount, searchOptions, normaliseAttrs, catalogInfo, SOURCES } from '../ads/audience.js';
+import { validateQuery, catalogFor, sourcesFor, allowedSources, publicCount, searchOptions, normaliseAttrs, catalogInfo, SOURCES } from '../ads/audience.js';
 import { currentEnv } from '../lib/appkeys.js';
 import { readUnsubToken, verifyMetaSignature } from '../ads/messaging.js';
 import { signToken, verifyToken, verifyMemberRef, clickVerdict, conversionVerdict, shouldAutoPause, newCode, safeHttpUrl } from '../ads/security.js';
@@ -51,10 +51,10 @@ const campaignZ = z.object({
   budget: z.number().min(0).max(1e9).default(0), dailyCap: z.number().min(0).max(1e8).default(0), goalImpressions: z.number().int().min(0).max(1e10).default(0),
   startAt: z.coerce.date().optional(), endAt: z.coerce.date().optional(), pacing: z.enum(['even', 'asap', 'front']).default('even'),
   priority: z.enum(['sponsorship', 'standard', 'house']).default('standard'), targeting: targetingZ.default({}),
-  channels: z.array(z.enum(['site', 'email', 'wa', 'own_social', 'paid_social'])).default(['site']), creativeIds: z.array(z.string()).max(20).default([]),
+  channels: z.array(z.enum(['site', 'email', 'wa', 'sc', 'own_social', 'paid_social'])).default(['site']), creativeIds: z.array(z.string()).max(20).default([]),
   message: z.lazy(() => messageZ).optional(),
 });
-const messageZ = z.object({ subject: z.string().max(150).optional(), preheader: z.string().max(150).optional(), text: z.string().max(1500).optional(), link: z.string().url().optional(), waTemplate: z.string().regex(/^[a-z0-9_]{1,512}$/).optional(), waLang: z.string().regex(/^[a-z]{2,3}(_[A-Z]{2})?$/).optional(), waParams: z.array(z.string().max(1000)).max(10).optional(), waButtonParam: z.string().max(200).optional(), waHeader: z.enum(['media', 'none']).optional() });
+const messageZ = z.object({ subject: z.string().max(150).optional(), preheader: z.string().max(150).optional(), text: z.string().max(1500).optional(), link: z.string().url().optional(), waTemplate: z.string().regex(/^[a-z0-9_]{1,512}$/).optional(), waLang: z.string().regex(/^[a-z]{2,3}(_[A-Z]{2})?$/).optional(), waParams: z.array(z.string().max(1000)).max(10).optional(), waButtonParam: z.string().max(200).optional(), waHeader: z.enum(['media', 'none']).optional(), scTitle: z.string().max(120).optional(), scText: z.string().max(1000).optional() });
 const creativeZ = z.object({
   advertiserId: z.string(), name: z.string().min(1).max(160), type: z.enum(['image', 'banner', 'video', 'native', 'html5']),
   assetUrl: z.string().url().optional(), width: z.number().int().positive().max(8000).optional(), height: z.number().int().positive().max(8000).optional(),
@@ -68,6 +68,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   const C = (n) => store.col(n);
   const canAds = (req) => hasAtLeast(req.user, req.workspaceId, 'manager') || can(req.user, req.workspaceId, 'manageAds');
   const mgr = (req) => hasAtLeast(req.user, req.workspaceId, 'manager');
+  const kindOf = async (ws) => (await C('wsProfiles').findOne({ workspaceId: ws }))?.kind || 'network';
   const auditLog = (req, action, targetId, meta) => (store.audit ? store.audit({ workspaceId: req.workspaceId, userId: req.user?.id, action, targetId: S(targetId), meta }) : null);
 
   // ═══ Public ═══════════════════════════════════════════════════════════════
@@ -97,19 +98,10 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     }
   }
 
-  pub.get('/ads/serve', serveLimit, wrap(async (req, res) => {
-    res.set({ 'Cache-Control': 'no-store', Vary: 'Origin' });
-    const site = await C('websites').findOne({ trackingKey: String(req.query.k || ''), adsEnabled: true });
-    if (!site) return res.status(404).json({ ads: [] });
-    const origin = req.get('origin');
-    if (origin) { if (!sameSite(origin, site.url)) return res.sendStatus(403); res.set('Access-Control-Allow-Origin', origin); }
-    const ua = req.get('user-agent') || '';
-    if (classifyRequest({ userAgent: ua }) !== 'human') return res.json({ ads: [] }); // never spend budget on bots
-    const device = ['mobile', 'tablet', 'desktop'].includes(req.query.d) ? req.query.d : deviceCategory(ua);
-    const pagePath = String(req.query.p || '/').slice(0, 300);
-    const zonesOnPage = String(req.query.z || '').split(',').filter((x) => ZONES.includes(x));
+  // Shared ad decision for websites (browser script) and apps (server-to-server).
+  async function serveFor({ site, pagePath, zonesOnPage, device, visitor, memberRef }) {
     const placement = matchPlacement(await C('placements').find({ websiteId: site._id }), pagePath);
-    if (!placement) return res.json({ ads: [] });
+    if (!placement) return { ads: [] };
     const ws = site.workspaceId, now = new Date(), day = dayKey(now);
     const campaigns = await C('campaigns').find({ workspaceId: ws, status: 'live' });
     const zones = placement.zones instanceof Map ? Object.fromEntries(placement.zones) : placement.zones || {};
@@ -117,20 +109,18 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     const creatives = crIds.length ? await C('creatives').find({ _id: { $in: crIds }, status: 'approved' }) : [];
     const advIds = [...new Set(creatives.map((c) => String(c.advertiserId)))];
     const advertisers = advIds.length ? await C('advertisers').find({ _id: { $in: advIds } }) : [];
-    const visitor = visitorHash(config.trackingSecret, req.ip, ua);
     const fkeys = [...campaigns.map((c) => `f:${day}:${visitor}:${c._id}`), ...ZONES.map((z) => `f:${day}:${visitor}:zone:${site._id}:${z}`)];
     const raw = await store.freqGet(fkeys);
     const freq = {};
     for (const [k, n] of Object.entries(raw)) freq[k.split(':').slice(3).join(':')] = n;
     const audiencesOk = new Set();
-    const memberRef = req.query.m ? verifyMemberRef(site.adsSecret, String(req.query.m)) : null;
     if (memberRef) {
       const audIds = [...new Set(campaigns.map((c) => c.targeting?.audienceId).filter(Boolean).map(String))];
       for (const a of audIds.length ? await C('audiences').find({ _id: { $in: audIds } }) : []) if (await store.memberIn(ws, a.query, memberRef)) audiencesOk.add(String(a._id));
     }
     const picks = decide({ placement, zonesOnPage, campaigns, creatives, advertisers, device, now, freq, audiencesOk, siteId: site._id });
     const abs = (u) => (!u ? null : /^https?:/.test(u) ? u : `${mediaPublicBase || base}${u}`);
-    res.json({
+    return {
       max: placement.maxAds,
       ads: picks.map((p) => {
         const token = signToken(secret, { w: S(ws), s: S(site._id), z: p.zone, c: p.campaign ? S(p.campaign._id) : null, r: S(p.creative._id), a: S(p.creative.advertiserId), v: visitor, p: pagePath });
@@ -139,7 +129,50 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
           headline: cr.headline || '', body: cr.body || '', cta: cr.cta || '', advertiser: p.advertiser?.name || '', click: cr.clickUrl ? `${base}/api/v1/ads/c?t=${encodeURIComponent(token)}` : null,
           skip: p.skip, delay: p.delaySec, hold: p.durationSec, label: p.label };
       }),
-    });
+    };
+  }
+
+  pub.get('/ads/serve', serveLimit, wrap(async (req, res) => {
+    res.set({ 'Cache-Control': 'no-store', Vary: 'Origin' });
+    const site = await C('websites').findOne({ trackingKey: String(req.query.k || ''), adsEnabled: true });
+    if (!site || site.kind === 'app') return res.status(404).json({ ads: [] });
+    const origin = req.get('origin');
+    if (origin) { if (!sameSite(origin, site.url)) return res.sendStatus(403); res.set('Access-Control-Allow-Origin', origin); }
+    const ua = req.get('user-agent') || '';
+    if (classifyRequest({ userAgent: ua }) !== 'human') return res.json({ ads: [] }); // never spend budget on bots
+    const device = ['mobile', 'tablet', 'desktop'].includes(req.query.d) ? req.query.d : deviceCategory(ua);
+    const memberRef = req.query.m ? verifyMemberRef(site.adsSecret, String(req.query.m)) : null;
+    res.json(await serveFor({ site, pagePath: String(req.query.p || '/').slice(0, 300), zonesOnPage: String(req.query.z || '').split(',').filter((x) => SITE_ZONES.includes(x)), device, visitor: visitorHash(config.trackingSecret, req.ip, ua), memberRef }));
+  }));
+
+  // ── In-app ads (SampConnect): called by the app's SERVER with the app key, never from the phone ──
+  // The app server knows the signed-in member, so it passes memberRef directly. Frequency caps use the
+  // member (or a device id for signed-out users). Events are reported the same way.
+  const appAuth = async (req) => {
+    const key = String(req.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    const site = await C('websites').findOne({ trackingKey: String(req.body?.k || ''), adsEnabled: true, kind: 'app' });
+    if (!site?.adsSecret || !key || key.length !== site.adsSecret.length || !crypto.timingSafeEqual(Buffer.from(key), Buffer.from(site.adsSecret))) return null;
+    return site;
+  };
+  const appZ = z.object({ k: z.string().max(60), screen: z.string().min(1).max(120), zones: z.array(z.enum(APP_ZONES)).min(1).max(4), device: z.enum(['mobile', 'tablet', 'desktop']).default('mobile'), memberRef: z.string().min(4).max(80).optional(), deviceId: z.string().min(6).max(120).optional() }).refine((b) => b.memberRef || b.deviceId, 'memberRef or deviceId is required');
+  pub.post('/ads/app/serve', serveLimit, wrap(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const site = await appAuth(req);
+    if (!site) return res.status(401).json({ error: 'bad_app_key' });
+    const b = appZ.safeParse(req.body);
+    if (!b.success) return bad(res, b.error);
+    const who = b.data.memberRef ? `m:${b.data.memberRef}` : `d:${b.data.deviceId}`;
+    const visitor = crypto.createHmac('sha256', config.trackingSecret).update(`${S(site._id)}:${who}`).digest('base64url').slice(0, 22);
+    res.json(await serveFor({ site, pagePath: `/${b.data.screen.replace(/^\/+/, '')}`, zonesOnPage: b.data.zones, device: b.data.device, visitor, memberRef: b.data.memberRef || null }));
+  }));
+  pub.post('/ads/app/e', eventLimit, wrap(async (req, res) => {
+    const site = await appAuth(req);
+    if (!site) return res.status(401).json({ error: 'bad_app_key' });
+    const t = verifyToken(secret, req.body?.t);
+    if (!t || S(t.s) !== S(site._id) || !EVENTS.concat('click').includes(req.body?.e)) return res.sendStatus(400);
+    if (!(await store.once(`${String(req.body.t).split('.')[1]}:${req.body.e}`))) return res.sendStatus(204);
+    await countEvent(t, req.body.e, site);
+    res.sendStatus(204);
   }));
 
   pub.options('/ads/e', (req, res) => res.set({ 'Access-Control-Allow-Origin': req.get('origin') || '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }).sendStatus(204));
@@ -239,12 +272,59 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     res.sendStatus(200);
   }));
 
+  // ── SampConnect → SampBuzz (server-to-server, key from Connect apps → SampConnect) ──
+  // Members of a client company's SampConnect workspace go to that company's SampBuzz workspace as "own".
+  // Every SampConnect user is also part of the SampConnect network (business decision, Jan 2027), so a basic
+  // copy goes to the panel-network workspace as "scnet" — unless the member turned offers off or sent
+  // network:false. SampConnect's sign-up terms must say this. Panel members themselves come from MADP.
+  const scAuth = (req) => { const want = currentEnv().SAMPCONNECT_INBOUND_KEY || ''; const got = String(req.get('authorization') || '').replace(/^Bearer\s+/i, ''); return !!want && got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want)); };
+  const BASIC = ['c.gender', 'c.age', 'c.country', 'c.state', 'c.city', 'c.pin'];
+  const scMemberZ = z.object({ memberRef: z.string().min(4).max(80), attrs: z.record(z.union([z.string().max(100), z.number(), z.array(z.string().max(100)).max(50)])).default({}), consent: z.object({ offers: z.boolean(), sc: z.boolean().optional(), email: z.boolean().optional(), whatsapp: z.boolean().optional(), network: z.boolean().optional() }), deleted: z.boolean().optional() });
+  pub.post('/sc/members', express.json({ limit: '4mb' }), wrap(async (req, res) => {
+    if (!scAuth(req)) return res.status(401).json({ error: 'bad_key' });
+    const b = z.object({ scWorkspaceId: z.string().min(1).max(80), members: z.array(scMemberZ).max(5000) }).safeParse(req.body);
+    if (!b.success) return bad(res, b.error);
+    const prof = await C('wsProfiles').findOne({ scWorkspaceId: b.data.scWorkspaceId });
+    const net = await C('wsProfiles').findOne({ kind: 'network' });
+    const own = [], shared = [], gone = [];
+    let rows; try { rows = b.data.members.map((m) => ({ ...m, attrs: normaliseAttrs(m.attrs) })); } catch (e) { return bad(res, e); }
+    for (const m of rows) {
+      if (m.deleted) { gone.push(m.memberRef); continue; }
+      const base = { memberRef: m.memberRef, consent: { offers: m.consent.offers, sc: !!m.consent.sc, email: false, whatsapp: false }, reach: { sc: true } };
+      if (prof?.kind === 'sc_client') own.push({ ...base, source: 'own', attrs: m.attrs });
+      const basic = Object.fromEntries(Object.entries(m.attrs).filter(([k]) => BASIC.map((x) => x.replace('.', '_')).includes(k)));
+      if (net && m.consent.offers && m.consent.network !== false) shared.push({ ...base, source: 'scnet', attrs: basic });
+      else if (net) gone.push(`net:${m.memberRef}`);
+    }
+    if (own.length) await store.upsertMembers(prof.workspaceId, own);
+    if (shared.length) await store.upsertMembers(net.workspaceId, shared);
+    for (const g of gone) {
+      if (g.startsWith('net:')) { if (net) await C('members').remove({ workspaceId: net.workspaceId, source: 'scnet', memberRef: g.slice(4) }); continue; }
+      if (prof) await C('members').remove({ workspaceId: prof.workspaceId, source: 'own', memberRef: g });
+      if (net) await C('members').remove({ workspaceId: net.workspaceId, source: 'scnet', memberRef: g });
+    }
+    res.json({ own: own.length, network: shared.length, removed: gone.filter((g) => !g.startsWith('net:')).length, linked: prof?.kind === 'sc_client' });
+  }));
+  // Delivery receipts and opt-outs for SampConnect sponsored messages.
+  pub.post('/webhooks/sampconnect', wrap(async (req, res) => {
+    if (!scAuth(req)) return res.status(401).json({ error: 'bad_key' });
+    const rank = { sent: 1, delivered: 2, read: 3, failed: 9 };
+    for (const st of (req.body?.statuses || []).slice(0, 1000)) {
+      const row = await C('sends').findOne({ providerId: String(st.id || ''), channel: 'sc' });
+      if (!row || !rank[st.status] || (rank[row.status] || 0) >= rank[st.status]) continue;
+      await C('sends').update({ _id: row._id }, { status: st.status, ...(st.status === 'failed' ? { costMicros: 0, error: String(st.error || 'failed').slice(0, 200) } : {}) });
+      if (st.status === 'failed' && row.costMicros) await store.credit(row.advertiserId, row.costMicros);
+    }
+    for (const ref of (req.body?.optOuts || []).slice(0, 1000)) for (const m of await C('members').find({ memberRef: String(ref) })) await C('members').update({ _id: m._id }, { consent: { ...m.consent, sc: false } });
+    res.sendStatus(200);
+  }));
+
   const admin = express.Router();
   admin.use('/ads', (req, res, next) => (canAds(req) ? next() : res.status(403).json({ error: 'missing_permission_manageAds' })));
   const W = (req, extra = {}) => ({ workspaceId: req.workspaceId, ...extra });
   const own = async (name, req, id) => { const d = await C(name).findOne(W(req, { _id: id })); if (!d) { const e = new Error('not_found'); e.status = 404; throw e; } return d; };
 
-  admin.get('/ads/meta', (_req, res) => res.json({ zones: ZONES, zoneFormats: ZONE_FORMATS, overlay: OVERLAY, skipModes: SKIP_MODES, sources: SOURCES }));
+  admin.get('/ads/meta', (_req, res) => res.json({ zones: ZONES, siteZones: SITE_ZONES, appZones: APP_ZONES, zoneFormats: ZONE_FORMATS, overlay: OVERLAY, skipModes: SKIP_MODES, sources: SOURCES }));
 
   // Advertisers, wallet, portal invites
   admin.get('/ads/advertisers', wrap(async (req, res) => res.json((await C('advertisers').find(W(req), { sort: { name: 1 } })).map(money))));
@@ -352,7 +432,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   }));
 
   // Websites: enable ads and get the embed code
-  admin.get('/ads/websites', wrap(async (req, res) => res.json((await C('websites').find(W(req))).map((w) => ({ _id: w._id, name: w.name, url: w.url, adsEnabled: !!w.adsEnabled, trackingKey: w.adsEnabled ? w.trackingKey : undefined, partnerId: w.partnerId })))));
+  admin.get('/ads/websites', wrap(async (req, res) => res.json((await C('websites').find(W(req))).map((w) => ({ _id: w._id, name: w.name, url: w.url, kind: w.kind || 'site', adsEnabled: !!w.adsEnabled, trackingKey: w.adsEnabled ? w.trackingKey : undefined, partnerId: w.partnerId })))));
   admin.post('/ads/websites/:id/enable', wrap(async (req, res) => {
     if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
     const site = await own('websites', req, req.params.id);
@@ -368,6 +448,16 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
       slot: '<div data-sampbuzz-zone="inline1"></div>',
       memberSecret: freshSecret ? upd.adsSecret : undefined, // shown once — keep it on your website's server only
     });
+  }));
+  // Add an app (e.g. SampConnect) as an ad property. The app key is shown once: it goes on the app's server only.
+  admin.post('/ads/apps', wrap(async (req, res) => {
+    if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
+    const b = z.object({ name: z.string().min(1).max(80), url: z.string().url(), organizationId: z.string().min(1) }).safeParse(req.body);
+    if (!b.success) return bad(res, b.error);
+    const key = crypto.randomBytes(32).toString('base64url');
+    const app = await C('websites').create(W(req, { organizationId: b.data.organizationId, name: b.data.name, url: b.data.url, technology: 'app', kind: 'app', adsEnabled: true, trackingKey: 'app_' + newCode(20), adsSecret: key }));
+    await auditLog(req, 'ads.app.create', app._id);
+    res.status(201).json({ websiteId: app._id, trackingKey: app.trackingKey, appKey: key, serveUrl: `${base}/api/v1/ads/app/serve`, eventsUrl: `${base}/api/v1/ads/app/e` });
   }));
   admin.post('/ads/websites/:id/disable', wrap(async (req, res) => { if (!mgr(req)) return res.status(403).json({ error: 'manager_only' }); await own('websites', req, req.params.id); res.json(await C('websites').update(W(req, { _id: req.params.id }), { adsEnabled: false })); }));
 
@@ -400,27 +490,29 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   admin.get('/ads/reports', wrap(async (req, res) => res.json(await report(W(req, { ...range(req), ...(req.query.advertiserId ? { advertiserId: req.query.advertiserId } : {}), ...(req.query.campaignId ? { campaignId: req.query.campaignId } : {}) })))));
 
   // Audiences
-  admin.get('/ads/audiences/catalog', (_req, res) => res.json({ sources: sourcesFor(false), catalog: catalogFor(false), ...catalogInfo }));
+  admin.get('/ads/audiences/catalog', wrap(async (req, res) => { const k = await kindOf(req.workspaceId); res.json({ kind: k, sources: sourcesFor(false, k), catalog: catalogFor(false, k), ...catalogInfo }); }));
   admin.get('/ads/audiences/options/:id', (req, res) => { const r = searchOptions(req.params.id, req.query.q, req.query.parent); return r ? res.json(r) : res.status(404).json({ error: 'not_a_list_attribute' }); });
   admin.post('/ads/audiences/count', wrap(async (req, res) => {
-    let q; try { q = validateQuery(req.body?.query); } catch (e) { return bad(res, e); }
+    let q; try { q = validateQuery(req.body?.query, { allowed: allowedSources(await kindOf(req.workspaceId)) }); } catch (e) { return bad(res, e); }
     const raw = await store.countAudience(req.workspaceId, q);
     res.json({ ...raw, advertiserView: publicCount(raw, q), sensitive: q.sensitive });
   }));
   admin.get('/ads/audiences', wrap(async (req, res) => res.json(await C('audiences').find(W(req), { sort: { createdAt: -1 } }))));
   admin.post('/ads/audiences', wrap(async (req, res) => {
-    let q; try { q = validateQuery(req.body?.query); } catch (e) { return bad(res, e); }
+    let q; try { q = validateQuery(req.body?.query, { allowed: allowedSources(await kindOf(req.workspaceId)) }); } catch (e) { return bad(res, e); }
     const name = String(req.body?.name || '').trim().slice(0, 120);
     if (!name) return bad(res, new Error('name required'));
     const raw = await store.countAudience(req.workspaceId, q);
     res.status(201).json(await C('audiences').create(W(req, { name, query: q, sensitive: q.sensitive, size: raw.total, reach: { web: raw.web, email: raw.email, wa: raw.wa }, countedAt: new Date(), createdBy: req.user.id })));
   }));
   // Member profile sync from MADP (opaque ids + profile answers + consent only).
-  const memberZ = z.object({ source: z.enum(Object.keys(SOURCES)), memberRef: z.string().min(4).max(80), email: z.string().email().max(200).optional(), phone: z.string().regex(/^\+?[1-9]\d{7,14}$/).optional(), attrs: z.record(z.union([z.string().max(100), z.number(), z.array(z.string().max(100)).max(50)])).default({}), consent: z.object({ offers: z.boolean(), email: z.boolean().optional(), whatsapp: z.boolean().optional(), health: z.boolean().optional() }), reach: z.object({ web: z.boolean().optional(), email: z.boolean().optional(), wa: z.boolean().optional() }).default({}) });
+  const memberZ = z.object({ source: z.enum(Object.keys(SOURCES)), memberRef: z.string().min(4).max(80), email: z.string().email().max(200).optional(), phone: z.string().regex(/^\+?[1-9]\d{7,14}$/).optional(), attrs: z.record(z.union([z.string().max(100), z.number(), z.array(z.string().max(100)).max(50)])).default({}), consent: z.object({ offers: z.boolean(), email: z.boolean().optional(), whatsapp: z.boolean().optional(), health: z.boolean().optional(), sc: z.boolean().optional() }), reach: z.object({ web: z.boolean().optional(), email: z.boolean().optional(), wa: z.boolean().optional(), sc: z.boolean().optional() }).default({}) });
   admin.post('/ads/audiences/members/import', wrap(async (req, res) => {
     if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
     const s = z.array(memberZ).max(5000).safeParse(req.body?.members);
     if (!s.success) return bad(res, s.error);
+    const okSrc = allowedSources(await kindOf(req.workspaceId)).concat('own');
+    if (s.data.some((m) => !okSrc.includes(m.source))) return bad(res, new Error('A SampConnect client workspace can only import its own members (source "own")'));
     if (s.data.some((m) => m.email || m.phone) && !vault) return res.status(409).json({ error: 'vault_not_configured' });
     // Email/phone are kept only for members who opted in to that channel, encrypted, and never shown again.
     let rows; try { rows = s.data.map(({ email, phone, ...m }) => { const contact = {}; if (email && m.consent.email) contact.email = vault.encrypt(email.toLowerCase()); if (phone && m.consent.whatsapp) contact.phone = vault.encrypt(phone.replace(/[^\d+]/g, '')); return { ...m, attrs: normaliseAttrs(m.attrs), ...(Object.keys(contact).length ? { contact, reach: { ...m.reach, ...(contact.email ? { email: true } : {}), ...(contact.phone ? { wa: true } : {}) } } : {}) }; }); } catch (e) { return bad(res, e); }
@@ -457,8 +549,23 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   admin.get('/ads/partners/:id/clicks', wrap(async (req, res) => { await own('partners', req, req.params.id); res.json(await C('clicks').find(W(req, { partnerId: req.params.id }), { sort: { createdAt: -1 }, limit: 500 })); }));
 
   // Self-serve settings and approval queue
-  const settingsZ = z.object({ approvalMode: z.enum(['manual', 'trusted', 'auto']), channels: z.record(z.enum(['site', 'trial', 'own_social', 'paid_social', 'member', 'wa']), z.boolean()), zonesOpen: z.array(z.enum(ZONES)), marginPct: z.number().min(0).max(300), freeTrialImpressions: z.number().int().min(0).max(1e7), dailyCap: z.number().min(0).max(1e8), blockedCategories: z.array(z.string().max(40)).max(50), baseCpm: z.number().min(1).max(100000), emailRate: z.number().min(0).max(100), waRate: z.number().min(0).max(100) }).partial();
+  const settingsZ = z.object({ approvalMode: z.enum(['manual', 'trusted', 'auto']), channels: z.record(z.enum(['site', 'trial', 'own_social', 'paid_social', 'member', 'wa', 'sc']), z.boolean()), zonesOpen: z.array(z.enum(ZONES)), marginPct: z.number().min(0).max(300), freeTrialImpressions: z.number().int().min(0).max(1e7), dailyCap: z.number().min(0).max(1e8), blockedCategories: z.array(z.string().max(40)).max(50), baseCpm: z.number().min(1).max(100000), emailRate: z.number().min(0).max(100), waRate: z.number().min(0).max(100), scRate: z.number().min(0).max(100) }).partial();
   const getSettings = async (ws) => (await C('settings').findOne({ workspaceId: ws })) || (await C('settings').create({ workspaceId: ws, approvalMode: 'manual', channels: { site: true, trial: true, own_social: true, paid_social: true, member: true, wa: true }, zonesOpen: ['topbar', 'hbanner', 'hero', 'inline1', 'inline2', 'sideL', 'sideR', 'footer', 'sticky'], marginPct: 25, freeTrialImpressions: 10000, dailyCapMicros: toMicros(25000), blockedCategories: ['alcohol', 'gambling', 'tobacco', 'competitor_panels', 'unapproved_medicine', 'crypto_schemes'], baseCpm: 180 }));
+  // ── Workspace type: panel network or SampConnect client (Console Administrator only) ──
+  admin.get('/ads/workspace-profile', wrap(async (req, res) => { const p = await C('wsProfiles').findOne({ workspaceId: req.workspaceId }); res.json({ kind: p?.kind || 'network', scWorkspaceId: p?.scWorkspaceId || null, company: p?.company || null }); }));
+  admin.put('/ads/workspace-profile', wrap(async (req, res) => {
+    if (!req.user?.isConsoleAdmin) return res.status(403).json({ error: 'console_admin_only' });
+    const b = z.object({ kind: z.enum(['network', 'sc_client']), scWorkspaceId: z.string().min(1).max(80).optional(), company: z.string().max(120).optional() }).safeParse(req.body);
+    if (!b.success) return bad(res, b.error);
+    if (b.data.kind === 'sc_client' && !b.data.scWorkspaceId) return bad(res, new Error('SampConnect workspace id is required for a client workspace'));
+    if (b.data.scWorkspaceId) { const taken = await C('wsProfiles').findOne({ scWorkspaceId: b.data.scWorkspaceId }); if (taken && S(taken.workspaceId) !== S(req.workspaceId)) return res.status(409).json({ error: 'sc_workspace_already_linked' }); }
+    if (b.data.kind === 'network') { const other = (await C('wsProfiles').find({ kind: 'network' })).find((x) => S(x.workspaceId) !== S(req.workspaceId)); if (other) return res.status(409).json({ error: 'network_workspace_exists', message: 'Only one workspace can be the panel network.' }); }
+    const cur = await C('wsProfiles').findOne({ workspaceId: req.workspaceId });
+    const doc = cur ? await C('wsProfiles').update({ _id: cur._id }, b.data) : await C('wsProfiles').create(W(req, b.data));
+    await auditLog(req, 'ads.workspace_profile', req.workspaceId, b.data);
+    res.json(doc);
+  }));
+
   // ── Email / WhatsApp to members ──
   admin.put('/ads/campaigns/:id/message', wrap(async (req, res) => {
     if (!mgr(req)) return res.status(403).json({ error: 'manager_only' });
@@ -476,7 +583,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   }));
   admin.get('/ads/messaging/status', wrap(async (req, res) => {
     const env = currentEnv(); const ap = (await paid.get(req.workspaceId)) || {};
-    const out = { email: { ready: !!(env.EMAIL_FROM && (env.EMAIL_MODE === 'smtp' ? env.SMTP_HOST : env.EMAIL_API_URL && env.EMAIL_API_KEY)), from: env.EMAIL_FROM || null }, whatsapp: { ready: !!(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID), approved: !!ap.whatsapp, templates: [] } };
+    const out = { email: { ready: !!(env.EMAIL_FROM && (env.EMAIL_MODE === 'smtp' ? env.SMTP_HOST : env.EMAIL_API_URL && env.EMAIL_API_KEY)), from: env.EMAIL_FROM || null }, whatsapp: { ready: !!(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID), approved: !!ap.whatsapp, templates: [] }, sampconnect: { ready: !!(env.SAMPCONNECT_API_URL && env.SAMPCONNECT_API_KEY) } };
     if (out.whatsapp.ready && env.WHATSAPP_WABA_ID) {
       try {
         const r = await fetchImpl(`https://graph.facebook.com/${env.META_GRAPH_VERSION || 'v21.0'}/${env.WHATSAPP_WABA_ID}/message_templates?fields=name,language,status,category,components&limit=200`, { headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}` } });
@@ -547,7 +654,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
     const advs = await C('advertisers').find({ _id: { $in: req.adv.map((l) => S(l.advertiserId)) } });
     res.json(advs.map((a) => ({ _id: a._id, name: a.name, plan: a.plan, status: a.status, walletRupees: toRupees(a.walletMicros), freeTrialLeft: a.freeTrialLeft, role: req.adv.find((l) => S(l.advertiserId) === S(a._id)).role })));
   }));
-  portal.get('/portal/catalog', (_req, res) => res.json({ sources: sourcesFor(true), catalog: catalogFor(true) }));
+  portal.get('/portal/catalog', wrap(async (req, res) => { const k = await kindOf(req.adv[0].workspaceId); res.json({ sources: sourcesFor(true, k), catalog: catalogFor(true, k) }); }));
   portal.get('/portal/options/:id', (req, res) => { if (!(req.user.advertisers || []).length) return res.status(403).json({ error: 'no_advertiser_access' }); const r = searchOptions(req.params.id, req.query.q, req.query.parent, { client: true }); return r ? res.json(r) : res.status(404).json({ error: 'not_a_list_attribute' }); });
   portal.get('/portal/:advId/settings', wrap(async (req, res) => {
     const l = pick(req); const st = await getSettings(l.workspaceId);
@@ -570,13 +677,13 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   portal.get('/portal/:advId/wallet', wrap(async (req, res) => { const l = pick(req); res.json((await C('walletTx').find({ advertiserId: l.advertiserId }, { sort: { createdAt: -1 }, limit: 200 })).map((t) => ({ kind: t.kind, amountRupees: toRupees(t.amountMicros), note: t.note, at: t.createdAt }))); }));
   portal.post('/portal/:advId/audiences/count', wrap(async (req, res) => {
     const l = pick(req);
-    let q; try { q = validateQuery(req.body?.query, { client: true }); } catch (e) { return bad(res, e); }
+    let q; try { q = validateQuery(req.body?.query, { client: true, allowed: allowedSources(await kindOf(pick(req).workspaceId), true) }); } catch (e) { return bad(res, e); }
     res.json(publicCount(await store.countAudience(l.workspaceId, q), q)); // counts only — never member data
   }));
   portal.get('/portal/:advId/audiences', wrap(async (req, res) => { const l = pick(req); res.json((await C('audiences').find({ workspaceId: l.workspaceId, ownerAdvertiserId: l.advertiserId })).map((a) => ({ _id: a._id, name: a.name, ...publicCount({ total: a.size || 0, web: a.reach?.web || 0, email: a.reach?.email || 0, wa: a.reach?.wa || 0 }, a.query) }))); }));
   portal.post('/portal/:advId/audiences', wrap(async (req, res) => {
     const l = pick(req); ownerOnly(l);
-    let q; try { q = validateQuery(req.body?.query, { client: true }); } catch (e) { return bad(res, e); }
+    let q; try { q = validateQuery(req.body?.query, { client: true, allowed: allowedSources(await kindOf(pick(req).workspaceId), true) }); } catch (e) { return bad(res, e); }
     const raw = await store.countAudience(l.workspaceId, q), pc = publicCount(raw, q);
     if (pc.total == null) return res.status(409).json({ error: 'audience_too_small', minimum: pc.below });
     const a = await C('audiences').create({ workspaceId: l.workspaceId, name: String(req.body?.name || 'My audience').slice(0, 120), query: q, sensitive: false, ownerAdvertiserId: l.advertiserId, size: raw.total, reach: { web: raw.web, email: raw.email, wa: raw.wa }, countedAt: new Date(), createdBy: req.user.id });
@@ -613,7 +720,7 @@ export function adsRouters({ config, store, storageDir, mediaPublicBase, vault, 
   // Self-serve ad: free (own social post / free trial on unsold space) or paid (sites, member audiences, WhatsApp, paid social).
   portal.post('/portal/:advId/campaigns', wrap(async (req, res) => {
     const l = pick(req); ownerOnly(l);
-    const s = z.object({ name: z.string().min(1).max(160), type: z.enum(['free', 'paid']), channels: z.array(z.enum(['site', 'trial', 'member', 'wa', 'own_social', 'paid_social'])).min(1), creativeIds: z.array(z.string()).min(1).max(10), websiteIds: z.array(z.string()).max(50).default([]), zones: z.array(z.enum(ZONES)).default([]), audienceId: z.string().optional(), budget: z.number().min(0).max(1e8).default(0), days: z.number().int().min(1).max(365).default(14) }).safeParse(req.body);
+    const s = z.object({ name: z.string().min(1).max(160), type: z.enum(['free', 'paid']), channels: z.array(z.enum(['site', 'trial', 'member', 'wa', 'sc', 'own_social', 'paid_social'])).min(1), creativeIds: z.array(z.string()).min(1).max(10), websiteIds: z.array(z.string()).max(50).default([]), zones: z.array(z.enum(ZONES)).default([]), audienceId: z.string().optional(), budget: z.number().min(0).max(1e8).default(0), days: z.number().int().min(1).max(365).default(14) }).safeParse(req.body);
     if (!s.success) return bad(res, s.error);
     const d = s.data, st = await getSettings(l.workspaceId), adv = await C('advertisers').findOne({ _id: l.advertiserId });
     const off = d.channels.find((c) => st.channels?.[c] === false || (st.channels instanceof Map && st.channels.get(c) === false));

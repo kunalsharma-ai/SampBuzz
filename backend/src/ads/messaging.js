@@ -57,12 +57,18 @@ export function buildWhatsApp(c, cr, to, { mediaBase }) {
   return { messaging_product: 'whatsapp', to, type: 'template', template: { name: m.waTemplate, language: { code: m.waLang || 'en' }, components: comps } };
 }
 
+// Sponsored message shown inside SampConnect (chat-style card with image and button, marked "Sponsored").
+export function buildScMessage(c, cr, m, row, { mediaBase }) {
+  const msg = c.message || {};
+  return { messageRef: String(row._id), memberRef: m.memberRef, source: m.source, campaignId: String(c._id), sponsor: true, title: msg.scTitle || cr.headline || msg.subject || c.name, text: msg.scText || msg.text || cr.body || '', image: absolute(mediaBase, cr.assetUrl) || null, cta: cr.cta || 'Open', link: withUtm(cr.clickUrl || msg.link || '', c, 'sampconnect') || null };
+}
+
 // One pass over live campaigns. deps: { store, env, vault, secret, baseUrl, mediaBase, paidGet, rates, fetchImpl, now, batch }
 export async function runMemberSends({ store, env, vault, secret, baseUrl, mediaBase, paidGet = async () => ({}), rates: rateOverride = {}, fetchImpl = fetch, now = new Date(), batch = 200 }) {
   const C = (n) => store.col(n);
   const out = { sent: 0, failed: 0, skipped: 0, campaigns: 0, notes: [] };
   const day = dayKey(now);
-  const live = (await C('campaigns').find({ status: 'live' })).filter((c) => (c.channels || []).some((ch) => ['email', 'member', 'wa'].includes(ch)) && c.targeting?.audienceId && (!c.startAt || new Date(c.startAt) <= now) && (!c.endAt || new Date(c.endAt) >= now));
+  const live = (await C('campaigns').find({ status: 'live' })).filter((c) => (c.channels || []).some((ch) => ['email', 'member', 'wa', 'sc'].includes(ch)) && c.targeting?.audienceId && (!c.startAt || new Date(c.startAt) <= now) && (!c.endAt || new Date(c.endAt) >= now));
   for (const c of live) {
     out.campaigns++;
     const aud = await C('audiences').findOne({ _id: c.targeting.audienceId, workspaceId: c.workspaceId });
@@ -71,9 +77,13 @@ export async function runMemberSends({ store, env, vault, secret, baseUrl, media
     if (!aud || !cr || !adv) { out.notes.push(`${c.name}: needs an approved creative and a saved audience`); continue; }
     const approvals = (await paidGet(c.workspaceId)) || {};
     const st = (await C('settings').findOne({ workspaceId: c.workspaceId })) || {};
-    const rates = { emailMicros: Math.round((st.emailRate ?? 0.3) * 1e6), waMicros: Math.round((st.waRate ?? 1.2) * 1e6), ...rateOverride };
+    const rates = { emailMicros: Math.round((st.emailRate ?? 0.3) * 1e6), waMicros: Math.round((st.waRate ?? 1.2) * 1e6), scMicros: Math.round((st.scRate ?? 0.1) * 1e6), ...rateOverride };
     const chans = [];
     if ((c.channels.includes('email') || c.channels.includes('member')) && emailReady(env)) chans.push('email');
+    if (c.channels.includes('sc')) {
+      if (!env.SAMPCONNECT_API_URL || !env.SAMPCONNECT_API_KEY) out.notes.push(`${c.name}: SampConnect is not set up`);
+      else chans.push('sc');
+    }
     if (c.channels.includes('wa')) {
       if (!approvals.whatsapp) out.notes.push(`${c.name}: WhatsApp spend is not approved`);
       else if (!env.WHATSAPP_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) out.notes.push(`${c.name}: WhatsApp is not set up`);
@@ -81,15 +91,15 @@ export async function runMemberSends({ store, env, vault, secret, baseUrl, media
       else chans.push('wa');
     }
     for (const ch of chans) {
-      const rate = ch === 'wa' ? (rates.waMicros ?? 1.2e6) : (rates.emailMicros ?? 0.3e6);
+      const rate = ch === 'wa' ? (rates.waMicros ?? 1.2e6) : ch === 'sc' ? (rates.scMicros ?? 0.1e6) : (rates.emailMicros ?? 0.3e6);
       const done = (await C('sends').find({ campaignId: c._id, channel: ch })).map((s) => s.memberRef); // once per campaign
       const candidates = await store.membersFor(c.workspaceId, aud.query, { channel: ch, exclude: done, limit: batch * 3 });
       let n = 0;
       for (const m of candidates) {
         if (n >= batch) break;
         if (await C('sends').findOne({ workspaceId: c.workspaceId, memberRef: m.memberRef, channel: ch, day, status: { $in: ['queued', 'sent', 'delivered', 'read'] } })) { out.skipped++; continue; } // one per day
-        const cipher = ch === 'wa' ? m.contact?.phone : m.contact?.email;
-        let to = ''; try { to = cipher ? vault.decrypt(cipher) : ''; } catch { /* key rotated */ }
+        let to = m.memberRef; // SampConnect addresses members by their id — no contact details needed
+        if (ch !== 'sc') { const cipher = ch === 'wa' ? m.contact?.phone : m.contact?.email; to = ''; try { to = cipher ? vault.decrypt(cipher) : ''; } catch { /* key rotated */ } }
         if (!to) continue;
         let row;
         try { row = await C('sends').create({ workspaceId: c.workspaceId, campaignId: c._id, advertiserId: adv._id, memberRef: m.memberRef, channel: ch, status: 'queued', day, costMicros: adv.house ? 0 : rate }); }
@@ -100,6 +110,11 @@ export async function runMemberSends({ store, env, vault, secret, baseUrl, media
           if (ch === 'email') {
             const unsubUrl = `${baseUrl}/api/v1/u/${unsubToken(secret, m, 'email')}`;
             providerId = (await sendEmail(env, { to, ...buildEmail(c, cr, { unsubUrl, mediaBase }), tag: `campaign-${c._id}` }, { fetchImpl })).id;
+          } else if (ch === 'sc') {
+            const r = await fetchImpl(`${env.SAMPCONNECT_API_URL.replace(/\/$/, '')}/sampbuzz/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.SAMPCONNECT_API_KEY}` }, body: JSON.stringify(buildScMessage(c, cr, m, row, { mediaBase })) });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(j?.error || `SampConnect ${r.status}`);
+            providerId = j.id || String(row._id);
           } else {
             const r = await fetchImpl(`https://graph.facebook.com/${env.META_GRAPH_VERSION || 'v21.0'}/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.WHATSAPP_TOKEN}` }, body: JSON.stringify(buildWhatsApp(c, cr, to.replace(/\D/g, ''), { mediaBase })) });
             const j = await r.json().catch(() => ({}));
