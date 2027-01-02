@@ -96,7 +96,7 @@ and refuses to run when `NODE_ENV=production`.
    embed code and, the first time only, a `memberSecret` — keep it on that website's server.
 2. **Add the script once** to the site's layout:
    ```html
-   <script async src="https://buzz.frequentresearch.com/api/v1/ads/sb-ads.js" data-key="trk_..."></script>
+   <script async src="https://buzz.sampledge.com/api/v1/ads/sb-ads.js" data-key="trk_..."></script>
    ```
 3. **Add slots** where in-page ads may appear:
    ```html

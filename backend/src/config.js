@@ -22,11 +22,11 @@ export function loadConfig(env = process.env) {
     vault: { keyId: env.VAULT_KEY_ID || 'k1', key: env.VAULT_KEY || '' },
     // Secret used to derive the daily salt for privacy-safe unique visitor hashes
     trackingSecret: env.TRACKING_SECRET || '',
-    publicBaseUrl: (env.PUBLIC_BASE_URL || 'https://buzz.frequentresearch.com').replace(/\/$/, ''), // API origin seen by browsers & OAuth providers
-    appBaseUrl: (env.APP_BASE_URL || env.PUBLIC_BASE_URL || 'https://buzz.frequentresearch.com').replace(/\/$/, ''),
+    publicBaseUrl: (env.PUBLIC_BASE_URL || 'https://buzz.sampledge.com').replace(/\/$/, ''), // API origin seen by browsers & OAuth providers
+    appBaseUrl: (env.APP_BASE_URL || env.PUBLIC_BASE_URL || 'https://buzz.sampledge.com').replace(/\/$/, ''),
     mediaPublicBase: (env.MEDIA_PUBLIC_BASE || '').replace(/\/$/, ''), // public URL prefix for /m/ (Instagram/Threads/Pinterest fetch media from here)
     storageDir: env.STORAGE_DIR || '/data',
-    shortLinkBase: env.SHORT_LINK_BASE || 'https://go.frequentresearch.com',
+    shortLinkBase: env.SHORT_LINK_BASE || 'https://go.sampledge.com',
     corsOrigins: list(env.CORS_ORIGINS),
     publishing: {
       concurrency: Number(env.PUBLISH_CONCURRENCY || 4),
