@@ -85,7 +85,7 @@ docker compose exec api node scripts/create-admin.js --email you@frequentresearc
 | `scripts/rollback.sh [ref]` | Code-only rollback to a previous version |
 | `backend/scripts/create-admin.js` | First Console Administrator + workspace, with no mongo shell needed. Prints a one-time link to choose the password (or use `--sub` for SampGuard) |
 
-Only the `sampbuzz` gateway joins `publicweb`. Your reverse proxy terminates HTTPS and forwards `buzz.<domain>` and `go.frequentresearch.com` to it. Social, payment, messaging and ad keys are added in the app under **Connect apps**, not in `.env`.
+Only the `sampbuzz` gateway joins `publicweb`. Your reverse proxy terminates HTTPS and forwards `buzz.sampledge.com` and `go.sampledge.com` to it. Social, payment, messaging and ad keys are added in the app under **Connect apps**, not in `.env`.
 
 ## Sign-up, sign-in and forgot password (built in)
 
@@ -151,7 +151,7 @@ No paid AI API is ever called. The models stay unused until a super-workspace ad
 Add this to each site with its own key, taken from Websites → Tracking code:
 
 ```html
-<script defer src="https://buzz.<domain>/sb.js" data-key="SITE_TRACKING_KEY"></script>
+<script defer src="https://buzz.sampledge.com/sb.js" data-key="SITE_TRACKING_KEY"></script>
 ```
 
 Forms: add `data-sb-form="Contact Form Submitted"`. Custom conversions: `window.sampbuzz('Panel Registration Completed')`.

@@ -24,7 +24,7 @@ if (!sub) { // built-in account + one-time "choose your password" link (no passw
   sub = `local:${acc._id}`;
   const raw = crypto.randomBytes(32).toString('base64url');
   await AuthToken.create({ hash: crypto.createHash('sha256').update(raw).digest('hex'), purpose: 'reset', accountId: acc._id, email, expiresAt: new Date(Date.now() + 24 * 3600e3) });
-  link = `${String(process.env.APP_BASE_URL || 'https://buzz.<your-domain>').replace(/\/$/, '')}/reset?token=${raw}`;
+  link = `${String(process.env.APP_BASE_URL || 'https://buzz.sampledge.com').replace(/\/$/, '')}/reset?token=${raw}`;
   await AuthSettings.updateOne({ key: 'global' }, { $setOnInsert: { key: 'global', signup: 'approval', verifyEmail: true, workspaceId: ws._id, brand: 'SampBuzz' } }, { upsert: true });
 }
 const user = await User.findOneAndUpdate({ sub }, { $set: { email, name, isConsoleAdmin: true } }, { upsert: true, new: true });

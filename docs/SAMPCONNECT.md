@@ -21,7 +21,7 @@ delivers sponsored messages. Everything is server-to-server over HTTPS with bear
 | **Inbound key** | SampBuzz → Connect apps → SampConnect → *Key for SampConnect → SampBuzz* → Generate | SampConnect server → SampBuzz | Member sync and the delivery webhook (sections 3, 5) |
 | **SampConnect API key** | Created by SampConnect, pasted into SampBuzz → Connect apps → SampConnect | SampBuzz → SampConnect | Ping and sponsored messages (section 4) |
 
-Base URL of SampBuzz below: `https://buzz.frequentresearch.com` (use your deployed host).
+Base URL of SampBuzz below: `https://buzz.sampledge.com` (use your deployed host).
 
 ---
 

@@ -25,7 +25,7 @@ There is no monorepo tooling: `backend/` and `frontend/` are independent npm pro
 ```
 frontend (SPA) ──► gateway (nginx) ──► api (Express) ──► MongoDB
                         │                  │
-   go.frequentresearch.com/r/* ──────► redirect + click logging
+   go.sampledge.com/r/* ──────► redirect + click logging
    websites' sb.js ──────────────────► /api/v1/collect
                                            └──► Redis/BullMQ ──► worker ──► platform connectors
 ```

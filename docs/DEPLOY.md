@@ -8,7 +8,7 @@ This is the full path from an empty server to a running SampBuzz. Follow it once
 |---|---|---|
 | A Linux VPS (yours: 16 GB) with Docker Engine 24+ and Docker Compose v2 | Everything runs in containers | Mandatory |
 | A reverse proxy that handles HTTPS (Nginx Proxy Manager, Traefik, Caddy…) on the `publicweb` Docker network | SSL certificates and forwarding to SampBuzz | Mandatory |
-| DNS access for your domain | `buzz.<domain>` and `go.frequentresearch.com` | Mandatory |
+| DNS access for your domain | `buzz.sampledge.com` and `go.sampledge.com` | Mandatory |
 | SampGuard running, with a client for SampBuzz | Single sign-on. SampBuzz has its own sign-up, sign-in and forgot password, so this is optional | Optional |
 | Git access to `kunalsharma-ai/SampBuzz` from the VPS (deploy key or token) | To pull updates | Mandatory |
 | About 3.5 GB RAM free for the core app, plus about 7.5 GB for the optional AI models | See "Memory" below | AI is optional |
@@ -51,8 +51,8 @@ Social, Razorpay, WhatsApp, email and ad-account keys do **not** need to go in `
 ## 3. DNS and HTTPS
 
 1. Add DNS A (or AAAA) records pointing to the VPS for:
-   - `buzz.<domain>`
-   - `go.frequentresearch.com` (short links)
+   - `buzz.sampledge.com`
+   - `go.sampledge.com` (short links)
 2. In your reverse proxy, forward both hostnames to the container `sampbuzz` on port 80 (it is on the `publicweb` network), and issue Let's Encrypt certificates.
 3. Force HTTPS and enable HTTP/2. SampBuzz publishes no ports of its own.
 
@@ -62,7 +62,7 @@ Skip this step if people will use SampBuzz's built-in accounts. You can add Samp
 
 
 1. Register a public client `sampbuzz-web` with PKCE.
-2. Set the redirect URI to `https://buzz.<domain>/auth/callback` and the post-logout URI to `https://buzz.<domain>`.
+2. Set the redirect URI to `https://buzz.sampledge.com/auth/callback` and the post-logout URI to `https://buzz.sampledge.com`.
 3. Access tokens must be JWTs with `aud=sampbuzz`.
 4. Put the issuer, JWKS URL and client ID in `.env`.
 
@@ -81,7 +81,7 @@ docker compose exec api node scripts/create-admin.js \
   --email kunal@frequentresearch.com --name "Kunal Sharma" --workspace "Frequent Research"
 ```
 
-It prints a one-time link. Open it within 24 hours, choose your password, and sign in at `https://buzz.<domain>`. If you use SampGuard instead, add `--sub "<your SampGuard sub>"`; no link is printed then.
+It prints a one-time link. Open it within 24 hours, choose your password, and sign in at `https://buzz.sampledge.com`. If you use SampGuard instead, add `--sub "<your SampGuard sub>"`; no link is printed then.
 
 ## 6. Connect everything (in the app, no developer)
 
@@ -129,7 +129,7 @@ Rollback changes only the code. Schema changes are additive, so the data stays a
 
 ## 10. Checks after every deploy
 
-- `https://buzz.<domain>/healthz` returns `{"ok":true}`.
+- `https://buzz.sampledge.com/healthz` returns `{"ok":true}`.
 - `docker compose ps` shows everything "running". `docker compose logs -f worker` shows no repeating errors.
 - Sign in, open the Dashboard, the Design Editor (export a PNG) and Connect apps (press Test on one app).
 - Publish one test post to a test page and check that it appears.

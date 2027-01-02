@@ -37,7 +37,7 @@ Use standard status codes. SampBuzz retries `429` and `5xx` with exponential bac
 ## Tracking (all websites, including static ones)
 Add this before `</body>`:
 ```html
-<script defer src="https://buzz.<domain>/sb.js" data-key="SITE_TRACKING_KEY"></script>
+<script defer src="https://buzz.sampledge.com/sb.js" data-key="SITE_TRACKING_KEY"></script>
 ```
 - Forms: `<form data-sb-form="Contact Form Submitted">`
 - Custom events: `window.sampbuzz('Panel Registration Completed')`

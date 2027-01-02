@@ -22,7 +22,7 @@ before(async () => {
   repo = createMemoryRepo();
   repo.db.orgs.push({ _id: 'ORG_FR', workspaceId: 'w1', name: 'Frequent Research', verifiedDomains: ['frequentresearch.com'] }, { _id: 'ORG_T2O', workspaceId: 'w1', name: 'Turn2Opinion', verifiedDomains: ['turn2opinion.com'] }, { _id: 'ORG_X', workspaceId: 'w2', name: 'Other workspace' });
   repo.db.websites.push({ _id: 'S1', workspaceId: 'w1', organizationId: 'ORG_FR', url: 'https://frequentresearch.com', trackingKey: 'trk_frequent_01' });
-  const app = createApp({ config: { trackingSecret: 's'.repeat(32), shortLinkBase: 'https://go.frequentresearch.com' }, repo, verifyToken, resolveUser: async (c) => USERS[c.sub], enqueue: async (j) => enqueued.push(j) });
+  const app = createApp({ config: { trackingSecret: 's'.repeat(32), shortLinkBase: 'https://go.sampledge.com' }, repo, verifyToken, resolveUser: async (c) => USERS[c.sub], enqueue: async (j) => enqueued.push(j) });
   await new Promise((r) => { server = app.listen(0, r); });
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -53,7 +53,7 @@ test('tracked link: create, redirect, bot filtering, stats', async () => {
   const res = await call('/api/v1/links', { as: 'mgr', body: { organizationId: 'ORG_FR', destination: 'https://frequentresearch.com/services/', utm: { utm_source: 'linkedin', utm_medium: 'social', utm_campaign: 'b2b' } } });
   assert.equal(res.status, 201);
   const link = await res.json();
-  assert.match(link.shortUrl, /^https:\/\/go\.frequentresearch\.com\/r\/[a-z0-9]{7}$/);
+  assert.match(link.shortUrl, /^https:\/\/go\.sampledge\.com\/r\/[a-z0-9]{7}$/);
   const human = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/130' };
   const r1 = await fetch(`${base}/r/${link.slug}`, { redirect: 'manual', headers: human });
   assert.equal(r1.status, 302);
