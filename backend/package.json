@@ -2,7 +2,7 @@
   "name": "sampbuzz-api",
   "version": "0.1.0",
   "private": true,
-  "description": "SampBuzz API and background worker \u2014 centralized marketing operations for the SAMP ecosystem",
+  "description": "SampBuzz API and background worker — centralized marketing operations for the SAMP ecosystem",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -12,7 +12,8 @@
     "start": "node src/server.js",
     "worker": "node src/worker.js",
     "test": "node --test \"test/*.test.js\"",
-    "test:live": "node --test test/live.e2e.test.js"
+    "test:live": "node --test test/live.e2e.test.js",
+    "ads:demo": "node scripts/ads-demo.js"
   },
   "dependencies": {
     "bullmq": "5.34.10",
@@ -24,7 +25,9 @@
     "ioredis": "5.4.2",
     "jose": "5.9.6",
     "mongoose": "8.9.5",
+    "nodemailer": "11.4.1",
     "pdfkit": "^0.15.2",
+    "qrcode": "1.5.4",
     "zod": "3.24.1"
   }
 }

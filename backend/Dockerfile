@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 # Multi-stage: BUILD_TARGET (development|production) is chosen in .env
 FROM node:24-alpine AS base
-# ffprobe (from ffmpeg) reads video duration/dimensions for media validation
-RUN apk add --no-cache ffmpeg
+# ffmpeg: video checks and design MP4 export; font-dejavu: the ₹ sign in invoice PDFs
+RUN apk add --no-cache ffmpeg font-dejavu
 WORKDIR /app
 COPY package.json package-lock.json ./
 

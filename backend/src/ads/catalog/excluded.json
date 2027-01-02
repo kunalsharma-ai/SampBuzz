@@ -1,0 +1,5600 @@
+[
+ {
+  "panel": "t2o-teen",
+  "key": "firstname",
+  "label": "First Name",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "lastname",
+  "label": "Last Name",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "alternate-email",
+  "label": "Alternate E-Mail",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "alternate-phone",
+  "label": "Alternate Phone Number",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "dob",
+  "label": "Date of Birth",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "gender",
+  "label": "Gender",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "country",
+  "label": "Country",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "state",
+  "label": "State",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "city",
+  "label": "City",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "zipcode",
+  "label": "Zip Code",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "ethnicity",
+  "label": "Ethnicity?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "relationship",
+  "label": "Relationship status?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "rural",
+  "label": "What type of area do you currently live in",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "education",
+  "label": "Education level",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "ed_upgrade_plan",
+  "label": "Are you planning to enroll in one of these programs when you return to school?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "ed_degree",
+  "label": "Which of these degrees do you currently hold? Please select all that apply.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "ed_aadegree",
+  "label": "What type(s) of Associate’s Degree do you currently hold? Maximum select any 3.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "ed_bdegree",
+  "label": "What type(s) of Bachelor Degree do you currently hold? Maximum select any 3.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "vocational_diploma",
+  "label": "Which stream of diploma you are persuing/completed",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "ed_mdegree",
+  "label": "What type(s) of Master Degree do you currently hold? Maximum select any 3.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "ed_phd",
+  "label": "What type(s) of Doctoral Degree do you currently hold? Maximum select any 3.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "ed_prof_degree",
+  "label": "What type(s) of Professional Degree do you currently hold? Maximum select any 3.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "ed_stream",
+  "label": "Which area of study you intent to/ persuing / completed your education?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "ed_institution",
+  "label": "At which type of institution are you intent to /currently pursuing/completed your degree?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "ed_onlineclass",
+  "label": "Are you also considering taking any online classes?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "ed_degree_institute",
+  "label": "At which type of institution are you considering pursuing/intent to persuit your degree/certification program?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "homeowner1",
+  "label": "Which of the following best describes your current home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "homeowner2",
+  "label": "Do you own or rent your primary residence?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "homeowner3",
+  "label": "How many Residential / Private / Commercial properties do you own?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "homeowner6",
+  "label": "Do you have a mortgage?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "homeowner5",
+  "label": "Which type of mortgage do you have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "homeowner8",
+  "label": "What type of RV/Motorhome do you currently live in?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "homeowner10",
+  "label": "Does your household have a swimming pool?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "homeowner11",
+  "label": "Does your household have a hot tub/spa?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "homeowner19",
+  "label": "What type of mobile home do you live in?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "homeowner20",
+  "label": "What type of apartment/condominium do you live in?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "homeowner27",
+  "label": "Which of the following do you plan to do in the coming year? Please select all that apply.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "homeowner28",
+  "label": "Did you installed a solar panel at your home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "pet15",
+  "label": "Do you currently own or care for any pets or companion animals?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "pet16",
+  "label": "Which Pet do you own?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "pet17",
+  "label": "Which product do you use for your Pets?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "pet18",
+  "label": "Are you the decsionmaker in pet-related purchaseds",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "pet19",
+  "label": "Which pet care servcies do you avail ?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "shopping20",
+  "label": "Which consumer product categories have you personally purchased recently?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "shopping21",
+  "label": "Are you the primary decision maker in your household for the Shopping?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "shopping22",
+  "label": "Which shopping channel do you use most often?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "shopping23",
+  "label": "Which payment method do you most commonly use for shopping?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "shopping24",
+  "label": "How often do you personally shop for consumer products?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "shopping25",
+  "label": "Which types of products do you usually purchase online?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "shopping26",
+  "label": "What is your role in household shopping decisions?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "shopping27",
+  "label": "Which product categories do you personally have the final purchase decision for?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "shopping28",
+  "label": "Which sources do you usually use before purchasing a product?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "fin_property_type",
+  "label": "Residential Status?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "fin_rasidence_type",
+  "label": "Your primary residence is which of the following types?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "hobbies",
+  "label": "Hobbies & Interests",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "lifestyle_1",
+  "label": "What types of leisure activities do you participate in ? (check all that apply to you )",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "lifestyle_3",
+  "label": "What are your Favourite Movie Geners",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "lifestyle_5",
+  "label": "Are you a Radio Listener",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "lifestyle_6",
+  "label": "Do you read News Paper /Magazines",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "lifestyle_7",
+  "label": "Which type of places you like to visit and to spend holidays in the world?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "lifestyle_8",
+  "label": "Which type of Music you like the most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "lifestyle_9",
+  "label": "Which type of Books or Magazines you like the most to read?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "lifestyle_10",
+  "label": "Which Type of Indoor games you like to play the most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "lifestyle_11",
+  "label": "Which Type of Outdoor games you like to play the most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "food2",
+  "label": "What type of restaurant do you typically visit?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "food7",
+  "label": "Do you have gluten sensitivity?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "food4",
+  "label": "Choose your diet preference",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "food5",
+  "label": "Which cuisine you like the most",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "food6",
+  "label": "Your restaurant visit preference",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "food9",
+  "label": "Your favourite food is",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "food10",
+  "label": "Which Brand of Beverages you like the most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "food12",
+  "label": "Frequency of regular and diet soda consumption",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "food13",
+  "label": "Brands of regular and diet soda",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "travel1",
+  "label": "Which of the following mode of transport do you regularly use to travel to work/school?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "travel4",
+  "label": "For which purposes do you travel for Domestic/International?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "travel6",
+  "label": "Which of the following countries/regions have you travelled to in the last 12 months?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "travel7",
+  "label": "Which types of flights have you taken in the last year?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "travel11",
+  "label": "Which of the following Asian or Eurasian countries / regions have you traveled to in the last 5 years?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "travel12",
+  "label": "Which of the following North and Central American countries / regions have you travelled to in the last 5 years?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "travel13",
+  "label": "Have you travelled by airline within the past 12 months?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "travel14",
+  "label": "Which of the following countries have you visited in the past 12 months?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled",
+  "label": "Please select your disabled category?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled_visual",
+  "label": "Please select your Visual Disabilities?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled_hearing",
+  "label": "Please select your Hearing Disablities",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled_mobility",
+  "label": "Please select your Mobility Disabilities",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled_neurological",
+  "label": "Neurological Disabilities",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled_intellectual",
+  "label": "Intellectual Disabilities",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled_development",
+  "label": "Developmental Disabilities",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled_speech",
+  "label": "Speech and Language Disabilities",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled_cognitive",
+  "label": "Cognitive Disabilities",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled_sensory",
+  "label": "Sensory Processing Disabilities",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled_autoimmune",
+  "label": "Autoimmune Disorders",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled_genetic",
+  "label": "Genetic Disorders",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "disabled_other",
+  "label": "Other Disabilities",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty4",
+  "label": "Which of the following hair products do you use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty5",
+  "label": "Do you use hair replacement services?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty6",
+  "label": "What hair replacement services have you used? Please select all that apply.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty7",
+  "label": "Do you use any of the following hair removal / lightening products on your face or body?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty9",
+  "label": "Which of the following nail products do you currently use? Please include those products you use at home, not at a salon, spa or as part of a service by a beauty professional. Please select all that apply.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty10",
+  "label": "Which of the following foot care products do you currently use? (Select all that apply)",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty11",
+  "label": "Which of the following antiperspirant/deodorant products do you currently use? (Select all that apply)",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty12",
+  "label": "Which of the following fragrance products do you currently use? (Select all that apply)",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty13",
+  "label": "Do you have any piercings?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty14",
+  "label": "Do you currently have any tattoos?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty17",
+  "label": "Who generally handles the injections when you’ve been treated with Botox?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty18",
+  "label": "What type(s) of facial enhancements/augmentations have you had done through use of plastic surgery? Maximum select any 3.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "beauty19",
+  "label": "What type of breast augmentation have you had? Please select all that apply.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "tech_computer",
+  "label": "What type of computer(s) do you have at home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "tech_computer_brands",
+  "label": "Which computer brand(s) do you own? Please select all that apply.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "tech_computer_os",
+  "label": "What operating system do you use for your home computer?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "tech_office_suite",
+  "label": "What is the primary office suite you use at home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "tech_connection_type",
+  "label": "What type of Internet connection do you use at home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "tech_computer_browser",
+  "label": "Which internet browser do you primarily use at home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "tech_computer_webcam",
+  "label": "Do you currently own a web camera?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "tech_computer_webcam_accept",
+  "label": "Would you be willing to participate in online research studies using webcam and share recordings with us?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "mobile1",
+  "label": "Do you currently own a mobile-phone / smart-phone?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "mobile11",
+  "label": "What brand of cell phone(s) do you currently own? Please select all that apply.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "tech1",
+  "label": "Which Electronic Product do you own",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "tech2",
+  "label": "Are you the primary decision maker in your household for the purchase of Electronic product?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "media6",
+  "label": "Which social media platforms you are linked with ?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "media7",
+  "label": "Which Television Service Types you own?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "media8",
+  "label": "Which OTT Platform you have subscription with",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "media9",
+  "label": "Which type of TV do you own?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "media10",
+  "label": "Which type of TV genre you like the most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "media11",
+  "label": "Which type of TV content you love to watch ?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "media12",
+  "label": "Which streaming services you are using?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "media13",
+  "label": "Are you a DVR User?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "media14",
+  "label": "Are you a Sound Bars/Home Theaters User",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "sports25",
+  "label": "Which sports activity you love the most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "sports26",
+  "label": "Which Indoor Sports activity do you prefer?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "sports27",
+  "label": "Which outoor Sports activity do you prefer?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "sports28",
+  "label": "Wich Sport websites/channel you like or love to watch",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "sports29",
+  "label": "Which Sports Publication you prefer the most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "sports30",
+  "label": "Which Sports network you like the most",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "sports31",
+  "label": "Have you attended any sports event in last 12 months?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "sports32",
+  "label": "If yes,Please specify the Event name?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "sports33",
+  "label": "Which sports activities you participated in last 12 months",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "sports34",
+  "label": "Please specify your sports playing level?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "gaming0",
+  "label": "Do you play Video Games",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "gaming1",
+  "label": "What are your favourite video game genres?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "gaming2",
+  "label": "In a typical week, how many hours do you spend playing video games?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "gaming3",
+  "label": "Do you use virtual reality headset for Gaming Experience?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "gaming7",
+  "label": "Which of the following gaming platforms do you own? Please select all that apply.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "gaming10",
+  "label": "Are you a member of Xbox LIVE?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "gaming26",
+  "label": "Which gaming websites do you visit on a regular basis? Please select all that apply.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "gaming27",
+  "label": "Which gaming magazines do you read? Please select all that apply.",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "mr1",
+  "label": "Are you a webcam user?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "mr2",
+  "label": "Would you be willing to participate in webcam require survey ?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "mr3",
+  "label": "Would you be willing to participate in Facial coding surveys?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "mr4",
+  "label": "Would you be willing to participate in App installing surveys?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "mr5",
+  "label": "Would you be agree to install cookies ?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "havechild",
+  "label": "Do you have children under age of 18?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "children",
+  "label": "How many children do you have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "child_age",
+  "label": "what are the age groups of your children? (select all that apply)",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "vr-platform",
+  "label": "Which VR platform/device do you use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "air-travel-count",
+  "label": "Approximately how many flights have you taken in the last 12 months?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "petcount",
+  "label": "How many pets do you currently own?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o-teen",
+  "key": "pets-animal-care2",
+  "label": "How many pets do you own?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "t2o",
+  "key": "firstname",
+  "label": "First Name",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "lastname",
+  "label": "Last Name",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "mail",
+  "label": "Email",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "alternate-email",
+  "label": "Alternate E-Mail",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "phone",
+  "label": "Phone",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "alternate-phone",
+  "label": "Alternate Phone Number",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "ethnicity",
+  "label": "Ethnicity?",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "religion",
+  "label": "Which religion do you identify with?",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "orgwebsite",
+  "label": "Organisation website",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "orglinkedin",
+  "label": "Organization LinkedIn URL",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "org-zipcode",
+  "label": "Organization Zip Code",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "orglocation",
+  "label": "Where is your Organisation Located",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "ed_stream",
+  "label": "Which area of study you intent to/ persuing / completed your education?",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "parenting17",
+  "label": "Would you be willing to participate in market research about parenting, children, or family products?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "parenting38",
+  "label": "Which types of Parenting & Family research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "parenting39",
+  "label": "Would you be willing to test a new product intended for your child?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "parenting40",
+  "label": "Would you be willing to participate in a parent-child research activity?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "parenting41",
+  "label": "Would you be willing to participate in a parenting diary study for 1–4 weeks?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "parenting42",
+  "label": "Would you be willing to participate in a parenting/family focus group or interview?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "parenting43",
+  "label": "Would you be willing to provide feedback about products used by your child?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "parenting44",
+  "label": "Would you be willing to provide photographs/videos for an appropriate research study involving a product or activity?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "fin_property_type",
+  "label": "Residential Status?",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "food10",
+  "label": "Which Brand of Beverages you like the most?",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "food14",
+  "label": "Frequency of alcohol consumption",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "food15",
+  "label": "Frequency of beer consumption",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "food18",
+  "label": "Cigarettes / day",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "disabled_visual",
+  "label": "Please select your Visual Disabilities?",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "disabled_mobility",
+  "label": "Please select your Mobility Disabilities",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "disabled_neurological",
+  "label": "Neurological Disabilities",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "disabled_intellectual",
+  "label": "Intellectual Disabilities",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "disabled_development",
+  "label": "Developmental Disabilities",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "disabled_speech",
+  "label": "Speech and Language Disabilities",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "disabled_mental",
+  "label": "Mental Health Disabilities",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "disabled_cognitive",
+  "label": "Cognitive Disabilities",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "disabled_sensory",
+  "label": "Sensory Processing Disabilities",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "disabled_other",
+  "label": "Other Disabilities",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "sports31",
+  "label": "Have you attended any sports event in last 12 months?",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "mr1",
+  "label": "Are you a webcam user?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "mr2",
+  "label": "Would you be willing to participate in webcam require survey ?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "mr3",
+  "label": "Would you be willing to participate in Facial coding surveys?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "mr4",
+  "label": "Would you be willing to participate in App installing surveys?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "mr5",
+  "label": "Would you be agree to install cookies ?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "beverages8",
+  "label": "Would you be willing to try a new beverage product as part of a market research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "beverages9",
+  "label": "Would you be willing to participate in a beverage taste test?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "beverages10",
+  "label": "Would you be willing to receive a beverage product at home for evaluation?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "restaurants-food-delivery9",
+  "label": "Which types of restaurant & food research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "consumer-electronics15",
+  "label": "Would you be willing to participate in consumer electronics research?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "consumer-electronics17",
+  "label": "Would you be willing to test a consumer electronics product at home?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "consumer-electronics18",
+  "label": "Would you be willing to participate in a product demonstration or usability test?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "technology-digital-services14",
+  "label": "Would you be willing to participate in research about technology and digital services?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "technology-digital-services16",
+  "label": "Would you be willing to test a new website or mobile application?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "technology-digital-services17",
+  "label": "Would you be willing to participate in a live online interview or focus group?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "automotive-mobility11",
+  "label": "Which EV brand do you currently own/use or willing to purchase?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "automotive-mobility17",
+  "label": "Would you be willing to participate in automotive or mobility research?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "automotive-mobility19",
+  "label": "Would you be willing to participate in a vehicle test drive as part of market research?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "automotive-mobility20",
+  "label": "Would you be willing to participate in an automotive focus group or interview?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "travel-tourism18",
+  "label": "Would you be willing to participate in travel and tourism research?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "travel-tourism20",
+  "label": "Would you be willing to participate in a travel-related research study involving a hotel, airline, destination, or travel service?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "entertainment-media34",
+  "label": "Which types of entertainment/media research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "entertainment-media35",
+  "label": "Would you be willing to watch and evaluate a new advertisement or entertainment concept as part of a research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "entertainment-media36",
+  "label": "Would you be willing to participate in a focus group or online discussion about entertainment/media?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "gaming-esports34",
+  "label": "Which gaming research activities would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "gaming-esports35",
+  "label": "Would you be willing to download and test a new game as part of a research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "gaming-esports36",
+  "label": "Would you be willing to play a game for a specified period and provide feedback?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "gaming-esports37",
+  "label": "Would you be willing to test unreleased or beta gaming products?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "gaming-esports38",
+  "label": "Would you be willing to participate in an online gaming community for several days or weeks?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "sports-physical-fitness31",
+  "label": "Which types of sports/fitness research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "sports-physical-fitness32",
+  "label": "Would you be willing to test a new sports or fitness product and provide feedback?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "sports-physical-fitness33",
+  "label": "Would you be willing to wear or use a fitness device for a specified period as part of a research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "sports-physical-fitness34",
+  "label": "Would you be willing to participate in a fitness app or wearable usability study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "sports-physical-fitness35",
+  "label": "Would you be willing to participate in a sports/fitness focus group or interview?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "health-wellness33",
+  "label": "Which types of Health & Wellness research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "health-wellness34",
+  "label": "Would you be willing to test a new health or wellness product and provide feedback?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "health-wellness35",
+  "label": "Would you be willing to use a health/wellness app for a specified period as part of a research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "health-wellness36",
+  "label": "Would you be willing to use a fitness or health wearable for a research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "health-wellness37",
+  "label": "Would you be willing to participate in an online health and wellness community for several days or weeks?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "health-wellness38",
+  "label": "Would you be willing to participate in a health/wellness focus group or interview?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "beauty-personal-care28",
+  "label": "Which types of Beauty & Personal Care research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "beauty-personal-care29",
+  "label": "Would you be willing to test an unreleased beauty or personal care product?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "beauty-personal-care30",
+  "label": "Would you be willing to use a beauty product for 1–4 weeks and provide feedback?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "beauty-personal-care31",
+  "label": "Would you be willing to participate in a beauty product diary study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "beauty-personal-care32",
+  "label": "Would you be willing to participate in a beauty/personal care focus group or interview?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "beauty-personal-care33",
+  "label": "Would you be willing to provide photographs/videos as part of a beauty product research study, where appropriate?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "fashion-apparel17",
+  "label": "Which types of Fashion & Apparel research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "fashion-apparel18",
+  "label": "Would you be willing to test an unreleased clothing or fashion product?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "fashion-apparel19",
+  "label": "Would you be willing to wear a fashion product for a specified period and provide feedback?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "fashion-apparel20",
+  "label": "Would you be willing to participate in a fashion diary study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "fashion-apparel21",
+  "label": "Would you be willing to participate in a fashion focus group or interview?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "fashion-apparel22",
+  "label": "Would you be willing to participate in a virtual try-on or sizing study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "home-household21",
+  "label": "Which types of Home & Household research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "home-household22",
+  "label": "Would you be willing to test a new household product at home?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "home-household23",
+  "label": "Would you be willing to use a new appliance or household product for several weeks and provide feedback?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "home-household24",
+  "label": "Would you be willing to participate in an in-home product research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "home-household25",
+  "label": "Would you be willing to participate in a home improvement or DIY research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "home-household26",
+  "label": "Would you be willing to participate in a Home & Household focus group or interview?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "pets-animal-care21",
+  "label": "Which types of Pets & Animal Care research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "pets-animal-care22",
+  "label": "Would you be willing to test a new pet food or treat with your pet?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "pets-animal-care23",
+  "label": "Would you be willing to use a new pet product for several weeks and provide feedback?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "pets-animal-care24",
+  "label": "Would you be willing to participate in a pet product diary study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "pets-animal-care25",
+  "label": "Would you be willing to participate in a pet-related focus group or interview?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "pets-animal-care26",
+  "label": "Would you be willing to provide photographs/videos of your pet as part of an appropriate research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "pets-animal-care27",
+  "label": "Would you be willing to visit a veterinary clinic, pet store, or research facility for a study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "banking-financial-services4",
+  "label": "Would you be willing to participate in a financial diary study for 1–4 weeks?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "banking-financial-services27",
+  "label": "Which types of Banking & Financial Services research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "banking-financial-services28",
+  "label": "Would you be willing to test a new banking or financial services app?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "banking-financial-services29",
+  "label": "Would you be willing to test a new financial product or service?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "banking-financial-services30",
+  "label": "Would you be willing to participate in a financial services focus group or interview?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "tobacco-nicotine-alcoholic15",
+  "label": "Which types of tobacco, nicotine or alcohol research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "tobacco-nicotine-alcoholic16",
+  "label": "Would you be willing to participate in an alcoholic beverage concept or packaging study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "tobacco-nicotine-alcoholic17",
+  "label": "Would you be willing to participate in a tobacco/nicotine consumer behavior study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "tobacco-nicotine-alcoholic18",
+  "label": "Would you be willing to participate in a product-use research study where legally permtted?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "tobacco-nicotine-alcoholic19",
+  "label": "Would you be willing to participate in a focus group or interview about your tobacco/nicotine or alcohol consumption habits?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "household-services22",
+  "label": "Which types of Household Services research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "household-services23",
+  "label": "Would you be willing to test a new household service?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "household-services24",
+  "label": "Would you be willing to test a household-service website or mobile app?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "household-services25",
+  "label": "Would you be willing to participate in an in-home household service research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "household-services26",
+  "label": "Would you be willing to participate in a focus group or interview about household services?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "content-creator-social-influence36",
+  "label": "Which types of creator research would you be willing to participate in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "content-creator-social-influence37",
+  "label": "Would you be willing to share screenshots of your social media analytics for research verification?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "content-creator-social-influence38",
+  "label": "Would you be willing to participate in a research study involving your social media followers/audience?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "content-creator-social-influence39",
+  "label": "Would you be willing to test new creator tools or social media features?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel1",
+  "label": "Have you ever participated in market research?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel2",
+  "label": "Which types of research have you participated in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel3",
+  "label": "Which research topics are you most interested in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel4",
+  "label": "Which product-testing activities would you consider?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel5",
+  "label": "Would you be willing to test a new service?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel6",
+  "label": "Would you be willing to test a website or mobile application?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel7",
+  "label": "Would you be willing to participate in a live online focus group?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel8",
+  "label": "Would you be willing to participate in a one-to-one interview?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel9",
+  "label": "Would you be willing to participate in a research community lasting several days or weeks?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel10",
+  "label": "Would you be willing to maintain a research diary?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel11",
+  "label": "Would you be comfortable participating in a video-based research session?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel12",
+  "label": "Would you be comfortable appearing on camera during a research session?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel13",
+  "label": "Would you be willing to share photos or videos as part of a research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel14",
+  "label": "Which device do you prefer for completing surveys?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel15",
+  "label": "What type of research incentive do you prefer?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "research-panel16",
+  "label": "Would you be willing to be contacted for a follow-up research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "workemail",
+  "label": "Work Email",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "phone1",
+  "label": "Alternate Number",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "age",
+  "label": "Age",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "company-address",
+  "label": "Organization Address",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "welcome-note",
+  "label": "Welcome Note",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "survey-participation-history",
+  "label": "Have you ever participated in a market research survey?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "survey-participation-frequency",
+  "label": "How often do you participate in surveys",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "survey-participation-category",
+  "label": "What type of surveys have you participated in, before?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "other-survey-panel",
+  "label": "Are you currently registered with any other online research panels?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "survey-mode",
+  "label": "How do you prefer to participate in Survey?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "survey-participation-time-duration",
+  "label": "How much time are you comfortable spending on a survey",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "survey-participation-motivation",
+  "label": "What motivates you to participate in surveys",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "video-survey-participation-consent",
+  "label": "Are you comfortable participating in online video interviews or discussions (via Zoom, Teams etc.)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "survey-participation-timeslot",
+  "label": "What is your preferred time of day to participate in Survey",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "physically-challendged",
+  "label": "Do you fall in any physically challenged category?",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "air-travel-count",
+  "label": "Approximately how many flights have you taken in the last 12 months?",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "payment-method",
+  "label": "How do you like to receive payments",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "payment-method-upi",
+  "label": "Your Virtual Payment Address (UPI ID)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "payment-method-amazon",
+  "label": "Your Amazon ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "payment-method-paypal",
+  "label": "Your Paypal ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "payment-method-bank-name",
+  "label": "Your Bank Name",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "payment-method-bank-ifsc",
+  "label": "IFSC Code / Swift Code / IBAN",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "payment-method-bank-account",
+  "label": "Your Bank Account Number",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "t2o",
+  "key": "social-media-whatsapp",
+  "label": "Whatsapp",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "social-media-instagram",
+  "label": "Instagram ID",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "social-media-facebook",
+  "label": "Facebook ID",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "social-media-linkedin",
+  "label": "Linkedin ID",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "social-media-youtube",
+  "label": "Youtube ID",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "t2o",
+  "key": "social-media-x",
+  "label": "X (Twitter) ID",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d06",
+  "label": "How do you describe yourself?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d04",
+  "label": "What kind of place is it?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d07",
+  "label": "How long have you lived in this country?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d05",
+  "label": "Which language would you like your surveys in?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d08",
+  "label": "What stage of education are you at?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d09",
+  "label": "Which best describes how you study?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e001",
+  "label": "What kind of school do you go to?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e002",
+  "label": "Which grade or year are you in?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e01",
+  "label": "Which subjects do you like most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e004",
+  "label": "Do you have extra tuition or coaching outside school?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e02",
+  "label": "How do you prefer to learn something new?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e03",
+  "label": "What do you actually use to learn?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e006",
+  "label": "How often do you learn online?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e04",
+  "label": "How often do you use digital tools for schoolwork?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e05",
+  "label": "Which device do you use most for schoolwork?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e09",
+  "label": "Which learning apps or services do you use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e06",
+  "label": "What would you like to learn more about?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e007",
+  "label": "Which activities do you do outside lessons?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e07",
+  "label": "How often do you do clubs, classes or activities outside school?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e008",
+  "label": "What would you like to do after school?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "e009",
+  "label": "How do you usually get to school?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h01",
+  "label": "Who do you usually live with?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h02",
+  "label": "How many people live there, counting you?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h03",
+  "label": "How many brothers and sisters do you have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h04",
+  "label": "How many other children aged 0–12 live in your home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h05",
+  "label": "How many other teenagers aged 13–17 live in your home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h002",
+  "label": "How many children under 18 live in your home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h003",
+  "label": "Which age groups live in your home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h005",
+  "label": "What kind of home do you live in?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h006",
+  "label": "Which pets live in your home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h007",
+  "label": "What do you have at home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "g006",
+  "label": "Which language is spoken most at home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h06",
+  "label": "Who decides on technology bought for your home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h07",
+  "label": "Who chooses the food and snacks bought for your home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "h10",
+  "label": "Which household purchases do you get a say in?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "s001",
+  "label": "What is your parent or guardian’s work situation?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "s002",
+  "label": "What is their highest education?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "s003",
+  "label": "What is the yearly household income?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "s004",
+  "label": "How many adults in your home earn an income?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "s005",
+  "label": "Which of these does your household have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "t01",
+  "label": "Which devices do you personally use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d002",
+  "label": "Do you have your own smartphone?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "t13",
+  "label": "Which operating system do you use most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d004",
+  "label": "Which brand is your phone?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d005",
+  "label": "Which device do you use most to go online?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d006",
+  "label": "How often do you use a computer?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d007",
+  "label": "Which wearables do you use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d008",
+  "label": "How often do you use headphones?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "d009",
+  "label": "Do you share devices with your family?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "x06",
+  "label": "Which smart devices do you use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "t10",
+  "label": "Could you comfortably do an online survey on your main device?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "t11",
+  "label": "Could you use a webcam if a study needed one?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "t12",
+  "label": "Could you use headphones for an online interview?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "t02",
+  "label": "How often do you go online?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i001",
+  "label": "How much time a day do you spend online for yourself (not school)?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i002",
+  "label": "What do you do online?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "t05",
+  "label": "Where do you usually get online?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "t06",
+  "label": "Which connection do you use most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i004",
+  "label": "Which browser do you use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i005",
+  "label": "How often do you watch online videos?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i006",
+  "label": "How often do you create digital content (videos, art, music, posts)?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sm01",
+  "label": "Which social platforms do you use regularly?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sm02",
+  "label": "Which one do you use the most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sm002",
+  "label": "How often do you use social media?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sm03",
+  "label": "Roughly how long do you spend on social media a day?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sm04",
+  "label": "What do you mostly use it for?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sm003",
+  "label": "Which formats do you like most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sm004",
+  "label": "Which kinds of content are you into?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sm07",
+  "label": "How often do you post something?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sm08",
+  "label": "What do you usually post?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sm06",
+  "label": "Is any of your profile public?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sm006",
+  "label": "Do you discover products through social media?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sm007",
+  "label": "Which kinds of creators do you follow?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ge05",
+  "label": "Do you follow gaming or entertainment creators?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "g01",
+  "label": "Do you play games?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "g02",
+  "label": "What do you play on?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ge01",
+  "label": "How often do you play?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ge02",
+  "label": "What kind of gaming do you prefer?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "g05",
+  "label": "Which genres do you enjoy?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "gm005",
+  "label": "Which of these games do you play?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "gm006",
+  "label": "Do you prefer playing alone or with others?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ge03",
+  "label": "Do you watch gaming content online?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "gm008",
+  "label": "Do you watch esports?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "gm009",
+  "label": "Do you take part in gaming competitions?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "gm010",
+  "label": "Do your parents buy games or gaming products for you?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ge06",
+  "label": "Which feature would you most want in a gaming or entertainment app?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "en001",
+  "label": "Which streaming services do you use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ge04",
+  "label": "What do you watch most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "g10",
+  "label": "Which formats do you get through most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "en003",
+  "label": "Which genres do you like?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "en004",
+  "label": "How often do you go to the cinema?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "en005",
+  "label": "Which device do you watch on most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "en006",
+  "label": "Which languages do you watch shows in?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "en007",
+  "label": "How do you find new shows?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "g14",
+  "label": "Do you go to entertainment events?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "g15",
+  "label": "Which subscriptions does your household have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "mu001",
+  "label": "How often do you listen to music?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "g12",
+  "label": "Which music do you like?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "g13",
+  "label": "How do you usually listen to music?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "mu003",
+  "label": "Which music services do you use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "mu004",
+  "label": "Do you play an instrument?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "mu005",
+  "label": "Do you listen to podcasts?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "mu006",
+  "label": "Do you go to music events with your parents or guardians?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sp001",
+  "label": "Do you take part in sports?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sp01",
+  "label": "How often do you do sport or get active?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sp02",
+  "label": "Which sports do you play?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "l16",
+  "label": "Which kinds of activity do you enjoy?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sp003",
+  "label": "Where do you usually do sport?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sp04",
+  "label": "Which sport do you follow most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sp006",
+  "label": "Do you take part in organised competitions?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sp007",
+  "label": "Which sports products do you use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sp05",
+  "label": "How often do you watch sport online?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sp09",
+  "label": "Do you follow athletes, teams or hobby creators online?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sp06",
+  "label": "Do you have hobbies outside school?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sp07",
+  "label": "Which hobbies do you enjoy most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "hb002",
+  "label": "Do you prefer indoor or outdoor activities?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "hb003",
+  "label": "How do you like to spend free time?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "l17",
+  "label": "Which creative things are you into?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "l19",
+  "label": "Which of these do you enjoy in your free time?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "hb005",
+  "label": "How interested are you in science and technology?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "hb006",
+  "label": "Do you take part in community activities?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fb02",
+  "label": "Which kind of food do you like most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fb01",
+  "label": "Where do you usually get your food?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fb06",
+  "label": "Which snacks do you go for?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fb10",
+  "label": "Which snack flavours do you prefer?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fb07",
+  "label": "Which drinks do you have most often?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fb08",
+  "label": "How often do you have soft drinks?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fb09",
+  "label": "How often do you have energy drinks?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fd004",
+  "label": "How often do you eat at restaurants?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fb03",
+  "label": "How often do you order food online?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fb04",
+  "label": "Which delivery app gets used most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fd006",
+  "label": "Who chooses your snacks?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fd007",
+  "label": "What matters most when choosing food?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fd008",
+  "label": "Do you enjoy trying new foods?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fb05",
+  "label": "What makes you try a new food brand?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fb11",
+  "label": "Do you have any food preferences or restrictions we should know about for product tests?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fa001",
+  "label": "How interested are you in fashion?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "l09",
+  "label": "Which clothing styles are you into?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "l12",
+  "label": "Which footwear do you prefer?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fa004",
+  "label": "Who chooses your clothes?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fl02",
+  "label": "Where do you shop for it?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fa006",
+  "label": "What matters most when choosing clothes?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fl01",
+  "label": "How often do you shop for fashion?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fl03",
+  "label": "What do you buy most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fl05",
+  "label": "Does social media shape what you wear?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fl06",
+  "label": "Have you bought something after seeing it on social media?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fl07",
+  "label": "Which platform shapes your style most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fl09",
+  "label": "Who has the most influence on what you wear?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "pc001",
+  "label": "Which of these do you use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "l13",
+  "label": "Which personal care are you interested in?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "pc002",
+  "label": "Who chooses your personal care products?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "pc003",
+  "label": "What matters most when choosing them?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "pc004",
+  "label": "Do you have favourite brands?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "pc005",
+  "label": "Do you like trying new products?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sh001",
+  "label": "Do you help choose the things you get?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sh01",
+  "label": "How often do you go shopping?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sh04",
+  "label": "What do you shop for most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sh02",
+  "label": "Where do you shop most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sh03",
+  "label": "Which device do you shop on?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sh07",
+  "label": "Which shopping platform do you use most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sh004",
+  "label": "What matters most when choosing?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sh005",
+  "label": "Do you compare products before asking your parents?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sh006",
+  "label": "Branded or non-branded?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sh007",
+  "label": "How often do you go to a mall?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sh05",
+  "label": "Who usually pays?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "sh06",
+  "label": "How much say do you get over what you buy?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "hp001_snacks",
+  "label": "How involved are you in choosing snacks?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "hp001_entertainment",
+  "label": "How involved are you in choosing family entertainment?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "hp001_devices",
+  "label": "How involved are you in choosing devices?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "hp001_games",
+  "label": "How involved are you in choosing games?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "hp001_clothing",
+  "label": "How involved are you in choosing clothing?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "hp001_restaurants",
+  "label": "How involved are you in choosing restaurants?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "hp001_holidays",
+  "label": "How involved are you in choosing holidays?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "hp001_streaming",
+  "label": "How involved are you in choosing streaming subscriptions?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fm001",
+  "label": "Do you get pocket money?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fm002",
+  "label": "How often?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fm003",
+  "label": "About how much a month?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fm004",
+  "label": "What do you spend it on?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fm005",
+  "label": "Do you save some of it?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fm006",
+  "label": "Where did you learn about budgeting?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "fm007",
+  "label": "How do you pay for things?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "x08",
+  "label": "Which kinds of app do you use most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "x01",
+  "label": "Which technology do you use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ai001",
+  "label": "Have you heard of AI?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ai002",
+  "label": "Have you used AI tools?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "x04",
+  "label": "What have you used AI tools for?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ai004",
+  "label": "Which AI tools have you used?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ta03",
+  "label": "How often do you use AI tools like ChatGPT or Gemini?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ai006",
+  "label": "Are you interested in coding?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ai007",
+  "label": "Have you used VR?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ta04",
+  "label": "Which new technology interests you most?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ca001",
+  "label": "Which careers interest you?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ca002",
+  "label": "Are you interested in starting your own business one day?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ca003",
+  "label": "Would you consider studying abroad?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ca004",
+  "label": "Which skills would you like to learn?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ca005",
+  "label": "What influences your career ideas?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ca006",
+  "label": "What kind of work would you like?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ev001",
+  "label": "How interested are you in the environment?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ev002",
+  "label": "Which of these do you do?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ev003",
+  "label": "Does your school run environmental activities?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ev004",
+  "label": "Do you think about the environment when choosing products?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ev005",
+  "label": "Which environmental topics interest you?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "tr001",
+  "label": "How often does your family go on holiday?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "tr002",
+  "label": "Which holidays do you like?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "tr003",
+  "label": "How do you travel on holiday?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "tr004",
+  "label": "Do you help choose where to go?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "tr005",
+  "label": "Have you travelled abroad with your family?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "rl001",
+  "label": "How often do you read outside school?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "rl002",
+  "label": "What do you read?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "rl003",
+  "label": "Which genres do you read?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "rl004",
+  "label": "How often do you use learning apps?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "rl005",
+  "label": "Do you take online courses?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "rl006",
+  "label": "Are you learning another language?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "lg001",
+  "label": "Which languages do you understand?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "lg002",
+  "label": "Which languages can you read comfortably?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "lg004",
+  "label": "How comfortable are you answering surveys in English?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "t006",
+  "label": "Would you like to take part in research?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r01",
+  "label": "Which kinds of research would you be comfortable with?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "a19",
+  "label": "Which topics would you like to be invited to?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r02",
+  "label": "How long should a survey be, ideally?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r04",
+  "label": "Which days usually work?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r05",
+  "label": "What time of day works best?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r08",
+  "label": "Would you test a digital product — an app or a website?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r07",
+  "label": "Would you join an online group discussion with other teens?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "rp007",
+  "label": "Would you take part in follow-up research?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "rp008",
+  "label": "Should invitations come through your parent or guardian?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r09",
+  "label": "Would you test a physical product sent to your home?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r10",
+  "label": "Would you take part in a study that records audio?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r11",
+  "label": "Would you take part in a study that records video?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r15",
+  "label": "Are you happy to answer a few screening questions before a study?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r03",
+  "label": "How often would you like invitations?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r06",
+  "label": "Which language would you want an interview in?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r12",
+  "label": "Would you like invitations for brand-new research topics?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r13",
+  "label": "How would you like research invitations to reach you?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "r14",
+  "label": "Would you like your parent or guardian to look at invitations before you decide?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ac001",
+  "label": "Which of these would make surveys easier for you?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ac002",
+  "label": "Which survey format do you prefer?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ac003",
+  "label": "Do you prefer shorter surveys?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "ac004",
+  "label": "Would you like to be able to take breaks?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "a20",
+  "label": "How often should we ask you to refresh your profile?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "a21",
+  "label": "Is there anything you wish we would ask teenagers about?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i01",
+  "label": "Would you like to hear about rewards for studies you complete?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i02",
+  "label": "Which kinds of reward would you prefer?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i03",
+  "label": "Who should look after or receive your rewards?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i04",
+  "label": "Which currency would you prefer?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i05",
+  "label": "Have you gone through the reward terms with your parent or guardian, where that is needed?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i06",
+  "label": "Do you understand the published rules for completing a study and being eligible?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i07",
+  "label": "Would you like a reminder if a reward is late?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i08",
+  "label": "Have you received a reward through this panel before?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr-teen",
+  "key": "i09",
+  "label": "Which reward information is most useful to you?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mfr",
+  "key": "middlename",
+  "label": "Middle name (optional)",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mfr",
+  "key": "nationality",
+  "label": "What is your nationality / citizenship?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "residence-years",
+  "label": "How long have you lived in your current country of residence?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "address-line1",
+  "label": "Home street address - house number and street (optional)",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mfr",
+  "key": "preferred-language",
+  "label": "In which language do you prefer to take surveys?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "languages-spoken",
+  "label": "Which languages do you speak fluently? (select all that apply)",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "household-size",
+  "label": "Including yourself, how many people live in your household?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "household-children-count",
+  "label": "How many children under 18 live in your household?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "household-earners",
+  "label": "How many people in your household earn an income (including you)?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "household-decision",
+  "label": "Who makes most of the purchase decisions in your household?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "housing-tenure",
+  "label": "Do you own or rent your home?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "income-currency",
+  "label": "In which currency do you receive your income?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "income-period",
+  "label": "Do you usually think about your income per year or per month?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "company-name",
+  "label": "What is the name of the company or organisation you work for? (optional)",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mfr",
+  "key": "job-seniority",
+  "label": "Which best describes your seniority level at work?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "job-department",
+  "label": "Which department or function do you mainly work in?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "years-experience",
+  "label": "In total, how many years have you worked?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "b2b-decision",
+  "label": "What is your role in purchase decisions at work? (select all that apply)",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "grad-year",
+  "label": "In which year did you complete (or expect to complete) your highest qualification?",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mfr",
+  "key": "devices-owned",
+  "label": "Which of these devices do you personally use? (select all that apply)",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "smartphone-os",
+  "label": "Which smartphone operating system do you use?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "internet-access",
+  "label": "How do you mainly access the internet at home?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "interests",
+  "label": "Which of these topics interest you most? (select all that apply)",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "survey-accessibility",
+  "label": "Do you use any of these when taking surveys? (optional - select all that apply)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mfr",
+  "key": "preferred-name",
+  "label": "What would you like us to call you? (nickname - optional)",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mfr",
+  "key": "mother-tongue",
+  "label": "What is your mother tongue (first language)?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "work-mode",
+  "label": "Where do you mainly work or study?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "commute-mode",
+  "label": "How do you usually travel to work or study?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "dietary-preference",
+  "label": "Which best describes your diet?",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "shopping-channels",
+  "label": "Where do you shop most often? (select all that apply)",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mfr",
+  "key": "passion-text",
+  "label": "In a few words, what is a hobby or passion you love? (optional)",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mfr",
+  "key": "favourite-brands",
+  "label": "Name up to three brands you love (optional)",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "fullname",
+  "label": "Full Name",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "gender",
+  "label": "Gender",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "dob",
+  "label": "Date of Birth",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "mail",
+  "label": "E-Mail",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "country",
+  "label": "Country",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "state",
+  "label": "State",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "city",
+  "label": "City",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "zipcode",
+  "label": "Zipcode",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "ethnicity",
+  "label": "Ethnicity",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "rural",
+  "label": "What type of area do you currently live in",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "personal-income",
+  "label": "Approximate Annual Personal Income (before tax)",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "household-income",
+  "label": "Approximate Total Family Income (before tax)",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "relationship-status",
+  "label": "Marital Status",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "children",
+  "label": "Number of children below 18 in household",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "website",
+  "label": "Your Website",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "education",
+  "label": "Highest Level of Education",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "education-diploma",
+  "label": "Diploma",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "education-associate-degree",
+  "label": "Associate Degree",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "education-ug",
+  "label": "Under Graduate",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "education-pg",
+  "label": "Post Graduation",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "education-doctorate",
+  "label": "What is your doctoral qualification",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "diet-plan",
+  "label": "Do you follow any specific diet or eating plan?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "have-food-allergy",
+  "label": "Do you have any food allergies or intolerances?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "hot-drinks",
+  "label": "Which of the following hot drinks do you regularly consume?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "cold-drinks",
+  "label": "Which cold drinks do you regularly consume?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "do-exercise",
+  "label": "Do you currently engage in any physical exercise or fitness routine?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "exercises",
+  "label": "What type of exercise do you usually do?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "do-sport-participation",
+  "label": "Do you regularly participate in any sports or outdoor physical activities?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "sport-category",
+  "label": "Which type(s) of sports or activities do you play most often?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "sleep-duration",
+  "label": "How many hours of sleep do you get per night?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "diabetes-monitoring",
+  "label": "What method do you use to monitor your blood sugar?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "diabetes-research-consent",
+  "label": "Are you willing to participate in diabetes-related research studies or surveys?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "hypertension-research-consent",
+  "label": "Are you willing to participate in surveys about blood pressure and related lifestyle habits?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "comorbidities",
+  "label": "Do you have any of the following comorbidities?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "cholesterol-treatment",
+  "label": "Are you currently managing your cholesterol through any of the following?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "asthma-triggers",
+  "label": "Which triggers worsen your asthma?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "arthritis-severity",
+  "label": "How would you describe the severity of your arthritis?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "arthritis-affected-joints",
+  "label": "Which joints are most affected?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "depression-severity",
+  "label": "How would you describe the severity of your condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "depression-symptom",
+  "label": "Which symptoms do you most frequently experience?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "depression-treatment",
+  "label": "Are you currently under treatment for depression/anxiety?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "depression-treatment-category",
+  "label": "What type of treatment are you receiving?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "bmi",
+  "label": "Current BMI (if known)",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "obesity-severity",
+  "label": "How would you describe the severity of your obesity?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "obesity-mesures",
+  "label": "Are you currently taking any measures to manage your weight?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "obesity-treatment-category",
+  "label": "What type of treatment or management are you using?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "cancer-experience",
+  "label": "Have you experienced a recurrence of cancer?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "cancer-treatment-status",
+  "label": "Are you currently undergoing treatment for cancer?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "cancer-treatment-category",
+  "label": "What type of treatment are you receiving or have received?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "thiroid-severity",
+  "label": "How would you describe the severity of your condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "thiroid-treatment-status",
+  "label": "Are you currently under treatment for your thyroid disorder?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "thiroid-treatment-category",
+  "label": "What type of treatment are you receiving?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "anidra-category",
+  "label": "Which type Sleep Apnea you are suffering ?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "anidra-age",
+  "label": "How long have you had Sleep Apnea?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "anidra-severity",
+  "label": "How severe is your Condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "anidra-treatment-status",
+  "label": "Are you currently undergoing treatment for Sleep Apnea?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "anidra-treatment-category",
+  "label": "What type of treatment are you using?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "skin-condition",
+  "label": "What type of skin condition do you have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "skin-condition-age",
+  "label": "How long have you had this skin condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "skin-condition-severity",
+  "label": "How severe is your skin condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "skin-condition-treatment",
+  "label": "Are you currently under treatment for your skin condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "skin-condition-treatment-category",
+  "label": "What type of treatment are you using?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "stomach-condition",
+  "label": "What type of condition do you have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "stomach-condition-severity",
+  "label": "How severe is your condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "stomach-condition-treatment",
+  "label": "Are you currently receiving treatment for your condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "stomach-condition-treatment-category",
+  "label": "What type of treatment are you using?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "neuro-condition",
+  "label": "What type of condition do you have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "neuro-sevirity",
+  "label": "How severe is your condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "neuro-treatment-status",
+  "label": "Are you currently receiving treatment for your neurologic condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "neuro-treatment-category",
+  "label": "What type of treatment are you using?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "vision-condition",
+  "label": "Which type of impairment do you have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "vision-condition-age",
+  "label": "How long have you had this impairment?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "vision-condition-sevirity",
+  "label": "How severe is your impairment?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "vision-condition-treatment",
+  "label": "Are you currently using any treatment or aids for your impairment?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "vision-condition-treatment-category",
+  "label": "What type Vision / Hearing Impairments you have ?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "lense-type",
+  "label": "What type of contact lenses do you currently wear?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "lense-brand",
+  "label": "Which brand of contact lenses do you currently use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "hearing-device",
+  "label": "Which device do you use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "hearing-device-brand",
+  "label": "Which brand of hearing aid or cochlear implant do you currently use?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "blood-condition",
+  "label": "What type of condition do you have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "blood-condition-sevirity",
+  "label": "How severe is your condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "blood-condition-treatment",
+  "label": "Are you currently receiving treatment for your condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "blood-condition-treatment-category",
+  "label": "What type of treatment are you using?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "dental-condition",
+  "label": "What type of dental condition do you have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "dental-condition-age",
+  "label": "How long have you had this condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "dental-condition-sevirity",
+  "label": "How severe is your condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "dental-condition-treatment",
+  "label": "Are you currently receiving treatment for your dental condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "dental-condition-treatment-category",
+  "label": "What type of treatment are you using?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "dental-condition-alignment",
+  "label": "Have you ever used tooth aligners?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "dental-condition-tooth-aligner-category",
+  "label": "Which type of tooth aligner do you currently use or have used?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "dental-condition-tooth-aligner-brand",
+  "label": "Which brand of tooth aligner do you currently use or have used?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "spine-condition",
+  "label": "Which type of disorder do you have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "spine-condition-sevirity",
+  "label": "How severe is your condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "spine-condition-treatment",
+  "label": "Are you currently receiving treatment for your condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "spine-condition-treatment-category",
+  "label": "What type of treatment are you using?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "sex-condition",
+  "label": "Which condition(s) do you have?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "sex-condition-sevirity",
+  "label": "How severe is your condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "sex-condition-treatment",
+  "label": "Are you currently receiving treatment for your condition?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "sex-condition-treatment-category",
+  "label": "What type of treatment are you using?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "hiv-test",
+  "label": "Have you ever been tested for HIV?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "hiv-test-result",
+  "label": "What was the result of your last HIV test? (Only if comfortable sharing)",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "doctor-visit-category",
+  "label": "Type of Doctor Visited Most Often",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "covid-vaccine",
+  "label": "Are you up to date with your vaccinations (e.g., flu, COVID-19, etc.)?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "employment-status",
+  "label": "Employment Status",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "employment-jobrole",
+  "label": "What is your jobrole or designation in your organization",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "organization-revenue",
+  "label": "What is overall annual revenue of your organization",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "survey-participation-history",
+  "label": "Have you ever participated in a market research survey?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "survey-participation-frequency",
+  "label": "How often do you participate in surveys",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "survey-participation-category",
+  "label": "What type of surveys have you participated in, before?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "other-survey-panel",
+  "label": "Are you currently registered with any other online research panels?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "survey-mode",
+  "label": "How do you prefer to participate in Survey?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "survey-participation-time-duration",
+  "label": "How much time are you comfortable spending on a survey",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "willingness-survey-participation",
+  "label": "Are you willing to participate in future market research studies",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "survey-type-interested-in",
+  "label": "What types of study would you be open to join",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "survey-participation-motivation",
+  "label": "What motivates you to participate in surveys",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "video-survey-participation-consent",
+  "label": "Are you comfortable participating in online video interviews or discussions (via Zoom, Teams etc.)",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "mode-of-payment",
+  "label": "What type of rewards do you prefer",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "survey-participation-timeslot",
+  "label": "What is your preferred time of day to participate in Survey",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "recontact-consent",
+  "label": "Do you agree to be re-contacted for future studies",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "use-devices",
+  "label": "Which of the following devices do you currently own and use regularly?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "social-media-x",
+  "label": "X(Twitter) ID",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "social-media-youtube",
+  "label": "Youtube ID",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "social-media-facebook",
+  "label": "Facebook ID",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "social-media-instagram",
+  "label": "Instagram ID",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "social-media-linkedin",
+  "label": "Linkedin ID",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "payment-method",
+  "label": "How do you like to receive payments",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "payment-method-bank-name",
+  "label": "Your Bank Name",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "payment-method-bank-ifsc",
+  "label": "IFSC Code / Swift Code / IBAN",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "payment-method-bank-account",
+  "label": "Your Bank Account Number",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "payment-method-upi",
+  "label": "Your Virtual Payment Address (UPI ID)",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "payment-method-paypal",
+  "label": "Your Paypal ID",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "payment-method-amazon",
+  "label": "Your Amazon ID",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "age",
+  "label": "Age",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "communication-methods",
+  "label": "How do you want to be notified for a new survey",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "phone",
+  "label": "Contact Number",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "languages",
+  "label": "Languages",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "jobrole",
+  "label": "Your current role in the organization",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "linkedin",
+  "label": "Company Linkedin Profile",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "social-media-whatsapp",
+  "label": "Whatsapp",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "employment-sector",
+  "label": "In which sector you are working at",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "employment-industry",
+  "label": "please select your industry",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "employment-department",
+  "label": "Department?",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mho-teen",
+  "key": "education-other",
+  "label": "Other",
+  "reason": "Teen panel — no targeted advertising to children"
+ },
+ {
+  "panel": "mhoh",
+  "key": "fullname",
+  "label": "Full Name",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "mail",
+  "label": "E-Mail",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "ethnicity",
+  "label": "Ethnicity",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "website",
+  "label": "Your Website",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "doc-education-others",
+  "label": "Please specify your qualification.",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "online-surveys",
+  "label": "Are you comfortable participating in online surveys?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "participating-research",
+  "label": "Do you prefer participating via online, telephone, or face-to-face research?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "research-participation",
+  "label": "How often are you willing to participate in research?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "survey-participation-timeslot",
+  "label": "What is your preferred time of day to participate in Survey",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "recontact-consent",
+  "label": "Do you agree to be re-contacted for future studies",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "focus-groups",
+  "label": "Would you participate in focus groups in addition to surveys",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "survey-participation-history",
+  "label": "Have you ever participated in a market research survey?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "survey-participation-frequency",
+  "label": "How often do you participate in surveys",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "survey-participation-category",
+  "label": "What type of surveys have you participated in, before?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "other-survey-panel",
+  "label": "Are you currently registered with any other online research panels?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "survey-mode",
+  "label": "How do you prefer to participate in Survey?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "survey-participation-time-duration",
+  "label": "How much time are you comfortable spending on a survey",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "willingness-survey-participation",
+  "label": "Are you willing to participate in future market research studies",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "survey-type-interested-in",
+  "label": "What types of study would you be open to join",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "share-consent",
+  "label": "Are you comfortable sharing your health related experiences for research purposes (confidentially)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "survey-participation-motivation",
+  "label": "What motivates you to participate in surveys",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "video-survey-participation-consent",
+  "label": "Are you comfortable participating in online video interviews or discussions (via Zoom, Teams etc.)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "video-platforms",
+  "label": "Which video platforms are you familiar with? (Select all that apply)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "video-based-research",
+  "label": "Are you open to participating in video-based research that may require",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "clinician",
+  "label": "Are you a Clinician?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "medical-certification-no",
+  "label": "Please provide your professional certification/license number",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "issueing-authority",
+  "label": "Issuing Authority / Council",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "year-of-issueing",
+  "label": "Year of Issuing",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "certification-no",
+  "label": "Please Upload your Certificate/License",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "social-media-x",
+  "label": "X(Twitter) ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "social-media-youtube",
+  "label": "Youtube ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "social-media-linkedin",
+  "label": "Linkedin ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "social-media-instagram",
+  "label": "Instagram ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "social-media-facebook",
+  "label": "Facebook ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "payment-method",
+  "label": "How do you like to receive payments",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "payment-method-bank-name",
+  "label": "Your Bank Name",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "payment-method-bank-ifsc",
+  "label": "IFSC Code / Swift Code / IBAN",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "payment-method-bank-account",
+  "label": "Your Bank Account Number",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "payment-method-upi",
+  "label": "Your Virtual Payment Address (UPI ID)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "payment-method-paypal",
+  "label": "Your Paypal ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "payment-method-amazon",
+  "label": "Your Amazon ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "phone",
+  "label": "Contact Number",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "practice-city",
+  "label": "What is your city/region of practice?",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "practice-locality",
+  "label": "Locality / Street Name",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "employer-address",
+  "label": "Employer Address (Building/Flat no.)",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "name-of-employer",
+  "label": "Name of Employer (Hospital or Clinic)",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "email-id",
+  "label": "Company Email ID",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "linkedin",
+  "label": "Company Linkedin Profile",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "state_of_practice",
+  "label": "State of Practice",
+  "reason": "No options in the export"
+ },
+ {
+  "panel": "mhoh",
+  "key": "city_of_practice",
+  "label": "City of Practice",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "specialty-area",
+  "label": "Specialty / Area of Practice",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "mode-of-payment",
+  "label": "What type of rewards do you prefer",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "jobrole",
+  "label": "Your current role in the organization",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "specialization",
+  "label": "Your area of expertise",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "year-of-expiry",
+  "label": "Year of Expiry",
+  "reason": "Answer type \"Number\" is not filterable"
+ },
+ {
+  "panel": "mhoh",
+  "key": "welcome-note",
+  "label": "Lorem Ipsum",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoh",
+  "key": "address type test",
+  "label": "Address Type Test",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "address-practice",
+  "label": "Your Practice Address",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "social-media-whatsapp",
+  "label": "Whatsapp",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "address-city",
+  "label": "Select City",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "phone-number",
+  "label": "Enter Phone Number",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "selected-country",
+  "label": "Your Selected Country",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "practice-country",
+  "label": "What is your country of Practice?",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoh",
+  "key": "video-platform-other",
+  "label": "Please specify your video platform",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "fullname",
+  "label": "Full Name",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhop",
+  "key": "mail",
+  "label": "E-Mail",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhop",
+  "key": "ethnicity",
+  "label": "Ethnicity",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "mhop",
+  "key": "website",
+  "label": "Your Website",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhop",
+  "key": "diabetes-research-consent",
+  "label": "Are you willing to participate in diabetes-related research studies or surveys?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "diabetes-docs-consent",
+  "label": "Are you willing to share medical documents (e.g., lab reports, prescriptions) for verification?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "hypertension-research-consent",
+  "label": "Are you willing to participate in surveys about blood pressure and related lifestyle habits?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "hypertension-docs-consent",
+  "label": "Are you comfortable sharing medical information for research purposes?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "bmi",
+  "label": "Current BMI (if known)",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhop",
+  "key": "hiv-treatment",
+  "label": "How often do you visit a healthcare provider for checkups or treatment?",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhop",
+  "key": "survey-participation-history",
+  "label": "Have you ever participated in a market research survey?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "survey-participation-frequency",
+  "label": "How often do you participate in surveys",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "survey-participation-category",
+  "label": "What type of surveys have you participated in, before?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "other-survey-panel",
+  "label": "Are you currently registered with any other online research panels?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "survey-mode",
+  "label": "How do you prefer to participate in Survey?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "survey-participation-time-duration",
+  "label": "How much time are you comfortable spending on a survey",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "willingness-survey-participation",
+  "label": "Are you willing to participate in future market research studies",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "survey-type-interested-in",
+  "label": "What types of study would you be open to join",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "share-consent",
+  "label": "Are you comfortable sharing your health related experiences for research purposes (confidentially)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "survey-participation-motivation",
+  "label": "What motivates you to participate in surveys",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "video-survey-participation-consent",
+  "label": "Are you comfortable participating in online video interviews or discussions (via Zoom, Teams etc.)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "mode-of-payment",
+  "label": "What type of rewards do you prefer",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "survey-participation-timeslot",
+  "label": "What is your preferred time of day to participate in Survey",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "recontact-consent",
+  "label": "Do you agree to be re-contacted for future studies",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "participate-market-research",
+  "label": "Have you ever participated in market research about healthcare or medical products?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "participated-in-clinical-trial",
+  "label": "Have you ever participated in a clinical trial or medical research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "participating-future-healthcare-market",
+  "label": "Would you be interested in participating in future healthcare market research studies?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "types-of-research-consider-participating",
+  "label": "Which types of research would you consider participating in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "spending-time-on-research",
+  "label": "How much time would you generally be willing to spend on a research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "healthcare-experiences",
+  "label": "Would you be willing to discuss your healthcare experiences with a trained researcher?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "document-verification",
+  "label": "Would you be willing to confirm your diagnosis if required for a specific research study?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "types-of-documentation",
+  "label": "Which type of documentation might you be able to provide?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "provide-photograph",
+  "label": "Would you be willing to provide a photograph or upload documentation for study verification where required?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "verification-call",
+  "label": "Would you be willing to complete a short verification call with a researcher?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "selected-health-condition",
+  "label": "Are you currently living with the health condition you have selected in your profile?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "receiving-treatment",
+  "label": "Are you currently receiving treatment, monitoring, or follow-up for this condition?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "received-treatment",
+  "label": "Have you received treatment for this condition within the last 12 months?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "contacted-for-research-opportunities",
+  "label": "Would you like to be contacted for research opportunities relevant to your health profile?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "types-of-studies",
+  "label": "What types of studies would you be most interested in?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "social-media-x",
+  "label": "X(Twitter) ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "social-media-youtube",
+  "label": "Youtube ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "social-media-facebook",
+  "label": "Facebook ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "social-media-instagram",
+  "label": "Instagram ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "social-media-linkedin",
+  "label": "Linkedin ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "payment-method",
+  "label": "How do you like to receive payments",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "payment-method-bank-name",
+  "label": "Your Bank Name",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "payment-method-bank-ifsc",
+  "label": "IFSC Code / Swift Code / IBAN",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "payment-method-bank-account",
+  "label": "Your Bank Account Number",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "payment-method-upi",
+  "label": "Your Virtual Payment Address (UPI ID)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "payment-method-paypal",
+  "label": "Your Paypal ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "payment-method-amazon",
+  "label": "Your Amazon ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "phone",
+  "label": "Contact Number",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhop",
+  "key": "jobrole",
+  "label": "Your current role in the organization",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhop",
+  "key": "linkedin",
+  "label": "Company Linkedin Profile",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhop",
+  "key": "social-media-whatsapp",
+  "label": "Whatsapp",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhop",
+  "key": "education-other",
+  "label": "Other",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhop",
+  "key": "patient-care-support",
+  "label": "Do you currently provide care or support to another person with a health condition or disability?",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "mhop",
+  "key": "research-invitations",
+  "label": "Which contact method would you prefer for research invitations?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhop",
+  "key": "receive-research-invitation",
+  "label": "How often would you prefer to receive research invitations?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "fullname",
+  "label": "Full Name",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "mail",
+  "label": "E-Mail",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "ethnicity",
+  "label": "Ethnicity",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "website",
+  "label": "Your Website",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-alcohol",
+  "label": "Do you currently consume alcohol?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-alcohol-category",
+  "label": "which types of alcoholic drinks do you usually consume? (Select all that apply)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-cold-drink",
+  "label": "Which cold drinks do you regularly consume? (Select all that apply)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-diet-plan",
+  "label": "Do you follow any specific diet or eating plan? (Select all that apply)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-exercise",
+  "label": "Do you currently engage in any physical exercise or fitness routine?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-exercise-category",
+  "label": "What type of exercise do you usually do? (Select all that apply)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-health-suppliment",
+  "label": "Do you consume any of the following for health or energy purposes? (Select all that apply)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-hot-drink",
+  "label": "Which of the following hot drinks do you regularly consume? (Select all that apply)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-sleep-duration",
+  "label": "How many hours of sleep do you get per night?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-smoke",
+  "label": "Do you currently smoke?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-sport-category",
+  "label": "Which types of sports or activities do you play most often? (Select all that apply)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-sport-participation",
+  "label": "Do you regularly participate in any sports or outdoor physical activities?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-tobacco-type",
+  "label": "What type of tobacco product do you use most often?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "paid-disability-support",
+  "label": "Do you currently provide paid support to people with disabilities?",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "primary-disability-groups-supported",
+  "label": "Which disability groups do you primarily support?",
+  "reason": "Protected characteristic — never used for ad targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "other-specify",
+  "label": "If Other Please Specify",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-jobrole",
+  "label": "Job Title",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "survey-participation-history",
+  "label": "Have you ever participated in a market research survey?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "survey-participation-frequency",
+  "label": "How often do you participate in surveys",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "survey-participation-category",
+  "label": "What type of surveys have you participated in, before?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "other-survey-panel",
+  "label": "Are you currently registered with any other online research panels?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "survey-mode",
+  "label": "How do you prefer to participate in Survey?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "survey-participation-time-duration",
+  "label": "How much time are you comfortable spending on a survey",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "willingness-survey-participation",
+  "label": "Are you willing to participate in future market research studies",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "survey-type-interested-in",
+  "label": "What types of study would you be open to join",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "share-consent",
+  "label": "Are you comfortable sharing your health related experiences for research purposes (confidentially)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "survey-participation-motivation",
+  "label": "What motivates you to participate in surveys",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "video-survey-participation-consent",
+  "label": "Are you comfortable participating in online video interviews or discussions (via Zoom, Teams etc.)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "mode-of-payment",
+  "label": "What type of rewards do you prefer",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "survey-participation-timeslot",
+  "label": "What is your preferred time of day to participate in Survey",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "recontact-consent",
+  "label": "Do you agree to be re-contacted for future studies",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "health-insurance-payment-involvement",
+  "label": "How involved are you in paying for your health insurance?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "cg-allergy-details",
+  "label": "If yes, please specify",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "use-fitness-mobile-app",
+  "label": "Do you use any mobile apps or wearable devices to track your health (e.g., Fitbit, Apple Health, MyFitnessPal)?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "use-devices",
+  "label": "Which of the following devices do you currently own and use regularly?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "health-management-app",
+  "label": "Which types of mobile apps to manage your health or condition?",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "health-service",
+  "label": "Which digital health services would you are using currently",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "social-media-x",
+  "label": "X(Twitter) ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "social-media-youtube",
+  "label": "Youtube ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "social-media-linkedin",
+  "label": "Linkedin ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "social-media-facebook",
+  "label": "Facebook ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "social-media-instagram",
+  "label": "Instagram ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "payment-method",
+  "label": "How do you like to receive payments",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "payment-method-bank-name",
+  "label": "Your Bank Name",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "payment-method-bank-ifsc",
+  "label": "IFSC Code / Swift Code / IBAN",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "payment-method-bank-account",
+  "label": "Your Bank Account Number",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "payment-method-upi",
+  "label": "Your Virtual Payment Address (UPI ID)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "payment-method-paypal",
+  "label": "Your Paypal ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "payment-method-amazon",
+  "label": "Your Amazon ID",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "phone",
+  "label": "Contact Number",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "jobrole",
+  "label": "Your current role in the organization",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "linkedin",
+  "label": "Company Linkedin Profile",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "social-media-whatsapp",
+  "label": "Whatsapp",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "video-platforms",
+  "label": "Which video platforms are you familiar with? (Select all that apply)",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "video-based-research",
+  "label": "Are you open to participating in video-based research that may require",
+  "reason": "Research participation, consent or account data — kept separate from marketing"
+ },
+ {
+  "panel": "mhoc",
+  "key": "education-other",
+  "label": "Other",
+  "reason": "Personal or free-text data — never used for targeting"
+ },
+ {
+  "panel": "mhoc",
+  "key": "highest-nursing-medical-qualification",
+  "label": "What is your highest nursing or medical qualification?",
+  "reason": "Personal or free-text data — never used for targeting"
+ }
+]

@@ -15,6 +15,7 @@ export function requireAuth(verify, resolveUser) {
     if (!h.startsWith('Bearer ')) return res.status(401).json({ error: 'auth_required' });
     try {
       const claims = await verify(h.slice(7));
+      req.claims = claims;
       req.user = await resolveUser(claims);
       if (!req.user) return res.status(403).json({ error: 'no_sampbuzz_access' });
       next();

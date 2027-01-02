@@ -6,3 +6,7 @@ dist/
 *.log
 .DS_Store
 coverage/
+*.rdb
+.dev-tokens.json
+backups/
+.last-good-deploy

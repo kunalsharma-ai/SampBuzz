@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api, ApiError, type Link as TLink, type LinkStats, type Org } from '../api';
 import { useApi } from '../hooks';
+import { InfoTip } from '../ui';
 
 const UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const;
 
@@ -27,7 +28,7 @@ export default function Links() {
 
   return (
     <>
-      <div className="ph"><div><h1>Link tracking</h1><p>First-party short links. Clicks from bots, link previewers and scanners are filtered; unique visitors use a daily-rotating hash, never raw IPs.</p></div></div>
+      <div className="ph"><div><h1>Link tracking<InfoTip k="Link tracking" /></h1><p>First-party short links. Clicks from bots, link previewers and scanners are filtered; unique visitors use a daily-rotating hash, never raw IPs.</p></div></div>
       <div className="grid g2">
         <div className="card">
           <h2>Create tracked link</h2>

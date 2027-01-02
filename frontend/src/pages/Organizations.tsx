@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api, ApiError, type Org } from '../api';
 import { useApi } from '../hooks';
+import { InfoTip } from '../ui';
 
 export default function Organizations() {
   const { data, error, reload } = useApi<Org[]>('/organizations');
@@ -15,7 +16,7 @@ export default function Organizations() {
   };
   return (
     <>
-      <div className="ph"><div><h1>Organizations</h1><p>Unlimited organizations — Frequent Research, panels, SAMP products and future brands.</p></div></div>
+      <div className="ph"><div><h1>Organizations<InfoTip k="Organizations" /></h1><p>Unlimited organizations — Frequent Research, panels, SAMP products and future brands.</p></div></div>
       <div className="grid g2">
         <div className="card scroll">{error && <div className="err">{error}</div>}
           {!data?.length ? <div className="empty">No organizations yet. Add Frequent Research, Turn2Opinion, MyHealthOpinions, MyFrequentRewards and Samplej.</div> :

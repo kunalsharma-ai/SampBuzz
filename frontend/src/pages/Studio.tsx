@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, uploadMedia, type CheckResult, type Media, type SocialAccount, type Website } from '../api';
 import { useApi } from '../hooks';
-import { Empty, OrgSelect, errText, useOrgs } from '../ui';
+import { Empty, OrgSelect, errText, useOrgs, InfoTip } from '../ui';
 
 const badge = { ready: 'b-ok', ready_with_warnings: 'b-warn', blocked: 'b-bad' } as const;
 const today = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
@@ -9,14 +9,14 @@ const today = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
 // One composer → per-account variants → compatibility → draft/approval/schedule.
 export default function Studio() {
   const orgs = useOrgs();
-  const [org, setOrg] = useState('');
+  const [org, setOrg] = useState(() => new URLSearchParams(location.search).get('org') || '');
   const accounts = useApi<SocialAccount[]>('/integrations/accounts');
   const websites = useApi<Website[]>('/websites');
   const media = useApi<{ items: Media[] }>(org ? `/media?organizationId=${org}&limit=60` : null);
   const [title, setTitle] = useState('');
-  const [caption, setCaption] = useState('');
+  const [caption, setCaption] = useState(() => new URLSearchParams(location.search).get('caption') || '');
   const [link, setLink] = useState('');
-  const [picked, setPicked] = useState<string[]>([]); // media ids
+  const [picked, setPicked] = useState<string[]>(() => { const m = new URLSearchParams(location.search).get('media'); return m ? [m] : []; }); // media ids (a design sent from the Design Editor arrives pre-attached)
   const [targets, setTargets] = useState<string[]>([]); // account/website ids
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [checks, setChecks] = useState<Record<string, CheckResult>>({});
@@ -70,7 +70,7 @@ export default function Studio() {
 
   return (
     <>
-      <div className="ph"><div><h1>Content Studio</h1><p>Create once, check every platform, then save, send for approval or schedule.</p></div><OrgSelect value={org} onChange={(v) => { setOrg(v); setTargets([]); setPicked([]); }} /></div>
+      <div className="ph"><div><h1>Content Studio<InfoTip k="Content Studio" /></h1><p>Create once, check every platform, then save, send for approval or schedule.</p></div><OrgSelect value={org} onChange={(v) => { setOrg(v); setTargets([]); setPicked([]); }} /></div>
       <div className="studio">
         <div className="card">
           <div className="field"><label>Creative</label><div className="thumbs">{(media.data?.items || []).slice(0, 18).map((m) => <button key={m._id} className={`thumb ${picked.includes(m._id) ? 'on' : ''}`} onClick={() => setPicked(picked.includes(m._id) ? picked.filter((x) => x !== m._id) : [...picked, m._id])} aria-pressed={picked.includes(m._id)} title={m.name}>{m.type === 'image' ? <img src={`/m/${m.storageKey}`} alt="" /> : m.format.toUpperCase()}</button>)}
