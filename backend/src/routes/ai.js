@@ -1,5 +1,5 @@
 // Optional AI tools for the Design Editor, running on open-source models on your own server
-// (docker compose --profile ai). No paid AI API is ever called. Every call checks that a super-workspace
+// (the separate ai stack: ai/compose.yml, reached over the ai-stack Docker network). No paid AI API is ever called. Every call checks that a super-workspace
 // admin switched AI on for the workspace; with AI off the editor stays fully usable (AI-free tools).
 //   Background removal → rembg (U²-Net)          AI_REMBG_URL      default http://ai-rembg:7000
 //   Headline ideas      → Ollama (small LLM)      AI_LLM_URL        default http://ai-llm:11434, AI_LLM_MODEL default qwen2.5:3b
@@ -11,7 +11,7 @@ import { currentEnv } from '../lib/appkeys.js';
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const bad = (res, e) => res.status(400).json({ error: 'validation_failed', details: e.issues ?? String(e.message ?? e) });
-export const aiUrls = (env = currentEnv()) => ({ rembg: (env.AI_REMBG_URL || 'http://ai-rembg:7000').replace(/\/$/, ''), llm: (env.AI_LLM_URL || 'http://ai-llm:11434').replace(/\/$/, ''), model: env.AI_LLM_MODEL || 'qwen2.5:3b', translate: (env.AI_TRANSLATE_URL || 'http://ai-translate:5000').replace(/\/$/, '') });
+export const aiUrls = (env = currentEnv()) => ({ rembg: (env.AI_REMBG_URL || env.REMBG_URL || 'http://ai-rembg:7000').replace(/\/$/, ''), llm: (env.AI_LLM_URL || env.OLLAMA_URL || 'http://ai-llm:11434').replace(/\/$/, ''), model: env.AI_LLM_MODEL || 'qwen2.5:3b', translate: (env.AI_TRANSLATE_URL || env.TRANSLATE_URL || 'http://ai-translate:5000').replace(/\/$/, '') });
 export const LANGS = { hi: 'Hindi', en: 'English', ar: 'Arabic', fr: 'French', de: 'German', es: 'Spanish', pt: 'Portuguese', ja: 'Japanese', zh: 'Chinese', ru: 'Russian', id: 'Indonesian' };
 
 async function timed(fetchImpl, url, opts = {}, ms = 60000) {
@@ -33,7 +33,7 @@ export function aiRouter({ store, fetchImpl = fetch }) {
   const r = express.Router();
   const limit = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false, keyGenerator: (req) => `ai:${req.workspaceId}` });
   const on = async (req, res, next) => ((await store.col('designPrefs').findOne({ workspaceId: req.workspaceId }))?.aiEnabled ? next() : res.status(403).json({ error: 'ai_off', message: 'AI tools are switched off for this workspace. A super-workspace admin can switch them on.' }));
-  const down = (res, what, e) => res.status(503).json({ error: 'ai_service_unavailable', message: `The ${what} model is not running on the server. Start it with: docker compose --profile ai up -d`, detail: String(e?.message || e).slice(0, 120) });
+  const down = (res, what, e) => res.status(503).json({ error: 'ai_service_unavailable', message: `The ${what} model is not running on the server. Start it with: ./scripts/deploy-ai.sh`, detail: String(e?.message || e).slice(0, 120) });
 
   // Which models are installed and answering (used by the editor and by Connect apps → AI).
   r.get('/ai/status', wrap(async (_req, res) => {

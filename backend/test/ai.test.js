@@ -60,7 +60,7 @@ test('ai: status, background removal, headline ideas and translation call only o
 test('ai: a model that is not running gives a clear message', async () => {
   setOverlay({ AI_TRANSLATE_URL: 'http://nowhere:1' });
   const r = await call('/api/v1/ai/translate', { texts: ['Hi'], target: 'hi' });
-  assert.equal(r.status, 503); assert.match((await r.json()).message, /--profile ai/);
+  assert.equal(r.status, 503); assert.match((await r.json()).message, /deploy-ai\.sh/);
   setOverlay({});
 });
 

@@ -1,0 +1,42 @@
+# SampBuzz optional AI stack ("ai"): background removal, headline ideas, translation — open-source models on
+# this server, no paid AI API. Independent of the buzz stack: start, stop and update it on its own.
+# Conventions: no published ports, no container_name, no named or anonymous volumes (host bind mounts only).
+# Every service joins ONLY the externally managed `ai-stack` network (never publicweb). The buzz api and worker
+# join the same network and call these services by name:
+#   http://ai-rembg:7000      POST /api/remove (multipart field "file"), GET /api = API docs
+#   http://ai-llm:11434       GET /api/tags, POST /api/generate   (Ollama)
+#   http://ai-translate:5000  GET /languages, POST /translate     (LibreTranslate)
+#
+#   ./scripts/deploy-ai.sh            ./scripts/stack.sh ai <ps|logs|stop|start|restart|pull|health|model>
+# or: docker compose --env-file ai/.env -f ai/compose.yml <command>
+name: ai
+
+services:
+  ai-rembg:            # background removal (rembg / U²-Net), runs as root, models in /root/.u2net
+    image: danielgatis/rembg:2.0.59
+    command: ["s", "--host", "0.0.0.0", "--port", "7000"]
+    volumes:
+      - { type: bind, source: "${AI_DATA_DIR:?Set AI_DATA_DIR in ai/.env}/rembg", target: /root/.u2net, bind: { create_host_path: false } }
+    networks: [ai-stack]
+    restart: unless-stopped
+    deploy: { resources: { limits: { memory: 1536m } } }
+
+  ai-llm:              # headline ideas (Ollama + a small open model), runs as root, models in /root/.ollama
+    image: ollama/ollama:0.5.4
+    volumes:
+      - { type: bind, source: "${AI_DATA_DIR:?Set AI_DATA_DIR in ai/.env}/ollama", target: /root/.ollama, bind: { create_host_path: false } }
+    networks: [ai-stack]
+    restart: unless-stopped
+    deploy: { resources: { limits: { memory: 4g } } }
+
+  ai-translate:        # translation (LibreTranslate / Argos), runs as uid 1032, models in ~/.local
+    image: libretranslate/libretranslate:v1.6.2
+    environment: { LT_LOAD_ONLY: "en,hi,ar,fr,de,es,pt,ja,zh,ru,id", LT_DISABLE_WEB_UI: "true" }
+    volumes:
+      - { type: bind, source: "${AI_DATA_DIR:?Set AI_DATA_DIR in ai/.env}/translate", target: /home/libretranslate/.local, bind: { create_host_path: false } }
+    networks: [ai-stack]
+    restart: unless-stopped
+    deploy: { resources: { limits: { memory: 2g } } }
+
+networks:
+  ai-stack: { external: true }          # created and managed outside this project: docker network create ai-stack
