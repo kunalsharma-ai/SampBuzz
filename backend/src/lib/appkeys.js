@@ -70,7 +70,7 @@ export const PROVIDERS = [
     id: 'ai', name: 'AI tools (self-hosted)', group: 'AI (optional)', uses: 'Background removal, headline ideas and translation in the Design Editor — open-source models on your own server, no paid AI',
     fields: [txt('AI_REMBG_URL', 'Background removal service', 'Leave empty for the built-in one: http://ai-rembg:7000'), txt('AI_LLM_URL', 'Headline model service', 'Leave empty for the built-in one: http://ai-llm:11434'), txt('AI_LLM_MODEL', 'Headline model name', 'Default qwen2.5:3b (about 2 GB RAM)'), txt('AI_TRANSLATE_URL', 'Translation service', 'Leave empty for the built-in one: http://ai-translate:5000')],
     urls: () => [],
-    steps: ['On the server, start the AI services once: docker compose --profile ai up -d (downloads the open-source models; needs about 6 GB of free RAM in total).', 'Download the headline model once: docker compose exec ai-llm ollama pull qwen2.5:3b', 'Press Test connection here — it shows which of the three models are answering.', 'In the Design Editor → AI, a super-workspace admin switches AI tools on for the workspace. Until then the editor stays AI-free.'],
+    steps: ['On the server, start the AI services once: ./scripts/deploy-ai.sh (creates the ai stack; needs the ai-stack Docker network; downloads the open-source models; needs about 6 GB of free RAM in total).', 'Download the headline model once: ./scripts/stack.sh ai model', 'Press Test connection here — it shows which of the three models are answering.', 'In the Design Editor → AI, a super-workspace admin switches AI tools on for the workspace. Until then the editor stays AI-free.'],
   },
   {
     id: 'login_google', name: 'Sign in with Google', group: 'Sign-in (optional)', uses: 'Lets people sign up and sign in with their Google account — no password to remember', console: 'https://console.cloud.google.com/apis/credentials',
@@ -190,12 +190,12 @@ export async function testProvider(id, env, { fetchImpl = fetch, sendMail } = {}
       return r.status === 200 && r.j.ok ? ok(`Connected to SampConnect${r.j.name ? ` (${r.j.name})` : ''}.`) : r.status === 401 || r.status === 403 ? fail('SampConnect refused the key. Check the key for SampBuzz → SampConnect.') : fail(`SampConnect answered ${r.status || 'nothing'}: ${errText(r.j, r.t)}`);
     }
     case 'ai': {
-      const u = { rembg: (v('AI_REMBG_URL') || 'http://ai-rembg:7000').replace(/\/$/, ''), llm: (v('AI_LLM_URL') || 'http://ai-llm:11434').replace(/\/$/, ''), tr: (v('AI_TRANSLATE_URL') || 'http://ai-translate:5000').replace(/\/$/, ''), model: v('AI_LLM_MODEL') || 'qwen2.5:3b' };
+      const u = { rembg: (v('AI_REMBG_URL') || v('REMBG_URL') || 'http://ai-rembg:7000').replace(/\/$/, ''), llm: (v('AI_LLM_URL') || v('OLLAMA_URL') || 'http://ai-llm:11434').replace(/\/$/, ''), tr: (v('AI_TRANSLATE_URL') || v('TRANSLATE_URL') || 'http://ai-translate:5000').replace(/\/$/, ''), model: v('AI_LLM_MODEL') || 'qwen2.5:3b' };
       const a = await hit(fetchImpl, `${u.rembg}/api`), b = await hit(fetchImpl, `${u.llm}/api/tags`), c = await hit(fetchImpl, `${u.tr}/languages`);
       const hasModel = (b.j.models || []).some((m) => m.name === u.model || String(m.name).startsWith(`${u.model}:`));
       const parts = [`Background removal: ${a.status === 200 ? 'ready' : 'not running'}`, `Headlines: ${b.status === 200 ? (hasModel ? 'ready' : `running, but run “ollama pull ${u.model}”`) : 'not running'}`, `Translation: ${c.status === 200 ? 'ready' : 'not running'}`];
       const n = [a.status === 200, b.status === 200 && hasModel, c.status === 200].filter(Boolean).length;
-      return n === 3 ? ok(parts.join(' · ')) : n ? partial(parts.join(' · ')) : fail(`${parts.join(' · ')}. Start them with: docker compose --profile ai up -d`);
+      return n === 3 ? ok(parts.join(' · ')) : n ? partial(parts.join(' · ')) : fail(`${parts.join(' · ')}. Start them with: ./scripts/deploy-ai.sh`);
     }
     case 'login_google': {
       const r = await oauthProbe(fetchImpl, 'https://oauth2.googleapis.com/token', { grant_type: 'authorization_code', code: 'sampbuzz-test', redirect_uri: 'https://example.com', client_id: v('GOOGLE_LOGIN_CLIENT_ID'), client_secret: v('GOOGLE_LOGIN_CLIENT_SECRET') });

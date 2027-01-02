@@ -1,3 +1,7 @@
+# LEGACY — the old single-file deployment (Compose project "sampbuzz", named volumes).
+# Kept only as a reference for the migration to buzz/compose.yml + ai/compose.yml (see README.md).
+# Do NOT start it: its relative paths no longer resolve from this folder, on purpose.
+
 # SampBuzz stack. Conventions: no published ports, no container_name, one internal network named
 # after the project; only the gateway joins the externally managed `publicweb` network (SSL there).
 name: sampbuzz

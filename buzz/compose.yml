@@ -1,0 +1,82 @@
+# SampBuzz application stack ("buzz"): gateway, api, worker, web, mongo, redis.
+# Conventions: no published ports, no container_name, no named or anonymous volumes (host bind mounts only).
+# Only the gateway joins the externally managed `publicweb` network (the outer reverse proxy terminates TLS).
+# api and worker also join the externally managed `ai-stack` network to reach the optional AI stack (ai/compose.yml).
+#
+# Run it through the scripts (they pass both env files):
+#   ./scripts/deploy-buzz.sh            ./scripts/stack.sh buzz <ps|logs|stop|start|restart|pull|health>
+# or directly, from the repository root:
+#   docker compose --env-file .env --env-file buzz/.env -f buzz/compose.yml <command>
+# .env       = application settings (also used for the frontend build arguments below)
+# buzz/.env  = deployment settings (BUZZ_DATA_DIR, BUILD_TARGET)
+name: buzz
+
+x-media: &media
+  type: bind
+  source: ${BUZZ_DATA_DIR:?Set BUZZ_DATA_DIR in buzz/.env}/media
+  target: /data
+  bind: { create_host_path: false }   # the deploy script creates it with the right owner
+
+services:
+  sampbuzz:            # nginx gateway — the outer reverse proxy forwards buzz.sampledge.com / go.sampledge.com here
+    image: nginx:1.27-alpine
+    volumes:
+      - { type: bind, source: ../gateway/nginx.conf, target: /etc/nginx/conf.d/default.conf, read_only: true }
+      - { type: bind, source: ../gateway/proxy_params.conf, target: /etc/nginx/proxy_params.conf, read_only: true }
+    depends_on: [api, web]
+    networks: [sampbuzz, publicweb]
+    restart: unless-stopped
+
+  api:
+    build: { context: ../backend, target: "${BUILD_TARGET:-production}" }
+    env_file: ../.env
+    volumes: [*media]
+    depends_on: [mongo, redis]
+    networks: [sampbuzz, ai-stack]
+    restart: unless-stopped
+    deploy: { resources: { limits: { memory: 1g } } }
+
+  worker:
+    build: { context: ../backend, target: "${BUILD_TARGET:-production}" }
+    command: ["node", "src/worker.js"]
+    env_file: ../.env
+    volumes: [*media]
+    depends_on: [mongo, redis]
+    networks: [sampbuzz, ai-stack]
+    restart: unless-stopped
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  web:
+    build:
+      context: ../frontend
+      target: "${BUILD_TARGET:-production}"
+      args:
+        VITE_OIDC_AUTHORITY: ${VITE_OIDC_AUTHORITY:-}
+        VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:-}
+        VITE_OIDC_SCOPE: ${VITE_OIDC_SCOPE:-}
+        VITE_PREVIEW_URL: ${VITE_PREVIEW_URL:-}
+    networks: [sampbuzz]
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    command: ["--wiredTigerCacheSizeGB", "1"]   # cap RAM on the 16 GB VPS
+    volumes:
+      - { type: bind, source: "${BUZZ_DATA_DIR:?Set BUZZ_DATA_DIR in buzz/.env}/mongo", target: /data/db, bind: { create_host_path: false } }
+      # the image declares VOLUME /data/configdb; bind it so Docker creates no anonymous volume
+      - { type: bind, source: "${BUZZ_DATA_DIR:?Set BUZZ_DATA_DIR in buzz/.env}/mongo-config", target: /data/configdb, bind: { create_host_path: false } }
+    networks: [sampbuzz]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - { type: bind, source: "${BUZZ_DATA_DIR:?Set BUZZ_DATA_DIR in buzz/.env}/redis", target: /data, bind: { create_host_path: false } }
+    networks: [sampbuzz]
+    restart: unless-stopped
+
+networks:
+  sampbuzz: {}                          # private network of this stack (Docker names it buzz_sampbuzz)
+  publicweb: { external: true }         # created and managed outside this project (reverse proxy)
+  ai-stack: { external: true }          # created and managed outside this project: docker network create ai-stack

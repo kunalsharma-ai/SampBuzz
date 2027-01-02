@@ -13,7 +13,7 @@ This is the full path from an empty server to a running SampBuzz. Follow it once
 | Git access to `kunalsharma-ai/SampBuzz` from the VPS (deploy key or token) | To pull updates | Mandatory |
 | About 3.5 GB RAM free for the core app, plus about 7.5 GB for the optional AI models | See "Memory" below | AI is optional |
 
-**Memory limits (from `docker-compose.yml`):**
+**Memory limits (from `buzz/compose.yml` and `ai/compose.yml`):**
 
 | Service | Limit |
 |---|---|
@@ -68,16 +68,20 @@ Skip this step if people will use SampBuzz's built-in accounts. You can add Samp
 
 ## 5. First start
 
+SampBuzz runs as two independent stacks: **buzz** (the app) and the optional **ai**. See README.md › "Deploying to the VPS — two independent stacks" for the layout, networks and data folders. **Already running the old single-file deployment? Follow "Migrating an existing deployment" in README.md instead of this step.**
+
 ```bash
-./scripts/deploy.sh                 # check → build → start → health check
-# or, with the optional AI models:
-AI=1 ./scripts/deploy.sh && docker compose exec ai-llm ollama pull qwen2.5:3b
+docker network create ai-stack                 # once (publicweb already exists for your reverse proxy)
+cp buzz/.env.example buzz/.env                 # BUZZ_DATA_DIR=/opt/sampbuzz/data/buzz
+cp ai/.env.example ai/.env                     # AI_DATA_DIR=/opt/sampbuzz/data/ai   (only with AI)
+./scripts/deploy-ai.sh --model                 # optional: AI models + the Ollama model
+./scripts/deploy-buzz.sh --fresh               # brand-new server: creates data folders, builds, starts, health-checks
 ```
 
 Create the first administrator:
 
 ```bash
-docker compose exec api node scripts/create-admin.js \
+docker compose --env-file .env --env-file buzz/.env -f buzz/compose.yml exec api node scripts/create-admin.js \
   --email kunal@frequentresearch.com --name "Kunal Sharma" --workspace "Frequent Research"
 ```
 
@@ -130,7 +134,7 @@ Rollback changes only the code. Schema changes are additive, so the data stays a
 ## 10. Checks after every deploy
 
 - `https://buzz.sampledge.com/healthz` returns `{"ok":true}`.
-- `docker compose ps` shows everything "running". `docker compose logs -f worker` shows no repeating errors.
+- `./scripts/stack.sh buzz health` shows everything running, `/healthz` ok and (with AI) api/worker reaching all three AI services. `./scripts/stack.sh buzz logs worker` shows no repeating errors.
 - Sign in, open the Dashboard, the Design Editor (export a PNG) and Connect apps (press Test on one app).
 - Publish one test post to a test page and check that it appears.
 - Create a short link and open it: it should redirect.
@@ -139,14 +143,14 @@ Rollback changes only the code. Schema changes are additive, so the data stays a
 
 | What you see | What to do |
 |---|---|
-| 502 from the proxy | `docker compose ps`. Is the `sampbuzz` gateway on `publicweb`? Run `docker network inspect publicweb`. |
+| 502 from the proxy | `./scripts/stack.sh buzz ps`. Is the `sampbuzz` gateway on `publicweb`? Run `docker network inspect publicweb`. |
 | Someone forgot their password | They use “Forgot password?” on the sign-in page. If Email is not set up: **Sign-up & login → All accounts → Reset password link**, then send it on WhatsApp. |
 | Lost phone (2-step) | The person uses a recovery code. If those are gone too: **Sign-up & login → All accounts → Reset 2-step**. They set it up again at their next sign-in. |
 | Google/Microsoft button missing | The keys must be saved in Connect apps, and the switch turned on in Sign-up & login. The redirect URI must match exactly what Connect apps shows. |
 | “Too many wrong passwords” | The account unlocks by itself after 15 minutes, or press **Unlock** in Sign-up & login. |
 | Sign-in loop / 401 | `OIDC_ISSUER`, `OIDC_JWKS_URI` and the SampGuard redirect URIs must match exactly (https, no trailing slash). |
 | "No SampBuzz access yet" | Run `create-admin.js` for that user, or add them under Team. |
-| Posts/jobs not running | `docker compose logs worker`. Check `REDIS_URL`. |
-| MP4 export fails | `docker compose logs api`. It needs the memory limit of 1 GB or more. |
-| AI panel says "not running" | `docker compose --profile ai ps`, then `docker compose exec ai-llm ollama list`. |
+| Posts/jobs not running | `./scripts/stack.sh buzz logs worker`. Check `REDIS_URL`. |
+| MP4 export fails | `./scripts/stack.sh buzz logs api`. It needs the memory limit of 1 GB or more. |
+| AI panel says "not running" | `./scripts/stack.sh ai health`, then `./scripts/stack.sh buzz ai-check`. |
 | Saved keys stopped working after a restore | `VAULT_KEY` differs from the one used when the keys were saved. Put the original key back. |

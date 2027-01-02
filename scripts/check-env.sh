@@ -22,4 +22,9 @@ if grep -nE '^[A-Z_]+=(change-me|changeme|<[^>]+>|xxx+|your-)' .env; then echo "
 if grep -nE '^VITE_[A-Z_]*(SECRET|TOKEN|KEY)=' .env; then echo "✗ a VITE_ value looks like a secret — VITE_ values are public"; fail=1; fi
 case "${PUBLIC_BASE_URL:-}" in https://*) ;; *) echo "✗ PUBLIC_BASE_URL should start with https://"; fail=1;; esac
 [ "$(stat -c %a .env)" -le 640 ] || echo "! tip: chmod 600 .env (it holds secrets)"
+# Deployment settings of the buzz stack
+if [ -f buzz/.env ]; then
+  bd=$( (grep -E '^BUZZ_DATA_DIR=' buzz/.env || true) | tail -1 | cut -d= -f2- | sed 's/[[:space:]]*#.*//; s/^"//; s/"$//')
+  case "$bd" in /*) ;; *) echo "✗ BUZZ_DATA_DIR in buzz/.env must be an absolute path"; fail=1;; esac
+else echo "✗ buzz/.env is missing — run: cp buzz/.env.example buzz/.env"; fail=1; fi
 [ $fail -eq 0 ] && echo "✓ .env looks ready" || { echo "Fix the items above, then run again."; exit 1; }
